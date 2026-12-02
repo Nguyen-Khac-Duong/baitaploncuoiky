@@ -32,7 +32,27 @@ import {
   TepTinUploadResult,
   VoucherItem,
   KetQuaKiemTraVoucher,
-  TaoCapNhatVoucherInput
+  TaoCapNhatVoucherInput,
+  ViKDpay,
+  GiaoDichKDpay,
+  NapTienKDpayInput,
+  RutTienKDpayInput,
+  KichHoatViKDpayInput,
+  ThietLapPinKDpayInput,
+  DoiPinKDpayInput,
+  DatLaiPinBangMatKhauInput,
+  KetQuaGuiOtp,
+  NhanVienCuaHang,
+  TaoNhanVienCuaHangInput,
+  TaoVanDonHangLoatInput,
+  TaoVanDonTuMaDonInput,
+  WebhookVanChuyenInput,
+  QuetLayHangInput,
+  NopTienCodInput,
+  NhanVienVanChuyen,
+  DangKyLeadVanChuyenInput,
+  TaoShipperInput,
+  GanShipperDonHangInput
 } from '../../shared/mo-hinh/du-lieu.model';
 import { environment } from '../../../environments/environment';
 
@@ -92,6 +112,24 @@ interface DonHangDtoResponse {
   thoiGianYeuCauTraHang?: string;
   phanHoiTraHang?: string;
   thoiGianXuLyTraHang?: string;
+  phuongThucThanhToan?: string;
+  daThanhToan?: boolean;
+  trangThaiThanhToan?: string;
+  soTaiKhoanNganHang?: string;
+  tenNganHang?: string;
+  tenChuTaiKhoan?: string;
+  donViVanChuyen?: string;
+  maVanDon?: string;
+  thoiGianLayHang?: string;
+  nguoiXuLy?: string;
+  ghiChuVanChuyen?: string;
+  diaChiShop?: string;
+  soDienThoaiShop?: string;
+  anhPOD?: string;
+  daNopCod?: boolean;
+  thoiGianNopCod?: string;
+  shipperId?: string;
+  tenShipper?: string;
 }
 
 @Injectable({
@@ -202,6 +240,8 @@ export class DuLieuService {
         this.taiThongTinShopCuaToi();
       } else {
         this.myStoreSignal.set(null);
+        this.viKDpaySignal.set(null);
+        this.donHang$.next([]);
       }
     });
   }
@@ -233,22 +273,25 @@ export class DuLieuService {
         const danhSach: SanPham[] = items.map(item => this.mapSanPhamDto(item));
         this.sanPham$.next(danhSach);
         this.sanPhamListSignal.set(danhSach);
+        this.dongBoGioHangTheoSanPhamMoi(danhSach);
       },
       error: (err) => {
         console.warn('Không thể kết nối API Sản phẩm ABP:', err?.message || err);
       }
     });
 
-    this.http.get<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang`).subscribe({
-      next: (orders) => {
-        const items = orders || [];
-        const danhSach: DonHang[] = items.map(item => this.mapDonHangDto(item));
-        this.donHang$.next(danhSach);
-      },
-      error: (err) => {
-        console.warn('Không thể kết nối API Đơn hàng ABP:', err?.message || err);
-      }
-    });
+    if (this.xacThucService.isAdmin()) {
+      this.http.get<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang`).subscribe({
+        next: (orders) => {
+          const items = orders || [];
+          const danhSach: DonHang[] = items.map(item => this.mapDonHangDto(item));
+          this.donHang$.next(danhSach);
+        },
+        error: (err) => {
+          console.warn('Không thể kết nối API Đơn hàng ABP:', err?.message || err);
+        }
+      });
+    }
 
     this.taiCayDanhMuc();
   }
@@ -302,12 +345,8 @@ export class DuLieuService {
     return this.donHang$.asObservable();
   }
 
-  getDonHangCuaKhachHang(nguoiDungId?: string, soDienThoai?: string): Observable<DonHang[]> {
-    const params: string[] = [];
-    if (nguoiDungId) params.push(`nguoiDungId=${encodeURIComponent(nguoiDungId)}`);
-    if (soDienThoai) params.push(`soDienThoai=${encodeURIComponent(soDienThoai)}`);
-    const query = params.length > 0 ? `?${params.join('&')}` : '';
-    return this.http.get<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang/by-nguoi-dung${query}`).pipe(
+  getDonHangCuaKhachHang(_nguoiDungId?: string, _soDienThoai?: string): Observable<DonHang[]> {
+    return this.http.get<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang/by-nguoi-dung`).pipe(
       map(orders => (orders || []).map(item => this.mapDonHangDto(item)))
     );
   }
@@ -394,6 +433,15 @@ export class DuLieuService {
       `${this.apiUrl}/api/app/san-pham/my-products?maxResultCount=1000`
     ).pipe(
       map(res => (res.items || []).map(item => this.mapSanPhamDto(item)))
+    );
+  }
+
+  capNhatTonKhoNhanh(id: string, soLuongTon: number): Observable<SanPham> {
+    return this.http.post<SanPhamDtoResponse>(
+      `${this.apiUrl}/api/app/san-pham/${id}/cap-nhat-ton-kho-nhanh?soLuongTon=${soLuongTon}`,
+      {}
+    ).pipe(
+      map(dto => this.mapSanPhamDto(dto))
     );
   }
 
@@ -524,6 +572,40 @@ export class DuLieuService {
   private capNhatGioHang(gioHangMoi: MonGioHang[]): void {
     this.gioHang.set(gioHangMoi);
     this.luuLocalStorage(STORAGE_GIO_HANG, gioHangMoi);
+  }
+
+  private dongBoGioHangTheoSanPhamMoi(danhSachMoi: SanPham[]): void {
+    const cart = this.gioHang();
+    if (!cart.length || !danhSachMoi.length) return;
+    const mapMoi = new Map(danhSachMoi.map(sp => [sp.id, sp]));
+    let changed = false;
+    const synced: MonGioHang[] = [];
+
+    for (const item of cart) {
+      const latest = mapMoi.get(item.sanPham.id);
+      if (!latest) {
+        changed = true;
+        continue;
+      }
+      const nextQty = latest.soLuongTon > 0 ? Math.min(item.soLuong, latest.soLuongTon) : 0;
+      if (nextQty <= 0) {
+        changed = true;
+        continue;
+      }
+      if (
+        latest.gia !== item.sanPham.gia ||
+        latest.soLuongTon !== item.sanPham.soLuongTon ||
+        latest.ten !== item.sanPham.ten ||
+        nextQty !== item.soLuong
+      ) {
+        changed = true;
+      }
+      synced.push({ ...item, sanPham: latest, soLuong: nextQty });
+    }
+
+    if (changed) {
+      this.capNhatGioHang(synced);
+    }
   }
 
   /**
@@ -750,11 +832,70 @@ export class DuLieuService {
       hinhAnhTraHang: dto.hinhAnhTraHang,
       thoiGianYeuCauTraHang: dto.thoiGianYeuCauTraHang,
       phanHoiTraHang: dto.phanHoiTraHang,
-      thoiGianXuLyTraHang: dto.thoiGianXuLyTraHang
+      thoiGianXuLyTraHang: dto.thoiGianXuLyTraHang,
+      phuongThucThanhToan: dto.phuongThucThanhToan || 'COD',
+      daThanhToan: !!dto.daThanhToan,
+      trangThaiThanhToan: dto.trangThaiThanhToan || 'ChuaThanhToan',
+      soTaiKhoanNganHang: dto.soTaiKhoanNganHang,
+      tenNganHang: dto.tenNganHang,
+      tenChuTaiKhoan: dto.tenChuTaiKhoan,
+      donViVanChuyen: dto.donViVanChuyen,
+      maVanDon: dto.maVanDon,
+      thoiGianLayHang: dto.thoiGianLayHang,
+      nguoiXuLy: dto.nguoiXuLy,
+      ghiChuVanChuyen: dto.ghiChuVanChuyen,
+      diaChiShop: dto.diaChiShop,
+      soDienThoaiShop: dto.soDienThoaiShop,
+      anhPOD: dto.anhPOD,
+      daNopCod: !!dto.daNopCod,
+      thoiGianNopCod: dto.thoiGianNopCod,
+      shipperId: dto.shipperId,
+      tenShipper: dto.tenShipper
     };
   }
 
+  xacNhanThanhToanVietQr(donHangTongId: string): Observable<DonHangTong> {
+    return this.http.post<DonHangTong>(`${this.apiUrl}/api/app/don-hang/xac-nhan-thanh-toan-viet-qr/${donHangTongId}`, {});
+  }
+
+  huyDonHangTong(donHangTongId: string): Observable<boolean> {
+    return this.http.post<boolean>(`${this.apiUrl}/api/app/don-hang/huy-don-hang-tong/${donHangTongId}`, {});
+  }
+
   // === TRẢ HÀNG & HOÀN TIỀN (RETURN & REFUND) ===
+  huyDonHang(
+    donHangId: string,
+    lyDoHuy?: string,
+    phuongThucHoanTien?: 'KDpay' | 'NganHang',
+    tenNganHangHoan?: string,
+    soTaiKhoanHoan?: string,
+    tenChuTaiKhoanHoan?: string
+  ): Observable<DonHang> {
+    return this.http.post<DonHangDtoResponse>(`${this.apiUrl}/api/app/don-hang/${donHangId}/huy-don-hang`, {
+      lyDoHuy,
+      phuongThucHoanTien,
+      tenNganHangHoan,
+      soTaiKhoanHoan,
+      tenChuTaiKhoanHoan
+    }).pipe(
+      map(res => {
+        const item = this.mapDonHangDto(res);
+        this.taiDuLieuTuBackend();
+        return item;
+      })
+    );
+  }
+
+  xacNhanDaNhanHang(donHangId: string): Observable<DonHang> {
+    return this.http.post<DonHangDtoResponse>(`${this.apiUrl}/api/app/don-hang/${donHangId}/xac-nhan-da-nhan-hang`, {}).pipe(
+      map(res => {
+        const item = this.mapDonHangDto(res);
+        this.taiDuLieuTuBackend();
+        return item;
+      })
+    );
+  }
+
   yeuCauTraHang(donHangId: string, input: YeuCauTraHangDto): Observable<DonHang> {
     return this.http.post<DonHangDtoResponse>(`${this.apiUrl}/api/app/don-hang/${donHangId}/yeu-cau-tra-hang`, input).pipe(
       map(res => {
@@ -773,6 +914,100 @@ export class DuLieuService {
         return item;
       })
     );
+  }
+
+  // === VẬN ĐƠN HÀNG LOẠT & CỔNG ĐVVC / SHIPPER (RM-015, RM-017) ===
+  taoVanDonHangLoat(input: TaoVanDonHangLoatInput): Observable<DonHang[]> {
+    return this.http.post<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang/tao-van-don-hang-loat`, input).pipe(
+      map(list => list.map(dto => this.mapDonHangDto(dto)))
+    );
+  }
+
+  taoVanDonTuMaDon(input: TaoVanDonTuMaDonInput): Observable<DonHang[]> {
+    return this.http.post<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang/tao-van-don-tu-ma-don`, input).pipe(
+      map(list => list.map(dto => this.mapDonHangDto(dto)))
+    );
+  }
+
+  getShipperOrders(donViVanChuyen?: string): Observable<DonHang[]> {
+    const query = donViVanChuyen ? `?donViVanChuyen=${encodeURIComponent(donViVanChuyen)}` : '';
+    return this.http.get<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang/shipper-orders${query}`).pipe(
+      map(list => list.map(dto => this.mapDonHangDto(dto)))
+    );
+  }
+
+  xuLyWebhookVanChuyen(input: WebhookVanChuyenInput): Observable<DonHang> {
+    return this.http.post<DonHangDtoResponse>(`${this.apiUrl}/api/app/don-hang/xu-ly-webhook-van-chuyen`, input).pipe(
+      map(dto => this.mapDonHangDto(dto))
+    );
+  }
+
+  quetLayHang(input: QuetLayHangInput): Observable<DonHang> {
+    return this.http.post<DonHangDtoResponse>(`${this.apiUrl}/api/app/don-hang/quet-lay-hang`, input).pipe(
+      map(dto => this.mapDonHangDto(dto))
+    );
+  }
+
+  nopTienCod(input: NopTienCodInput): Observable<number> {
+    return this.http.post<number>(`${this.apiUrl}/api/app/don-hang/nop-tien-cod`, input);
+  }
+
+  // === QUẢN LÝ BƯU CỤC & SHIPPER ĐVVC (CarrierLead / CarrierShipper) ===
+  dangKyLeadVanChuyen(input: DangKyLeadVanChuyenInput): Observable<NhanVienVanChuyen> {
+    return this.http.post<NhanVienVanChuyen>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/dang-ky-lead`, input);
+  }
+
+  getCarrierProfile(): Observable<NhanVienVanChuyen | null> {
+    return this.http.get<NhanVienVanChuyen | null>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/my-profile`);
+  }
+
+  getMyShippers(): Observable<NhanVienVanChuyen[]> {
+    return this.http.get<NhanVienVanChuyen[]>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/my-shippers`);
+  }
+
+  taoShipper(input: TaoShipperInput): Observable<NhanVienVanChuyen> {
+    return this.http.post<NhanVienVanChuyen>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/shipper`, input);
+  }
+
+  doiTrangThaiShipper(id: string): Observable<NhanVienVanChuyen> {
+    return this.http.post<NhanVienVanChuyen>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/${id}/toggle-shipper-status`, {});
+  }
+
+  datLaiMatKhauShipper(id: string, matKhauMoi: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/${id}/reset-shipper-password`, { matKhauMoi });
+  }
+
+  xoaShipper(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/${id}/shipper`);
+  }
+
+  ganShipperChoDon(input: GanShipperDonHangInput): Observable<DonHangDtoResponse> {
+    return this.http.post<DonHangDtoResponse>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/gan-shipper-cho-don`, input);
+  }
+
+  // === QUẢN LÝ NHÂN VIÊN SHOP (RM-016) ===
+  getMyStaffList(): Observable<NhanVienCuaHang[]> {
+    return this.http.get<NhanVienCuaHang[]>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/my-staff-list`);
+  }
+
+  taoNhanVienCuaHang(input: TaoNhanVienCuaHangInput): Observable<NhanVienCuaHang> {
+    return this.http.post<NhanVienCuaHang>(`${this.apiUrl}/api/app/nhan-vien-cua-hang`, input);
+  }
+
+  doiTrangThaiNhanVien(id: string): Observable<NhanVienCuaHang> {
+    return this.http.post<NhanVienCuaHang>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/${id}/toggle-status`, {});
+  }
+
+  datLaiMatKhauNhanVien(id: string, matKhauMoi: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/${id}/reset-password`, { matKhauMoi });
+  }
+
+  tuDoiMatKhauNhanVien(matKhauCu: string, matKhauMoi: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/change-my-password`, { matKhauCu, matKhauMoi });
+  }
+
+  xoaNhanVienCuaHang(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/${id}`);
   }
 
   // === ĐÁNH GIÁ SẢN PHẨM & PHẢN HỒI GIAN HÀNG ===
@@ -830,6 +1065,60 @@ export class DuLieuService {
   xoaTatCaThongBao(doiTuong?: 'buyer' | 'seller'): Observable<void> {
     const params = doiTuong ? `?doiTuong=${doiTuong}` : '';
     return this.http.post<void>(`${this.apiUrl}/api/app/thong-bao/xoa-tat-ca${params}`, {});
+  }
+
+  // === VÍ ĐIỆN TỬ KDPAY (BÊN THỨ 3 QUẢN LÝ DÒNG TIỀN MUA & BÁN) ===
+  readonly viKDpaySignal = signal<ViKDpay | null>(null);
+
+  getViKDpay(): Observable<ViKDpay> {
+    return this.http.get<ViKDpay>(`${this.apiUrl}/api/app/vi-kDpay/my-wallet`).pipe(
+      tap(wallet => this.viKDpaySignal.set(wallet))
+    );
+  }
+
+  kichHoatViKDpay(input: KichHoatViKDpayInput): Observable<ViKDpay> {
+    return this.http.post<ViKDpay>(`${this.apiUrl}/api/app/vi-kDpay/kich-hoat-vi`, input).pipe(
+      tap(wallet => this.viKDpaySignal.set(wallet))
+    );
+  }
+
+  napTienKDpay(input: NapTienKDpayInput): Observable<ViKDpay> {
+    return this.http.post<ViKDpay>(`${this.apiUrl}/api/app/vi-kDpay/nap-tien`, input).pipe(
+      tap(wallet => this.viKDpaySignal.set(wallet))
+    );
+  }
+
+  rutTienKDpay(input: RutTienKDpayInput): Observable<ViKDpay> {
+    return this.http.post<ViKDpay>(`${this.apiUrl}/api/app/vi-kDpay/rut-tien`, input).pipe(
+      tap(wallet => this.viKDpaySignal.set(wallet))
+    );
+  }
+
+  thietLapPinKDpay(input: ThietLapPinKDpayInput): Observable<ViKDpay> {
+    return this.http.post<ViKDpay>(`${this.apiUrl}/api/app/vi-kDpay/thiet-lap-pin`, input).pipe(
+      tap(wallet => this.viKDpaySignal.set(wallet))
+    );
+  }
+
+  doiPinKDpay(input: DoiPinKDpayInput): Observable<ViKDpay> {
+    return this.http.post<ViKDpay>(`${this.apiUrl}/api/app/vi-kDpay/doi-pin`, input).pipe(
+      tap(wallet => this.viKDpaySignal.set(wallet))
+    );
+  }
+
+  datLaiPinBangMatKhauKDpay(input: DatLaiPinBangMatKhauInput): Observable<ViKDpay> {
+    return this.http.post<ViKDpay>(`${this.apiUrl}/api/app/vi-kDpay/dat-lai-pin-bang-mat-khau`, input).pipe(
+      tap(wallet => this.viKDpaySignal.set(wallet))
+    );
+  }
+
+  guiOtpRutTienKDpay(soTien: number): Observable<KetQuaGuiOtp> {
+    return this.http.post<KetQuaGuiOtp>(`${this.apiUrl}/api/app/vi-kDpay/gui-otp-rut-tien?soTien=${soTien}`, {});
+  }
+
+  getLichSuKDpay(loai?: string): Observable<GiaoDichKDpay[]> {
+    const params = loai ? `?loai=${loai}` : '';
+    return this.http.get<GiaoDichKDpay[]>(`${this.apiUrl}/api/app/vi-kDpay/lich-su-giao-dich${params}`);
   }
 
   private khoiTaoGioHang(): MonGioHang[] {

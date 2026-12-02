@@ -1,4 +1,5 @@
-import { Component, inject, Output, EventEmitter, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, Output, EventEmitter, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -49,6 +50,7 @@ export class HeaderComponent implements OnInit {
   readonly thongBaoService = inject(ThongBaoService);
   private readonly duLieuService = inject(DuLieuService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   @Output() readonly toggleSidebar = new EventEmitter<void>();
 
@@ -78,7 +80,10 @@ export class HeaderComponent implements OnInit {
     this.capNhatTieuDe(this.router.url);
 
     this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe((e: NavigationEnd) => {
         this.capNhatTieuDe(e.urlAfterRedirects || e.url);
       });

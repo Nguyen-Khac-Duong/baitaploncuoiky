@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -21,6 +22,7 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     ReactiveFormsModule,
     NzTableModule,
     NzTagModule,
@@ -38,13 +40,41 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
           <h2>📦 Quản Lý Kho Hàng & Sản Phẩm Của Shop</h2>
           <p class="desc">Thêm mới, điều chỉnh giá bán và cập nhật số lượng tồn kho sản phẩm của gian hàng bạn.</p>
         </div>
-        <button nz-button nzType="primary" (click)="moModalThem()">
+        <button nz-button nzType="primary" (click)="moModalThem()" [disabled]="sellerState.cuaHang()?.trangThai !== 'HoatDong'">
           <span nz-icon nzType="plus"></span> Thêm Sản Phẩm Mới
         </button>
       </div>
 
+      <!-- THANH LỌC & TÌM KIẾM KHO HÀNG -->
+      <div style="background: #fff; padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'all' ? 'primary' : 'default'" (click)="mucTonLoc.set('all')">
+            Tất cả ({{ danhSach().length }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'in_stock' ? 'primary' : 'default'" (click)="mucTonLoc.set('in_stock')">
+            Còn hàng (&gt; 5)
+          </button>
+          <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'low_stock' ? 'primary' : 'default'" (click)="mucTonLoc.set('low_stock')">
+            ⚠️ Sắp hết (&le; 5) ({{ soSapHet() }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'out_of_stock' ? 'primary' : 'default'" nzDanger (click)="mucTonLoc.set('out_of_stock')">
+            🔴 Hết hàng ({{ soHetHang() }})
+          </button>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <nz-select [ngModel]="danhMucLoc()" (ngModelChange)="danhMucLoc.set($event)" style="width: 170px;">
+            <nz-option nzValue="all" nzLabel="Tất cả danh mục"></nz-option>
+            @for (dm of cayDanhMuc(); track dm.id) {
+              <nz-option [nzValue]="dm.ten" [nzLabel]="dm.ten"></nz-option>
+            }
+          </nz-select>
+          <input nz-input [ngModel]="tuKhoa()" (ngModelChange)="tuKhoa.set($event)" placeholder="Tìm tên hoặc mã SP..." style="width: 220px;" />
+        </div>
+      </div>
+
       <div class="table-card">
-        <nz-table #spTable [nzData]="danhSach()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
+        <nz-table #spTable [nzData]="danhSachLoc()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
           <thead>
             <tr>
               <th>Hình Ảnh</th>
@@ -67,14 +97,20 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
                 <td><nz-tag>{{ sp.danhMuc }}</nz-tag></td>
                 <td class="font-bold text-primary">{{ formatTien(sp.gia) }}</td>
                 <td>
-                  <nz-tag [nzColor]="sp.soLuongTon > 0 ? 'blue' : 'red'">
-                    {{ sp.soLuongTon }} chiếc
-                  </nz-tag>
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <button nz-button nzSize="small" (click)="dieuChinhTonNhanh(sp, -1)" [disabled]="sp.soLuongTon <= 0">-</button>
+                    <nz-tag [nzColor]="sp.soLuongTon <= 0 ? 'red' : (sp.soLuongTon <= 5 ? 'orange' : 'green')" style="margin: 0;">
+                      {{ sp.soLuongTon }} chiếc
+                    </nz-tag>
+                    <button nz-button nzSize="small" (click)="dieuChinhTonNhanh(sp, 1)">+</button>
+                  </div>
                 </td>
                 <td>
                   <div class="action-btns">
                     <button nz-button nzSize="small" nzType="default" (click)="moModalSua(sp)">Sửa</button>
-                    <button nz-button nzSize="small" nzDanger (click)="xoaSp(sp.id)">Xóa</button>
+                    @if (sellerState.laChuShop()) {
+                      <button nz-button nzSize="small" nzDanger (click)="xoaSp(sp.id)">Xóa</button>
+                    }
                   </div>
                 </td>
               </tr>
@@ -236,11 +272,33 @@ export class SellerSanPhamComponent implements OnInit {
   private readonly duLieuService = inject(DuLieuService);
   readonly sellerState = inject(SellerStateService);
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
   private readonly message = inject(NzMessageService);
 
   readonly danhSach = signal<SanPham[]>([]);
   readonly dangTai = signal<boolean>(true);
   readonly cayDanhMuc = this.duLieuService.cayDanhMucSignal;
+  readonly tuKhoa = signal<string>('');
+  readonly danhMucLoc = signal<string>('all');
+  readonly mucTonLoc = signal<'all' | 'in_stock' | 'low_stock' | 'out_of_stock'>('all');
+
+  readonly soSapHet = computed(() => this.danhSach().filter(x => x.soLuongTon > 0 && x.soLuongTon <= 5).length);
+  readonly soHetHang = computed(() => this.danhSach().filter(x => x.soLuongTon <= 0).length);
+  readonly danhSachLoc = computed(() => {
+    const kw = this.tuKhoa().trim().toLowerCase();
+    const dm = this.danhMucLoc();
+    const ton = this.mucTonLoc();
+
+    return this.danhSach().filter(sp => {
+      const matchKw = !kw || sp.ten.toLowerCase().includes(kw) || (sp.maSp || '').toLowerCase().includes(kw);
+      const matchDm = dm === 'all' || sp.danhMuc === dm;
+      let matchTon = true;
+      if (ton === 'in_stock') matchTon = sp.soLuongTon > 5;
+      else if (ton === 'low_stock') matchTon = sp.soLuongTon <= 5;
+      else if (ton === 'out_of_stock') matchTon = sp.soLuongTon <= 0;
+      return matchKw && matchDm && matchTon;
+    });
+  });
 
   hienModal: boolean = false;
   dangSua: SanPham | null = null;
@@ -271,8 +329,28 @@ export class SellerSanPhamComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe(params => {
+      const f = params.get('filter');
+      if (f === 'low_stock' || f === 'out_of_stock' || f === 'in_stock') {
+        this.mucTonLoc.set(f);
+      }
+    });
     this.khoiTaoForm();
     this.taiDanhSach();
+  }
+
+  dieuChinhTonNhanh(sp: SanPham, delta: number): void {
+    const nextQty = Math.max(0, sp.soLuongTon + delta);
+    this.duLieuService.capNhatTonKhoNhanh(sp.id, nextQty).subscribe({
+      next: (updated) => {
+        this.danhSach.update(list => list.map(x => (x.id === sp.id ? updated : x)));
+        this.message.success(`Đã cập nhật tồn kho "${sp.ten}": ${updated.soLuongTon} chiếc`);
+        this.sellerState.taiDuLieuPhu();
+      },
+      error: (err) => {
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể cập nhật nhanh tồn kho!'));
+      }
+    });
   }
 
   khoiTaoForm(): void {

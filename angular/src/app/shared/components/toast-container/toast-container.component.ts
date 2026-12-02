@@ -32,14 +32,14 @@ import { ThongBaoService } from '../../../he-thong/dich-vu/thong-bao.service';
   styles: [`
     .toast-container {
       position: fixed;
-      top: 24px;
+      top: 76px;
       right: 24px;
-      z-index: 10000;
+      z-index: 99999;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       pointer-events: none;
-      max-width: 400px;
+      max-width: 420px;
       width: calc(100vw - 48px);
     }
 
@@ -48,30 +48,33 @@ import { ThongBaoService } from '../../../he-thong/dich-vu/thong-bao.service';
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 14px 16px;
+      padding: 14px 18px;
       border-radius: 12px;
-      background: var(--bg-card, #ffffff);
-      color: var(--text-primary, #1e293b);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-      border-left: 5px solid #64748b;
+      background: #ffffff;
+      color: #1e293b;
+      box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.22), 0 6px 12px -4px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-left: 6px solid #64748b;
       animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       transition: all 0.2s ease;
 
+      :host-context(.dark) & {
+        background: #1e293b;
+        color: #f8fafc;
+        border-color: #334155;
+      }
+
       &.success {
         border-left-color: #10b981;
-        background: var(--bg-card, #ffffff);
       }
       &.error {
         border-left-color: #ef4444;
-        background: var(--bg-card, #ffffff);
       }
       &.warning {
         border-left-color: #f59e0b;
-        background: var(--bg-card, #ffffff);
       }
       &.info {
         border-left-color: #3b82f6;
-        background: var(--bg-card, #ffffff);
       }
 
       .toast-icon {

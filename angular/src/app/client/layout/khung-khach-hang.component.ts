@@ -50,6 +50,7 @@ export class KhungKhachHangComponent implements OnInit {
   ngOnInit(): void {
     if (this.xacThucService.currentUser()) {
       this.taiThongBao();
+      this.duLieuService.getViKDpay().subscribe({ error: () => {} });
     }
   }
 
@@ -129,5 +130,10 @@ export class KhungKhachHangComponent implements OnInit {
   dangXuat(): void {
     this.xacThucService.dangXuat();
     this.router.navigate(['/dang-nhap']);
+  }
+
+  formatTien(gia: number | undefined | null): string {
+    const val = Number(gia || 0);
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(isNaN(val) ? 0 : val);
   }
 }

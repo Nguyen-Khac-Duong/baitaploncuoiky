@@ -62,6 +62,25 @@ export interface CuaHang {
   tenNganHang?: string;
   tenChuTaiKhoan?: string;
   tongSanPham?: number;
+  vaiTroTrongShop?: 'Owner' | 'Staff' | string;
+}
+
+export interface NhanVienCuaHang {
+  id: string;
+  cuaHangId: string;
+  nguoiDungId: string;
+  hoTen: string;
+  email: string;
+  vaiTro: string;
+  dangHoatDong: boolean;
+  matKhau?: string;
+  creationTime: string;
+}
+
+export interface TaoNhanVienCuaHangInput {
+  hoTen: string;
+  email: string;
+  matKhau: string;
 }
 
 export interface DangKyCuaHangInput {
@@ -158,10 +177,12 @@ export interface SanPham {
   hinhAnh?: string;
   moTa?: string;
   ngayTao: string;
+  lastModificationTime?: string;
 }
 
 export type TrangThaiDonHang = 
   | 'cho_xu_ly' 
+  | 'cho_lay_hang'
   | 'dang_giao' 
   | 'hoan_thanh' 
   | 'da_huy'
@@ -193,18 +214,97 @@ export interface DonHang {
   ghiChu?: string;
   tienHang?: number;
   phiVanChuyen?: number;
+  maVoucher?: string;
+  tienGiamVoucher?: number;
   tienHoaHongSan?: number;
   thucNhanCuaShop?: number;
   tongTien: number;
   trangThai: TrangThaiDonHang;
   ngayTao: string;
+  lastModificationTime?: string;
   chiTiet: ChiTietDonHang[];
+  phuongThucThanhToan?: string; // 'COD' | 'ChuyenKhoan'
+  daThanhToan?: boolean;
+  trangThaiThanhToan?: string; // 'ChuaThanhToan' | 'DaThanhToan'
+  soTaiKhoanNganHang?: string;
+  tenNganHang?: string;
+  tenChuTaiKhoan?: string;
   lyDoTraHang?: string;
   ghiChuTraHang?: string;
   hinhAnhTraHang?: string;
   thoiGianYeuCauTraHang?: string;
   phanHoiTraHang?: string;
   thoiGianXuLyTraHang?: string;
+  donViVanChuyen?: string;
+  maVanDon?: string;
+  thoiGianLayHang?: string;
+  nguoiXuLy?: string;
+  ghiChuVanChuyen?: string;
+  diaChiShop?: string;
+  soDienThoaiShop?: string;
+  anhPOD?: string;
+  daNopCod?: boolean;
+  thoiGianNopCod?: string;
+  shipperId?: string;
+  tenShipper?: string;
+}
+
+export interface TaoVanDonHangLoatInput {
+  donHangIds: string[];
+  donViVanChuyen: string;
+}
+
+export interface TaoVanDonTuMaDonInput {
+  maDons: string[];
+  donViVanChuyen: string;
+}
+
+export interface WebhookVanChuyenInput {
+  maVanDon: string;
+  suKien: 'PICKED_UP' | 'DELIVERED' | 'RETRY_DELIVERY' | 'DELIVERY_FAILED' | string;
+  ghiChu?: string;
+  anhPOD?: string;
+}
+
+export interface QuetLayHangInput {
+  maVanDon: string;
+  shipperId?: string;
+}
+
+export interface NopTienCodInput {
+  donHangIds: string[];
+  shipperId?: string;
+}
+
+export interface NhanVienVanChuyen {
+  id: string;
+  nguoiDungId: string;
+  leadId?: string;
+  hoTen: string;
+  email: string;
+  donViVanChuyen: string;
+  vaiTro: 'CarrierLead' | 'CarrierShipper' | string;
+  dangHoatDong: boolean;
+  matKhau?: string;
+  creationTime: string;
+}
+
+export interface DangKyLeadVanChuyenInput {
+  hoTen: string;
+  email: string;
+  matKhau: string;
+  donViVanChuyen: string;
+}
+
+export interface TaoShipperInput {
+  hoTen: string;
+  email: string;
+  matKhau: string;
+}
+
+export interface GanShipperDonHangInput {
+  donHangId: string;
+  shipperNhanVienId?: string | null;
 }
 
 export interface YeuCauTraHangDto {
@@ -252,6 +352,8 @@ export interface CreateDonHangInput {
   maVoucherShop?: string;
   tienGiamVoucherShop?: number;
   phuongThucThanhToan?: string;
+  daThanhToan?: boolean;
+  trangThai?: string;
   chiTiet?: CreateChiTietDonHangInput[];
 }
 
@@ -260,6 +362,9 @@ export interface ThongKeDashboard {
   tongDonHang: number;
   tongDoanhThu: number;
   sanPhamHetHang: number;
+  sanPhamSapHet?: number;
+  donChoXacNhan?: number;
+  donYeuCauTraHang?: number;
 }
 
 export interface MonGioHang {
@@ -391,4 +496,86 @@ export interface TaoCapNhatVoucherInput {
   ngayKetThuc: string;
   cuaHangId?: string;
   kichHoat?: boolean;
+}
+
+export interface ViKDpay {
+  id: string;
+  nguoiDungId: string;
+  maVi: string;
+  soDuKhaDung: number;
+  soDuDongBang: number;
+  tienDangChoDuyetRut?: number;
+  tongDaRutTrongNgay?: number;
+  tongTienDaNap: number;
+  tongTienDaRut: number;
+  tongTienDaChi: number;
+  tongTienDaNhan: number;
+  soTaiKhoanNganHang?: string;
+  tenNganHang?: string;
+  tenChuTaiKhoan?: string;
+  daKichHoat: boolean;
+  daCoPin?: boolean;
+  emailLienKet?: string;
+  soDienThoaiLienKet?: string;
+  ngayKichHoat?: string;
+  coShopLienKet?: boolean;
+  tenShopLienKet?: string;
+  giaoDichGanNhat?: GiaoDichKDpay[];
+}
+
+export interface KichHoatViKDpayInput {
+  soDienThoai: string;
+  maPin: string;
+  soTaiKhoanNganHang?: string;
+  tenNganHang?: string;
+  tenChuTaiKhoan?: string;
+}
+
+export interface GiaoDichKDpay {
+  id: string;
+  viKDpayId: string;
+  nguoiDungId: string;
+  maGiaoDich: string;
+  loaiGiaoDich: 'NapTien' | 'ThanhToanDonHang' | 'HoanTienHuyDon' | 'NhanTienBanHang' | 'RutTien' | string;
+  soTien: number;
+  soDuSauGiaoDich: number;
+  moTa: string;
+  maDonHangLienQuan?: string;
+  trangThai: string;
+  creationTime: string;
+}
+
+export interface NapTienKDpayInput {
+  soTien: number;
+  moTa?: string;
+}
+
+export interface RutTienKDpayInput {
+  soTien: number;
+  soTaiKhoan: string;
+  tenNganHang: string;
+  tenChuTaiKhoan: string;
+  maPin: string;
+  maOtp?: string;
+}
+
+export interface ThietLapPinKDpayInput {
+  maPin: string;
+}
+
+export interface DoiPinKDpayInput {
+  maPinCu: string;
+  maPinMoi: string;
+}
+
+export interface DatLaiPinBangMatKhauInput {
+  matKhauDangNhap: string;
+  maPinMoi: string;
+}
+
+export interface KetQuaGuiOtp {
+  thanhCong: boolean;
+  thongBao: string;
+  emailNhan?: string;
+  hetHanSauGiay: number;
 }

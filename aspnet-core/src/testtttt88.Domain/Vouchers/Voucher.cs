@@ -122,4 +122,12 @@ public class Voucher : FullAuditedAggregateRoot<Guid>
     {
         SoLuongDaDung++;
     }
+
+    public void HoanLuot()
+    {
+        if (SoLuongDaDung > 0)
+        {
+            SoLuongDaDung--;
+        }
+    }
 }

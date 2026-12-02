@@ -27,14 +27,52 @@ export class XacThucService {
     this.dongBoTrangThaiOAuth();
   }
 
+  private xoaPhienHetHan(): void {
+    this.currentUser.set(null);
+    if (this.isBrowser()) {
+      localStorage.removeItem(STORAGE_USER);
+    }
+  }
+
   private dongBoTrangThaiOAuth(): void {
-    if (this.isBrowser() && this.oAuthService.hasValidAccessToken()) {
+    if (!this.isBrowser()) return;
+
+    if (!this.oAuthService.hasValidAccessToken()) {
+      // Nếu còn refresh_token thì thử gia hạn phiên; nếu không có hoặc gia hạn lỗi thì xóa phiên cũ để UI đồng bộ
+      if (this.oAuthService.getRefreshToken()) {
+        this.oAuthService.refreshToken()
+          .then(() => {
+            this.configStateService.refreshAppState().subscribe(() => this.dongBoTrangThaiOAuth());
+          })
+          .catch(() => this.xoaPhienHetHan());
+      } else {
+        this.xoaPhienHetHan();
+      }
+      return;
+    }
+
+    if (this.oAuthService.hasValidAccessToken()) {
       const currentUserDto = this.configStateService.getOne('currentUser') as CurrentUserDto;
       if (currentUserDto?.isAuthenticated) {
         const vaiTro: VaiTroNguoiDung = (currentUserDto.roles || []).includes('admin') ? 'admin' : 'khach_hang';
         const email = currentUserDto.email || currentUserDto.userName || '';
-        const saved = this.layThongTinGiaoHang(email) || this.layThongTinGiaoHang(currentUserDto.id || '') || this.layThongTinGiaoHang();
-        const hoTen = currentUserDto.name ? `${currentUserDto.name} ${currentUserDto.surName || ''}`.trim() : (saved?.hoTen || currentUserDto.userName || email);
+        const saved = this.layThongTinGiaoHang(email) || this.layThongTinGiaoHang(currentUserDto.id || '');
+
+        const rawSavedUser = this.khoiTaoNguoiDung();
+        const isSameUser = rawSavedUser && (rawSavedUser.id === currentUserDto.id || rawSavedUser.tenDangNhap === currentUserDto.userName);
+
+        let hoTen = '';
+        if (currentUserDto.name || currentUserDto.surName) {
+          hoTen = `${currentUserDto.name || ''} ${currentUserDto.surName || ''}`.trim();
+        } else if (isSameUser && rawSavedUser?.hoTen && !rawSavedUser.hoTen.includes('duongkhac') || currentUserDto.userName?.includes('duongkhac')) {
+          hoTen = rawSavedUser?.hoTen || currentUserDto.userName || email.split('@')[0];
+        } else {
+          hoTen = currentUserDto.userName || email.split('@')[0];
+        }
+
+        const avatar = (isSameUser && rawSavedUser?.avatar && (rawSavedUser.avatar.startsWith('http') || rawSavedUser.avatar.startsWith('data:')))
+          ? rawSavedUser.avatar
+          : (currentUserDto.userName || 'ND').slice(0, 2).toUpperCase();
 
         const user: NguoiDung = {
           id: currentUserDto.id || '',
@@ -44,7 +82,7 @@ export class XacThucService {
           soDienThoai: currentUserDto.phoneNumber || saved?.soDienThoai || '',
           diaChi: saved?.diaChi || '',
           vaiTro,
-          avatar: (currentUserDto.userName || 'ND').slice(0, 2).toUpperCase()
+          avatar
         };
         this.currentUser.set(user);
         this.luuNguoiDung(user);
@@ -65,12 +103,21 @@ export class XacThucService {
         if (currentUserDto && currentUserDto.isAuthenticated) {
           const vaiTro: VaiTroNguoiDung = (currentUserDto.roles || []).includes('admin') ? 'admin' : 'khach_hang';
           const userEmail = currentUserDto.email || username;
-          const saved = this.layThongTinGiaoHang(userEmail) || this.layThongTinGiaoHang(currentUserDto.id || '') || this.layThongTinGiaoHang();
-          const hoTen = currentUserDto.name ? `${currentUserDto.name} ${currentUserDto.surName || ''}`.trim() : (saved?.hoTen || currentUserDto.userName || username);
+          const saved = this.layThongTinGiaoHang(userEmail) || this.layThongTinGiaoHang(currentUserDto.id || '');
+
+          let hoTen = '';
+          if (currentUserDto.name || currentUserDto.surName) {
+            hoTen = `${currentUserDto.name || ''} ${currentUserDto.surName || ''}`.trim();
+          } else if (saved?.hoTen && (!saved.hoTen.includes('duongkhac') || (currentUserDto.userName && currentUserDto.userName.includes('duongkhac')))) {
+            hoTen = saved.hoTen;
+          } else {
+            hoTen = currentUserDto.userName || username;
+          }
 
           const user: NguoiDung = {
             id: currentUserDto.id || '',
             email: userEmail,
+            tenDangNhap: currentUserDto.userName || username,
             hoTen,
             soDienThoai: currentUserDto.phoneNumber || saved?.soDienThoai || '',
             diaChi: saved?.diaChi || '',
@@ -140,19 +187,56 @@ export class XacThucService {
     this.currentUser.set(null);
     if (this.isBrowser()) {
       localStorage.removeItem(STORAGE_USER);
+      localStorage.removeItem(STORAGE_LAST_SHIPPING);
     }
   }
 
   daDangNhap(): boolean {
-    return !!this.currentUser();
+    return !!this.currentUser() && this.oAuthService.hasValidAccessToken();
   }
 
   isAdmin(): boolean {
+    if (!this.daDangNhap()) return false;
+    const abpUser = this.configStateService.getOne('currentUser') as { roles?: string[] } | undefined;
+    if (abpUser && Array.isArray(abpUser.roles)) {
+      return abpUser.roles.some(r => r.toLowerCase() === 'admin');
+    }
     return this.currentUser()?.vaiTro === 'admin';
   }
 
   laAdmin(): boolean {
     return this.isAdmin();
+  }
+
+  isShopStaff(): boolean {
+    if (!this.daDangNhap()) return false;
+    const abpUser = this.configStateService.getOne('currentUser') as { roles?: string[] } | undefined;
+    if (abpUser && Array.isArray(abpUser.roles)) {
+      return abpUser.roles.some(r => r.toLowerCase() === 'shopstaff');
+    }
+    return false;
+  }
+
+  isCarrierLead(): boolean {
+    if (!this.daDangNhap()) return false;
+    const abpUser = this.configStateService.getOne('currentUser') as { roles?: string[] } | undefined;
+    if (abpUser && Array.isArray(abpUser.roles)) {
+      return abpUser.roles.some(r => r.toLowerCase() === 'carrierlead');
+    }
+    return false;
+  }
+
+  isCarrierShipper(): boolean {
+    if (!this.daDangNhap()) return false;
+    const abpUser = this.configStateService.getOne('currentUser') as { roles?: string[] } | undefined;
+    if (abpUser && Array.isArray(abpUser.roles)) {
+      return abpUser.roles.some(r => r.toLowerCase() === 'carriershipper');
+    }
+    return false;
+  }
+
+  isCarrier(): boolean {
+    return this.isCarrierLead() || this.isCarrierShipper();
   }
 
   isKhachHang(): boolean {
@@ -167,12 +251,12 @@ export class XacThucService {
   layThongTinGiaoHang(key?: string): { hoTen: string; soDienThoai: string; diaChi: string } | null {
     if (!this.isBrowser()) return null;
     try {
-      if (key) {
-        const raw = localStorage.getItem(`${STORAGE_SHIPPING_PREFIX}${key.toLowerCase().trim()}`);
+      const curUser = this.currentUser();
+      const userKey = (key || curUser?.email || curUser?.id || '').toLowerCase().trim();
+      if (userKey) {
+        const raw = localStorage.getItem(`${STORAGE_SHIPPING_PREFIX}${userKey}`);
         if (raw) return JSON.parse(raw);
       }
-      const last = localStorage.getItem(STORAGE_LAST_SHIPPING);
-      if (last) return JSON.parse(last);
     } catch {
       return null;
     }
@@ -182,23 +266,28 @@ export class XacThucService {
   luuThongTinGiaoHang(thongTin: { hoTen?: string; soDienThoai?: string; diaChi?: string }, key?: string): void {
     if (!this.isBrowser()) return;
     try {
+      const curUser = this.currentUser();
+      const userKey = (key || curUser?.email || curUser?.id || '').toLowerCase().trim();
+      if (!userKey) return;
+
       const data = {
         hoTen: thongTin.hoTen || '',
         soDienThoai: thongTin.soDienThoai || '',
         diaChi: thongTin.diaChi || ''
       };
-      localStorage.setItem(STORAGE_LAST_SHIPPING, JSON.stringify(data));
-      if (key) {
-        localStorage.setItem(`${STORAGE_SHIPPING_PREFIX}${key.toLowerCase().trim()}`, JSON.stringify(data));
-      }
+      localStorage.setItem(`${STORAGE_SHIPPING_PREFIX}${userKey}`, JSON.stringify(data));
+      localStorage.removeItem(STORAGE_LAST_SHIPPING);
+
       const cur = this.currentUser();
       if (cur) {
         const updated: NguoiDung = {
           ...cur,
-          hoTen: data.hoTen || cur.hoTen,
           soDienThoai: data.soDienThoai || cur.soDienThoai,
           diaChi: data.diaChi || cur.diaChi
         };
+        if (data.hoTen && data.hoTen.trim()) {
+          updated.hoTen = data.hoTen.trim();
+        }
         this.currentUser.set(updated);
         this.luuNguoiDung(updated);
       }
@@ -380,7 +469,13 @@ export class XacThucService {
       const raw = localStorage.getItem(STORAGE_USER);
       if (raw) {
         try {
-          return JSON.parse(raw);
+          const user = JSON.parse(raw) as NguoiDung;
+          // Tự động sửa lỗi nếu account khác (ví dụ: baohai244) bị dính chéo tên duongkhac
+          if (user && user.tenDangNhap && user.hoTen && !user.tenDangNhap.includes('duongkhac') && user.hoTen.includes('duongkhac')) {
+            user.hoTen = user.tenDangNhap;
+            this.luuNguoiDung(user);
+          }
+          return user;
         } catch {
           return null;
         }

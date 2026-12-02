@@ -21,6 +21,7 @@ public class CuaHangDto : FullAuditedEntityDto<Guid>
     public string? TenNganHang { get; set; }
     public string? TenChuTaiKhoan { get; set; }
     public int TongSanPham { get; set; }
+    public string? VaiTroTrongShop { get; set; }
 }
 
 public class DangKyCuaHangDto

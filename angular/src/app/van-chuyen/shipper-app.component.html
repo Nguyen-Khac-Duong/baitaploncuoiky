@@ -1,0 +1,470 @@
+<div class="shipper-backdrop">
+  <div class="phone-frame">
+    @if (!xacThucService.daDangNhap() || !xacThucService.isCarrier()) {
+      <!-- MÀN HÌNH ĐĂNG NHẬP SHIPPER THẬT (CarrierShipper) -->
+      <div class="login-screen">
+        <div class="app-badge">🚚 KDExpress • DRIVER APP</div>
+        <h2>Đăng Nhập Shipper</h2>
+        <p class="sub">Đăng nhập bằng tài khoản Shipper do Trưởng Bưu Cục cấp</p>
+
+        @if (xacThucService.daDangNhap() && !xacThucService.isCarrier()) {
+          <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px; border-radius: 10px; font-size: 13px;">
+            Tài khoản hiện tại không phải tài khoản ĐVVC. Vui lòng đăng xuất để đăng nhập Shipper.
+            <button nz-button nzDanger nzSize="small" style="margin-top: 8px;" (click)="dangXuat()">Đăng Xuất</button>
+          </div>
+        } @else {
+          <div class="custom-login">
+            <input nz-input type="email" [(ngModel)]="emailShipper" placeholder="Email Shipper (VD: shipper01@jtexpress.vn)" />
+            <input nz-input type="password" [(ngModel)]="matKhauShipper" (keyup.enter)="dangNhapShipper()" placeholder="Mật khẩu..." />
+            <button nz-button nzType="primary" nzBlock [nzLoading]="dangDangNhap()" style="background: #E30613; border-color: #E30613;" (click)="dangNhapShipper()">
+              Đăng Nhập Vào Ca
+            </button>
+          </div>
+        }
+
+        <a routerLink="/van-chuyen" style="text-align: center; color: #64748b; font-size: 13px; margin-top: auto;">
+          ← Cổng Trưởng Bưu Cục (/van-chuyen)
+        </a>
+      </div>
+    } @else {
+      <!-- HEADER CỐ ĐỊNH PHÍA TRÊN -->
+      <header class="app-header">
+        <div class="driver-meta">
+          <div class="driver-name">
+            <span class="online-dot"></span> {{ profile()?.hoTen || xacThucService.currentUser()?.hoTen }}
+          </div>
+          <div class="driver-carrier">{{ profile()?.donViVanChuyen || 'KDExpress' }} • Trực tuyến</div>
+        </div>
+        <div class="header-btns">
+          <a routerLink="/van-chuyen" class="icon-btn" title="Về Web Bưu Cục">🌐</a>
+          <button type="button" class="icon-btn" (click)="taiDonHang()" title="Làm mới">🔄</button>
+          <button type="button" class="icon-btn" (click)="dangXuat()" title="Đổi tài xế">🚪</button>
+        </div>
+      </header>
+
+      <!-- NỘI DUNG CHÍNH THEO 4 TAB -->
+      <div class="phone-body">
+        <!-- TAB 1: LẤY HÀNG (GOM NHÓM THEO SHOP) -->
+        @if (tab() === 'lay_hang') {
+          <div class="section-header">
+            <h3>📦 Điểm Lấy Hàng ({{ donChoLay().length }} đơn)</h3>
+          </div>
+
+          @for (grp of nhomShopLayHang(); track grp.tenShop) {
+            <div class="shop-group-card">
+              <div class="shop-group-head">
+                <div>
+                  <strong>🏬 {{ grp.tenShop }}</strong>
+                  <div class="muted">📍 {{ grp.diaChiShop }}</div>
+                </div>
+                <nz-tag nzColor="red">{{ grp.orders.length }} đơn</nz-tag>
+              </div>
+
+              <div class="shop-order-mini">
+                @for (o of grp.orders; track o.id) {
+                  <div class="mini-row">
+                    <code>{{ o.maVanDon }}</code>
+                    <span>#{{ o.maDon }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="shop-group-actions">
+                <a
+                  class="btn-outline-sm"
+                  [href]="'https://www.google.com/maps/search/?api=1&query=' + encodeQuery(grp.diaChiShop)"
+                  target="_blank"
+                >
+                  🗺️ Chỉ đường
+                </a>
+                <button type="button" class="btn-outline-sm" (click)="chuyenSangQuet('pickup')">
+                  📷 Quét lấy hàng
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary-sm"
+                  [disabled]="dangXuLy()"
+                  (click)="xacNhanLayTatCaShop(grp)"
+                >
+                  ✓ Lấy tất cả
+                </button>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-box">
+              <div class="emoji">📦</div>
+              <p>Không có kiện hàng nào chờ lấy.</p>
+            </div>
+          }
+        }
+
+        <!-- TAB 2: QUÉT MÃ VẠCH (CAMERA SCANNER) -->
+        @if (tab() === 'quet_ma') {
+          <div class="scanner-mode-bar">
+            <button type="button" [class.active]="cheDoQuet() === 'pickup'" (click)="cheDoQuet.set('pickup')">
+              📦 Quét Lấy Hàng
+            </button>
+            <button type="button" [class.active]="cheDoQuet() === 'delivery'" (click)="cheDoQuet.set('delivery')">
+              🚚 Quét Tìm Giao Hàng
+            </button>
+          </div>
+
+          <!-- NỬA TRÊN: CAMERA VIEWPORT -->
+          <div class="camera-box">
+            <div id="kd-qr-reader" class="qr-reader-host"></div>
+
+            @if (!cameraDangChay()) {
+              <div class="camera-placeholder">
+                <div style="font-size: 36px;">📷</div>
+                <div style="font-weight: 700;">Camera đang tắt</div>
+                <small>{{ loiCamera() || 'Bấm Bật Camera để quét mã vạch CODE128 / QR liên tục' }}</small>
+              </div>
+            } @else {
+              <div class="scan-reticle"></div>
+            }
+
+            @if (scanBanner(); as banner) {
+              <div class="scan-toast" [class]="'toast-' + banner.type">
+                {{ banner.text }}
+              </div>
+            }
+
+            <div class="camera-controls">
+              <input type="file" #scanFileInput accept="image/*" (change)="quetTuAnh($event)" style="display: none;" />
+              <button type="button" class="cam-ctrl-btn" (click)="scanFileInput.click()">
+                🖼️ Quét ảnh tem
+              </button>
+              <button type="button" class="cam-ctrl-btn" (click)="toggleCamera()">
+                {{ cameraDangChay() ? '⏹️ Tắt Camera' : '📷 Bật Camera' }}
+              </button>
+              @if (cameraDangChay()) {
+                <button type="button" class="cam-ctrl-btn" (click)="doiCamera()">
+                  🔄 Đổi Cam
+                </button>
+              }
+            </div>
+            <div id="kd-qr-file-tmp" style="display: none;"></div>
+          </div>
+
+          <!-- THANH NHẬP TAY DỰ PHÒNG -->
+          <div class="manual-scan-bar">
+            <input
+              nz-input
+              [(ngModel)]="maQuetThuCong"
+              (keyup.enter)="xuLyMaQuetThuCong()"
+              placeholder="Nhập mã vận đơn (VD: JT...) rồi Enter"
+            />
+            <button nz-button nzType="primary" style="background: #E30613; border-color: #E30613;" (click)="xuLyMaQuetThuCong()">
+              Xác nhận
+            </button>
+          </div>
+
+          <!-- NỬA DƯỚI: THỐNG KÊ & LỊCH SỬ QUÉT -->
+          <div class="scan-stats-bar">
+            <span>Đã quét thành công: <strong style="color: #16a34a;">{{ soLuongQuetThanhCong() }} đơn</strong></span>
+            @if (lichSuQuet().length > 0) {
+              <button type="button" class="btn-clear-hist" (click)="lichSuQuet.set([])">Xóa log</button>
+            }
+          </div>
+
+          <div class="scan-history-list">
+            @for (item of lichSuQuet(); track item.id) {
+              <div class="scan-hist-item">
+                <div>
+                  <code style="font-weight: 700;">{{ item.maVanDon }}</code>
+                  <div style="font-size: 12px; color: #475569;">{{ item.thongBao }}</div>
+                </div>
+                <div style="text-align: right;">
+                  <nz-tag [nzColor]="item.trangThai === 'success' ? 'success' : (item.trangThai === 'duplicate' ? 'warning' : 'error')">
+                    {{ item.trangThai === 'success' ? 'Thành công' : (item.trangThai === 'duplicate' ? 'Trùng 2s' : 'Lỗi') }}
+                  </nz-tag>
+                  <div style="font-size: 11px; color: #94a3b8;">{{ item.thoiGian | date:'HH:mm:ss' }}</div>
+                </div>
+              </div>
+            } @empty {
+              <div style="text-align: center; padding: 16px; color: #94a3b8; font-size: 12.5px;">
+                Đưa mã vạch tem KDExpress vào khung ngắm hoặc nhập mã để quét.
+              </div>
+            }
+          </div>
+        }
+
+        <!-- TAB 3: GIAO HÀNG (DELIVERY) -->
+        @if (tab() === 'giao_hang') {
+          <div class="filter-chips">
+            <button type="button" [class.active]="locGiaoHang() === 'can_giao'" (click)="locGiaoHang.set('can_giao')">
+              Cần giao ({{ donCanGiao().length }})
+            </button>
+            <button type="button" [class.active]="locGiaoHang() === 'giao_lai'" (click)="locGiaoHang.set('giao_lai')">
+              Giao lại ({{ donGiaoLai().length }})
+            </button>
+            <button type="button" [class.active]="locGiaoHang() === 'da_xong'" (click)="locGiaoHang.set('da_xong')">
+              Đã xong ({{ donDaXong().length }})
+            </button>
+            <button type="button" [class.active]="locGiaoHang() === 'all'" (click)="locGiaoHang.set('all')">
+              Tất cả
+            </button>
+          </div>
+
+          @for (dh of danhSachGiaoHienThi(); track dh.id) {
+            <div class="order-card">
+              <div class="card-top">
+                <code class="tracking">{{ dh.maVanDon }}</code>
+                <span class="order-code">#{{ dh.maDon }}</span>
+              </div>
+
+              <div class="info-line"><strong>{{ dh.tenKhachHang }}</strong> • {{ dh.soDienThoai }}</div>
+              <div class="info-line muted">📍 {{ dh.diaChi }}</div>
+
+              <div class="cod-pill" [class.paid]="dh.daThanhToan">
+                {{ dh.daThanhToan ? '✓ Đã thanh toán - 0 ₫' : ('💵 Thu hộ COD: ' + formatTien(dh.tongTien)) }}
+              </div>
+
+              @if (dh.ghiChuVanChuyen) {
+                <div class="note-pill">📝 {{ dh.ghiChuVanChuyen }}</div>
+              }
+
+              <div class="quick-contact-row">
+                <a class="btn-outline-sm" [href]="'tel:' + dh.soDienThoai">📞 Gọi khách</a>
+                <a class="btn-outline-sm" [href]="'https://www.google.com/maps/search/?api=1&query=' + encodeQuery(dh.diaChi)" target="_blank">🗺️ Chỉ đường</a>
+                <button type="button" class="btn-outline-sm" (click)="moSheetBill(dh)">🧾 Xem Bill</button>
+              </div>
+
+              @if (dh.trangThai === 'dang_giao') {
+                <div class="card-actions">
+                  <button type="button" class="btn-success-full" (click)="moSheetThanhCong(dh)">
+                    ✅ Giao Thành Công
+                  </button>
+                  <button type="button" class="btn-danger-full" (click)="moSheetThatBai(dh)">
+                    ❌ Giao Thất Bại
+                  </button>
+                </div>
+              } @else {
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <nz-tag [nzColor]="dh.trangThai === 'hoan_thanh' ? 'success' : 'error'">
+                    {{ dh.trangThai === 'hoan_thanh' ? '✓ Giao thành công' : '↩️ Hoàn hàng / Đã hủy' }}
+                  </nz-tag>
+                  @if (dh.anhPOD) {
+                    <a [href]="dh.anhPOD" target="_blank" style="font-size: 12px; color: #0284c7;">📷 Xem ảnh POD</a>
+                  }
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="empty-box">
+              <div class="emoji">🚚</div>
+              <p>Không có đơn hàng nào trong mục này.</p>
+            </div>
+          }
+        }
+
+        <!-- TAB 4: VÍ THU HỘ COD & BÀN GIAO CUỐI NGÀY -->
+        @if (tab() === 'thu_ho_cod') {
+          <div class="cod-wallet-card">
+            <small>TỔNG TIỀN MẶT COD ĐANG GIỮ</small>
+            <div class="cod-big">{{ formatTien(tongCodChuaNop()) }}</div>
+            <div class="cod-sub-stats">
+              <span>✅ Giao xong: <strong>{{ soDonThanhCong() }}</strong></span>
+              <span>↩️ Thất bại/Hoàn: <strong>{{ soDonHoan() }}</strong></span>
+            </div>
+            <button
+              nz-button
+              nzType="primary"
+              nzBlock
+              style="background: #fff; color: #E30613; border-color: #fff; font-weight: 800; margin-top: 10px;"
+              [disabled]="donCodChuaNop().length === 0 || dangXuLy()"
+              (click)="nopTienCodVeBuuCuc()"
+            >
+              💵 Nộp Tiền COD Về Bưu Cục ({{ donCodChuaNop().length }} đơn)
+            </button>
+          </div>
+
+          <div class="section-header" style="margin-top: 6px;">
+            <h3>Chi tiết đơn đã thu hộ COD</h3>
+          </div>
+
+          @for (dh of donCodDaGiao(); track dh.id) {
+            <div class="cod-item-row">
+              <div>
+                <code style="font-weight: 700; color: #0f172a;">{{ dh.maVanDon }}</code>
+                <div style="font-size: 12px; color: #64748b;">{{ dh.tenKhachHang }} • #{{ dh.maDon }}</div>
+              </div>
+              <div style="text-align: right;">
+                <strong style="color: #E30613;">{{ formatTien(dh.tongTien) }}</strong>
+                <div>
+                  <nz-tag [nzColor]="dh.daNopCod ? 'success' : 'warning'" style="margin: 0; font-size: 11px;">
+                    {{ dh.daNopCod ? 'Đã đối soát Bưu cục' : 'Đang giữ tiền mặt' }}
+                  </nz-tag>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-box">
+              <div class="emoji">💰</div>
+              <p>Chưa có đơn COD nào giao thành công.</p>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- BOTTOM NAVIGATION BAR (4 TABS) -->
+      <nav class="bottom-nav">
+        <button type="button" [class.active]="tab() === 'lay_hang'" (click)="chuyenTab('lay_hang')">
+          <span class="nav-icon">📦</span>
+          <span>Lấy hàng</span>
+          @if (donChoLay().length > 0) {
+            <span class="nav-badge">{{ donChoLay().length }}</span>
+          }
+        </button>
+        <button type="button" class="scan-nav-btn" [class.active]="tab() === 'quet_ma'" (click)="chuyenTab('quet_ma')">
+          <span class="scan-circle">📷</span>
+          <span>Quét mã</span>
+        </button>
+        <button type="button" [class.active]="tab() === 'giao_hang'" (click)="chuyenTab('giao_hang')">
+          <span class="nav-icon">🚚</span>
+          <span>Giao hàng</span>
+          @if (donCanGiao().length > 0) {
+            <span class="nav-badge">{{ donCanGiao().length }}</span>
+          }
+        </button>
+        <button type="button" [class.active]="tab() === 'thu_ho_cod'" (click)="chuyenTab('thu_ho_cod')">
+          <span class="nav-icon">💰</span>
+          <span>Thu hộ COD</span>
+        </button>
+      </nav>
+
+      <!-- BOTTOM SHEET: GIAO THÀNH CÔNG (POD + XÁC NHẬN COD) -->
+      @if (sheetMode() === 'success' && donDangChon) {
+        <div class="sheet-backdrop" (click)="dongSheet()">
+          <div class="bottom-sheet" (click)="$event.stopPropagation()">
+            <div class="sheet-handle"></div>
+            <h3>✅ Xác Nhận Giao Thành Công</h3>
+            <div class="sheet-info">
+              <div>Mã vận đơn: <strong>{{ donDangChon.maVanDon }}</strong></div>
+              <div>
+                Thu hộ COD:
+                <strong style="color: #E30613;">{{ donDangChon.daThanhToan ? '0 ₫ (Đã thanh toán)' : formatTien(donDangChon.tongTien) }}</strong>
+              </div>
+            </div>
+
+            <div class="pod-upload-box">
+              <label>📷 Chụp ảnh bằng chứng giao hàng (POD):</label>
+              <input type="file" accept="image/*" capture="environment" (change)="onChonAnhPod($event)" />
+              @if (anhPodUrl()) {
+                <img [src]="anhPodUrl()" alt="POD Preview" class="pod-preview" />
+              }
+            </div>
+
+            @if (!donDangChon.daThanhToan) {
+              <label nz-checkbox [(ngModel)]="daThuDuCod">
+                Xác nhận đã thu đủ tiền COD: <strong>{{ formatTien(donDangChon.tongTien) }}</strong>
+              </label>
+            }
+
+            <input nz-input [(ngModel)]="ghiChuGiaoHang" placeholder="Ghi chú giao hàng..." />
+
+            <div class="sheet-actions">
+              <button nz-button nzType="default" (click)="dongSheet()">Hủy</button>
+              <button
+                nz-button
+                nzType="primary"
+                style="background: #10b981; border-color: #10b981; flex: 1;"
+                [nzLoading]="dangXuLy()"
+                [disabled]="!donDangChon.daThanhToan && !daThuDuCod"
+                (click)="xacNhanGiaoThanhCong()"
+              >
+                Xác Nhận Đã Giao
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- BOTTOM SHEET: GIAO THẤT BẠI -->
+      @if (sheetMode() === 'fail' && donDangChon) {
+        <div class="sheet-backdrop" (click)="dongSheet()">
+          <div class="bottom-sheet" (click)="$event.stopPropagation()">
+            <div class="sheet-handle"></div>
+            <h3>❌ Báo Giao Hàng Thất Bại</h3>
+            <div class="sheet-info">
+              Mã vận đơn: <strong>{{ donDangChon.maVanDon }}</strong>
+            </div>
+
+            <nz-select [(ngModel)]="lyDoThatBai" style="width: 100%;">
+              <nz-option nzValue="Khách không nghe máy" nzLabel="Khách không nghe máy"></nz-option>
+              <nz-option nzValue="Khách hẹn ngày khác" nzLabel="Khách hẹn ngày khác"></nz-option>
+              <nz-option nzValue="Sai địa chỉ / Số điện thoại" nzLabel="Sai địa chỉ / Số điện thoại"></nz-option>
+              <nz-option nzValue="Khách từ chối nhận / Bom hàng" nzLabel="Khách từ chối nhận / Bom hàng"></nz-option>
+            </nz-select>
+
+            <input nz-input [(ngModel)]="ghiChuThatBai" placeholder="Ghi chú thêm (nếu có)..." />
+
+            <div class="sheet-actions">
+              <button nz-button nzType="default" style="flex: 1;" [nzLoading]="dangXuLy()" (click)="guiKetQuaThatBai('RETRY_DELIVERY')">
+                ⏳ Hẹn Giao Lại
+              </button>
+              <button nz-button nzDanger nzType="primary" style="flex: 1;" [nzLoading]="dangXuLy()" (click)="guiKetQuaThatBai('DELIVERY_FAILED')">
+                ↩️ Hoàn Hàng Về Shop
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- BOTTOM SHEET: XEM BILL CHI TIẾT ĐƠN HÀNG (MẪU KDExpress) -->
+      @if (sheetMode() === 'bill' && donDangChon) {
+        <div class="sheet-backdrop" (click)="dongSheet()">
+          <div class="bottom-sheet" style="max-height: 88vh; overflow-y: auto;" (click)="$event.stopPropagation()">
+            <div class="sheet-handle"></div>
+            <div style="border: 1.5px solid #0f172a; border-radius: 10px; padding: 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; color: #0f172a;">
+              <div style="text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 8px;">
+                <div style="font-size: 18px; font-weight: 900; color: #E30613;">🚚 KDExpress</div>
+                <canvas #shipperBillCanvas style="max-width: 100%;"></canvas>
+              </div>
+
+              <div style="font-size: 14.5px; font-weight: 800;">
+                Tổng thu:
+                <span style="color: #E30613;">
+                  {{ donDangChon.daThanhToan ? '0 ₫ (Đã thanh toán)' : formatTien(donDangChon.tongTien) }}
+                </span>
+              </div>
+
+              <div style="font-size: 12.5px;">
+                <strong>Ghi chú:</strong> {{ donDangChon.ghiChu || 'Không có' }}
+              </div>
+
+              <div style="font-size: 12.5px; line-height: 1.4;">
+                <strong>Người gửi:</strong> {{ donDangChon.tenCuaHang || 'Shop' }}
+                @if (donDangChon.soDienThoaiShop) { - {{ donDangChon.soDienThoaiShop }} }
+                - {{ donDangChon.diaChiShop || 'Kho Shop' }}
+              </div>
+
+              <div style="font-size: 12.5px; line-height: 1.4;">
+                <strong>Người nhận:</strong> {{ donDangChon.tenKhachHang }} - {{ donDangChon.soDienThoai }} - {{ donDangChon.diaChi }}
+              </div>
+
+              <div style="font-size: 12.5px;">
+                <strong>Hàng hóa (Số lượng: {{ tinhTongSoLuong(donDangChon) }})</strong>
+              </div>
+              <div style="font-size: 12.5px;">
+                <strong>Khối lượng:</strong> {{ tinhTongSoLuong(donDangChon) * 600 }} (gram)
+              </div>
+              <div style="font-size: 12.5px; line-height: 1.4;">
+                <strong>Sản phẩm:</strong>
+                @for (ct of donDangChon.chiTiet; track ct.sanPhamId; let last = $last) {
+                  {{ ct.tenSanPham }} (x{{ ct.soLuong }}){{ last ? '' : ', ' }}
+                }
+              </div>
+
+              <div style="text-align: center; font-weight: 800; font-size: 12.5px; padding-top: 6px; border-top: 1px dashed #cbd5e1;">
+                _CHO XEM, KHÔNG THỬ HÀNG_
+              </div>
+            </div>
+
+            <button nz-button nzType="default" nzBlock (click)="dongSheet()">Đóng Bill</button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+</div>

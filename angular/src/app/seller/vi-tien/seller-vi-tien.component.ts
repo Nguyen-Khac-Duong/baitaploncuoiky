@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -23,6 +24,7 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     ReactiveFormsModule,
     NzTableModule,
     NzTagModule,
@@ -46,9 +48,9 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
           <button nz-button nzType="default" (click)="moModalNganHang()">
             <span nz-icon nzType="bank"></span> Tài Khoản Ngân Hàng
           </button>
-          <button nz-button nzType="primary" (click)="moModalRutTien()">
-            <span nz-icon nzType="dollar"></span> Rút Tiền Về Ngân Hàng
-          </button>
+          <a nz-button nzType="primary" routerLink="/vi-kdpay" [queryParams]="{ returnUrl: '/seller/vi-tien' }">
+            <span nz-icon nzType="wallet"></span> Rút Tiền Qua Ví KDpay
+          </a>
         </div>
       </div>
 
@@ -57,41 +59,41 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
         <!-- Thẻ 1: Khả Dụng -->
         <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
           <nz-card [nzBordered]="false" class="kpi-card card-green">
-            <nz-statistic
-              [nzValue]="formatTien(sellerState.viCuaHang()?.soDuKhaDung)"
-              [nzTitle]="'Số Dư Khả Dụng'"
-              [nzPrefix]="iconAvailable"
-              [nzValueStyle]="{ color: '#10b981', fontWeight: '800', fontSize: '1.4rem' }"
-            ></nz-statistic>
-            <ng-template #iconAvailable><span class="kpi-emoji">💵</span></ng-template>
-            <div class="kpi-extra text-muted">Có thể rút về ngay</div>
+            <div class="kpi-card-header">
+              <span class="kpi-emoji">💵</span>
+              <span class="kpi-card-title">Số Dư Khả Dụng</span>
+            </div>
+            <div class="kpi-money-value text-green">
+              {{ formatTien(sellerState.viCuaHang()?.soDuKhaDung) }}
+            </div>
+            <div class="kpi-extra text-muted">Có thể rút về hoặc mua sắm ngay</div>
           </nz-card>
         </div>
 
         <!-- Thẻ 2: Tạm Giữ Escrow -->
         <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
           <nz-card [nzBordered]="false" class="kpi-card card-yellow">
-            <nz-statistic
-              [nzValue]="formatTien(sellerState.viCuaHang()?.soDuTamGiu)"
-              [nzTitle]="'Tạm Giữ Escrow'"
-              [nzPrefix]="iconEscrow"
-              [nzValueStyle]="{ color: '#f59e0b', fontWeight: '800', fontSize: '1.4rem' }"
-            ></nz-statistic>
-            <ng-template #iconEscrow><span class="kpi-emoji">⏳</span></ng-template>
-            <div class="kpi-extra text-muted">Đang giao hàng</div>
+            <div class="kpi-card-header">
+              <span class="kpi-emoji">⏳</span>
+              <span class="kpi-card-title">Tạm Giữ Escrow</span>
+            </div>
+            <div class="kpi-money-value text-yellow">
+              {{ formatTien(sellerState.viCuaHang()?.soDuTamGiu) }}
+            </div>
+            <div class="kpi-extra text-muted">Đang giao hàng (đối soát)</div>
           </nz-card>
         </div>
 
         <!-- Thẻ 3: Đang Chờ Duyệt Rút -->
         <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
           <nz-card [nzBordered]="false" class="kpi-card card-orange">
-            <nz-statistic
-              [nzValue]="formatTien(sellerState.viCuaHang()?.tongTienDangChoDuyet ?? tongTienDangChoDuyet())"
-              [nzTitle]="'Đang Chờ Duyệt Rút'"
-              [nzPrefix]="iconPending"
-              [nzValueStyle]="{ color: '#ea580c', fontWeight: '800', fontSize: '1.4rem' }"
-            ></nz-statistic>
-            <ng-template #iconPending><span class="kpi-emoji">🕒</span></ng-template>
+            <div class="kpi-card-header">
+              <span class="kpi-emoji">🕒</span>
+              <span class="kpi-card-title">Đang Chờ Duyệt Rút</span>
+            </div>
+            <div class="kpi-money-value text-orange">
+              {{ formatTien(sellerState.viCuaHang()?.tongTienDangChoDuyet ?? tongTienDangChoDuyet()) }}
+            </div>
             <div class="kpi-extra" style="color: #ea580c; font-weight: 600;">Admin đang xử lý giải ngân</div>
           </nz-card>
         </div>
@@ -99,13 +101,13 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
         <!-- Thẻ 4: Đã Rút Thành Công -->
         <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
           <nz-card [nzBordered]="false" class="kpi-card card-blue">
-            <nz-statistic
-              [nzValue]="formatTien(sellerState.viCuaHang()?.tongTienDaRut)"
-              [nzTitle]="'Đã Rút Thành Công'"
-              [nzPrefix]="iconWithdrawn"
-              [nzValueStyle]="{ color: '#3b82f6', fontWeight: '800', fontSize: '1.4rem' }"
-            ></nz-statistic>
-            <ng-template #iconWithdrawn><span class="kpi-emoji">🏦</span></ng-template>
+            <div class="kpi-card-header">
+              <span class="kpi-emoji">🏦</span>
+              <span class="kpi-card-title">Đã Rút Thành Công</span>
+            </div>
+            <div class="kpi-money-value text-blue">
+              {{ formatTien(sellerState.viCuaHang()?.tongTienDaRut) }}
+            </div>
             <div class="kpi-extra text-muted">Đã chuyển khoản thành công</div>
           </nz-card>
         </div>
@@ -178,48 +180,6 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
         </div>
       </div>
 
-      <!-- MODAL RÚT TIỀN -->
-      <nz-modal
-        [(nzVisible)]="hienModalRutTien"
-        nzTitle="💰 Yêu Cầu Rút Tiền Về Ngân Hàng"
-        (nzOnCancel)="hienModalRutTien = false"
-        (nzOnOk)="guiYeuCauRutTien()"
-        [nzOkLoading]="dangRut"
-      >
-        <ng-container *nzModalContent>
-          @if (!sellerState.cuaHang()?.soTaiKhoanNganHang) {
-            <div class="alert-warning">
-              ⚠️ Bạn chưa cập nhật tài khoản ngân hàng thụ hưởng! Vui lòng liên kết ngân hàng trước khi rút tiền.
-            </div>
-          } @else {
-            <form [formGroup]="formRutTien" class="modal-form">
-              <div class="bank-preview">
-                <div>Ngân hàng: <strong>{{ sellerState.cuaHang()?.tenNganHang }}</strong></div>
-                <div>Số tài khoản: <strong>{{ sellerState.cuaHang()?.soTaiKhoanNganHang }}</strong></div>
-                <div>Chủ tài khoản: <strong>{{ sellerState.cuaHang()?.tenChuTaiKhoan }}</strong></div>
-              </div>
-
-              <div class="form-group">
-                <label>Số Tiền Rút (VNĐ) *</label>
-                <input
-                  nz-input
-                  type="text"
-                  [value]="dinhDangSo(formRutTien.get('soTien')?.value)"
-                  (input)="onTienInput($event, 'soTien')"
-                  placeholder="VD: 500.000 (Tối thiểu 50.000đ)"
-                />
-                <small class="text-muted">Khả dụng: {{ formatTien(sellerState.viCuaHang()?.soDuKhaDung) }}</small>
-              </div>
-
-              <div class="form-group">
-                <label>Ghi Chú Gửi Admin</label>
-                <textarea nz-input rows="2" formControlName="ghiChu" placeholder="Nội dung chuyển khoản..."></textarea>
-              </div>
-            </form>
-          }
-        </ng-container>
-      </nz-modal>
-
       <!-- MODAL LIÊN KẾT NGÂN HÀNG -->
       <nz-modal
         [(nzVisible)]="hienModalNganHang"
@@ -277,6 +237,66 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
     .wallet-kpi-row {
       margin-bottom: 8px;
     }
+    .kdpay-sync-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: 1rem;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+
+      @media (max-width: 768px) {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .sync-banner-content {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+
+        .sync-badge {
+          background: #3b82f6;
+          color: #ffffff;
+          font-size: 0.75rem;
+          font-weight: 800;
+          padding: 4px 10px;
+          border-radius: 9999px;
+          letter-spacing: 0.5px;
+        }
+
+        .sync-text {
+          font-size: 0.9rem;
+          color: #1e3a8a;
+          line-height: 1.5;
+        }
+      }
+
+      .btn-goto-kdpay {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #1d4ed8;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 8px 16px;
+        border-radius: 8px;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: #1e40af;
+          transform: translateX(2px);
+        }
+      }
+    }
+
     .kpi-card {
       border-radius: 1.25rem;
       background: var(--bg-card, #ffffff);
@@ -295,9 +315,35 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
       &.card-orange { border-left-color: #ea580c; }
       &.card-blue { border-left-color: #3b82f6; }
 
-      .kpi-emoji { font-size: 1.35rem; margin-right: 6px; vertical-align: middle; }
+      .kpi-card-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+
+        .kpi-card-title {
+          font-size: 0.92rem;
+          color: var(--text-secondary, #64748b);
+          font-weight: 600;
+        }
+      }
+
+      .kpi-money-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.5px;
+        margin: 4px 0 6px 0;
+
+        &.text-green { color: #10b981; }
+        &.text-yellow { color: #f59e0b; }
+        &.text-orange { color: #ea580c; }
+        &.text-blue { color: #3b82f6; }
+      }
+
+      .kpi-emoji { font-size: 1.35rem; margin-right: 2px; vertical-align: middle; }
       .kpi-extra {
-        margin-top: 0.5rem;
+        margin-top: 0.4rem;
         font-size: 0.8rem;
         color: var(--text-secondary, #64748b);
       }
@@ -535,7 +581,8 @@ export class SellerViTienComponent implements OnInit {
   }
 
   formatTien(gia: number | undefined | null): string {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(gia || 0);
+    const val = Math.round(Number(gia || 0));
+    return new Intl.NumberFormat('vi-VN').format(val) + ' đ';
   }
 
   layMauRut(trangThai: string): string {

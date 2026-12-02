@@ -16,7 +16,17 @@ public interface IDonHangAppService : IApplicationService
     Task<List<DonHangTongDto>> GetDonHangTongByNguoiDungAsync(string? nguoiDungId = null);
     Task<DonHangDto> CreateAsync(CreateDonHangDto input);
     Task<DonHangTongDto> TaoDonHangTongAsync(CreateDonHangDto input);
+    Task<DonHangTongDto> XacNhanThanhToanVietQrAsync(Guid donHangTongId);
+    Task<bool> HuyDonHangTongAsync(Guid donHangTongId);
     Task<DonHangDto> DoiTrangThaiAsync(Guid id, DoiTrangThaiDonHangDto input);
+    Task<List<DonHangDto>> TaoVanDonHangLoatAsync(TaoVanDonHangLoatDto input);
+    Task<List<DonHangDto>> TaoVanDonTuMaDonAsync(TaoVanDonTuMaDonDto input);
+    Task<List<DonHangDto>> GetShipperOrdersAsync(string? donViVanChuyen = null);
+    Task<DonHangDto> QuetLayHangAsync(QuetLayHangDto input);
+    Task<int> NopTienCodAsync(NopTienCodDto input);
+    Task<DonHangDto> XuLyWebhookVanChuyenAsync(WebhookVanChuyenDto input);
+    Task<DonHangDto> HuyDonHangAsync(Guid id, HuyDonHangInputDto input);
+    Task<DonHangDto> XacNhanDaNhanHangAsync(Guid id);
     Task<DonHangDto> YeuCauTraHangAsync(Guid id, YeuCauTraHangDto input);
     Task<DonHangDto> XuLyTraHangAsync(Guid id, XuLyTraHangDto input);
     Task<ThongKeDashboardDto> GetThongKeDashboardAsync();

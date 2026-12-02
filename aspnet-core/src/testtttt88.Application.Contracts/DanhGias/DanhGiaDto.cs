@@ -25,15 +25,27 @@ public class DanhGiaDto : FullAuditedEntityDto<Guid>
 
 public class TaoDanhGiaDto
 {
+    [System.ComponentModel.DataAnnotations.Required]
     public Guid SanPhamId { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
     public Guid DonHangId { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(1, 5)]
     public int SoSao { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MaxLength(1000)]
     public string NoiDung { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.MaxLength(512)]
     public string? HinhAnh { get; set; }
 }
 
 public class PhanHoiDanhGiaDto
 {
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.MaxLength(1000)]
     public string NoiDungPhanHoi { get; set; } = string.Empty;
 }
 

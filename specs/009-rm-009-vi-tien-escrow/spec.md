@@ -1,33 +1,39 @@
-# Feature Specification: RM-009 — Ví Doanh Thu & Quyết Toán Escrow (Multi-vendor Escrow Wallet)
+# Feature Specification: RM-009 — Ví Doanh Thu & Đối Soát Escrow Shop (Multi-vendor Escrow Wallet)
 
 **Feature Branch**: `009-rm-009-vi-tien-escrow`  
-**Created**: 2026-11-16  
+**Updated**: 2026-11-26 (Refactored to Escrow Ledger & Unified KDpay Withdrawal)  
 **Status**: Completed  
-**Roadmap ID**: [RM-009](../../docs/roadmap.md#rm-009--ví-doanh-thu--quyết-toán-escrow-seller-wave-2)  
+**Roadmap ID**: [RM-009](../../docs/roadmap.md#rm-009--ví-doanh-thu--đối-soát-escrow-shop-seller-wave-2)  
+**Input**: Hệ thống quản lý dòng tiền doanh thu gian hàng, quỹ tạm giữ Escrow đơn hàng, đối soát Ledger và đồng bộ số dư khả dụng với Cổng Ví KDpay.
 
 ---
 
 ## User Scenarios & Testing
 
-### User Story 1 - Tạm Giữ Tiền Bảo Chứng Đơn Hàng (Escrow) (Priority: P1)
-Khi khách hàng đặt đơn hàng trực tuyến, số tiền bán hàng (sau khi trừ chiết khấu hoa hồng sàn) sẽ tự động được đưa vào quỹ `TienTamGiu` (Escrow) của người bán nhằm đảm bảo quyền lợi khách hàng trong suốt quá trình vận chuyển.
+### User Story 1 - Tạm Giữ Tiền Bảo Chứng Đơn Hàng (Escrow) Độc Lập (Priority: P1)
+Khi có đơn hàng mới phát sinh, tiền hàng được ghi nhận vào quỹ `SoDuTamGiu` (Escrow) của `ViCuaHang`. Quỹ `SoDuTamGiu` của Shop được tách biệt hoàn toàn với `SoDuDongBang` (tiền chờ duyệt rút) của Ví KDpay, đảm bảo không bao giờ bị ghi đè nhầm lẫn giữa tiền đơn hàng và tiền rút.
 
 **Acceptance Scenarios**:
-1. **Given** đơn hàng mới được tạo thành công, **When** ghi nhận vào hệ thống ví qua `ViCuaHangManager.GhiNhanDonHangMoiAsync`, **Then** quỹ `TienTamGiu` của shop tăng lên tương ứng và lưu vết trong lịch sử biến động số dư.
+1. **Given** đơn hàng mới tạo cho Shop, **When** gọi `ViCuaHangManager.GhiNhanDonHangMoiAsync`, **Then** `ViCuaHang.SoDuTamGiu` tăng tương ứng và ghi 1 dòng `GiaoDichVi` (`CongTamGiu`).
+2. **Given** đơn hàng bị hủy trước khi giao, **When** gọi `HuyDonTamGiuAsync`, **Then** `ViCuaHang.SoDuTamGiu` giảm tương ứng (`>= 0`) và ghi nhận `TruTamGiuHuyDon`.
 
-### User Story 2 - Quyết Toán Tự Động Sang Số Dư Khả Dụng (Priority: P1)
-Khi đơn hàng được giao thành công và chuyển sang trạng thái `Hoàn thành`, hệ thống tự động giải phóng tiền từ quỹ tạm giữ sang `SoDuKhaDung`.
+### User Story 2 - Quyết Toán Tự Động Sang Số Dư Khả Dụng & Đồng Bộ Ví KDpay (Priority: P1)
+Khi đơn hàng giao thành công (`hoan_thanh`), hệ thống giải phóng tiền thực nhận (sau hoa hồng sàn) từ `SoDuTamGiu` sang `SoDuKhaDung` và đồng bộ số dư khả dụng sang `ViKDpay` của Chủ shop.
 
 **Acceptance Scenarios**:
-1. **Given** đơn hàng chuyển sang trạng thái `hoan_thanh`, **When** gọi `QuyetToanDonHangAsync`, **Then** số tiền được trừ khỏi `TienTamGiu` và cộng thẳng vào `SoDuKhaDung`.
-2. **Given** đơn hàng bị hủy trước khi giao, **When** hủy đơn, **Then** số tiền tạm giữ tự động được gỡ bỏ khỏi quỹ Escrow.
+1. **Given** đơn hàng chuyển sang `hoan_thanh`, **When** gọi `QuyetToanDonHangAsync`, **Then** `SoDuTamGiu` trừ đúng `tongTienDon`, `SoDuKhaDung` cộng `soTienThucNhan`, đồng thời `ViKDpay.SoDuKhaDung` được đồng bộ khớp hoàn toàn.
 
-### User Story 3 - Yêu Cầu Rút Tiền Về Ngân Hàng & Admin Phê Duyệt (Priority: P2)
-Chủ shop có thể tạo lệnh rút tiền từ số dư khả dụng về tài khoản ngân hàng chính chủ (`/seller/vi-tien`). Quản trị viên sàn kiểm tra và phê duyệt lệnh rút tại `/admin/rut-tien`.
+### User Story 3 - Đối Soát Ledger & Điều Hướng Rút Tiền Thống Nhất Qua Ví KDpay (Priority: P1)
+Tại `/seller/vi-tien`, chủ shop theo dõi 4 chỉ số (`Số dư khả dụng`, `Tạm giữ Escrow`, `Đang chờ duyệt rút`, `Đã rút thành công`), cập nhật tài khoản ngân hàng mặc định và đối soát 2 bảng Ledger (`Lịch sử biến động` + `Lịch sử yêu cầu rút tiền`). Thao tác rút tiền được chuyển thẳng sang Cổng Ví KDpay (`/vi-kdpay?returnUrl=/seller/vi-tien`) thay vì mở modal rút tiền trùng lặp tại Seller Center.
+
+**Acceptance Scenarios**:
+1. **Given** chủ shop ở `/seller/vi-tien`, **When** bấm "Rút Tiền Qua Ví KDpay", **Then** trình duyệt chuyển sang `/vi-kdpay?returnUrl=%2Fseller%2Fvi-tien` để thực hiện rút tiền theo Cơ chế A (3 tầng bảo mật) mà vẫn có nút quay lại Kênh Người Bán.
+2. **Given** chủ shop rút tiền thành công hoặc tạo lệnh `>= 50tr` trên `/vi-kdpay`, **When** quay lại `/seller/vi-tien`, **Then** số dư khả dụng, số tiền chờ duyệt và bảng Ledger hiển thị đồng bộ chính xác 100%.
 
 ---
 
 ## Requirements & Backend Integration
-- **FR-001**: Thực thể Domain: `ViCuaHang`, `BienDongSoDuVi`, `YeuCauRutTien` kế thừa `FullAuditedAggregateRoot<Guid>`.
-- **FR-002**: Quản lý tính toàn vẹn tài chính bằng `ViCuaHangManager`: khóa giao dịch số dư, ngăn ngừa rút quá số dư khả dụng.
-- **FR-003**: Giao diện Angular Signals: `SellerViTienComponent` và `AdminRutTienComponent` phản hồi số dư thời gian thực.
+- **FR-001**: Thực thể Domain: `ViCuaHang`, `GiaoDichVi`, `YeuCauRutTien` kế thừa `FullAuditedAggregateRoot<Guid>`.
+- **FR-002**: `ViCuaHangManager.DongBoSangKDpayAsync` chỉ đồng bộ `SoDuKhaDung` và `TongTienDaRut`, tuyệt đối không ghi đè `ViKDpay.SoDuDongBang` bằng `ViCuaHang.SoDuTamGiu`.
+- **FR-003**: `ViCuaHangAppService.GetLichSuGiaoDichAsync` hợp nhất lịch sử `GiaoDichVi` và `GiaoDichKDpay` của chủ shop để đối soát minh bạch.
+- **FR-004**: `SellerViTienComponent` sử dụng Angular 18 Signals, Reactive Forms (cho cập nhật ngân hàng) và loại bỏ modal rút tiền trùng lặp.

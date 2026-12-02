@@ -597,6 +597,12 @@
           background: #e2e8f0;
           color: #0f172a;
         }
+
+        &.disabled {
+          pointer-events: none;
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
       }
 
       .avatar-hint {

@@ -1,0 +1,645 @@
+<div class="kdpay-page-wrapper">
+  <!-- TOPBAR ĐỘC LẬP CỦA CỔNG VÍ KDPAY -->
+  <header class="kdpay-topbar">
+    <div class="container-app">
+      <div class="kdpay-topbar__brand">
+        <div class="logo-box">KD</div>
+        <div>
+          <div class="brand-name">KDpay Wallet</div>
+          <div class="brand-sub">Cổng Ví Điện Tử &amp; Bảo Chứng Giao Dịch</div>
+        </div>
+      </div>
+
+      <div class="kdpay-topbar__right">
+        @if (xacThucService.currentUser()?.hoTen; as hoTen) {
+        <span class="user-chip">{{ hoTen }}</span>
+        }
+        @if (returnUrl()) {
+        <button type="button" class="btn-back" (click)="quayLaiTrangTruoc()">
+          &larr; {{ returnUrl()?.includes('/seller') ? 'Quay lại Kênh Người Bán' : (returnUrl()?.includes('/thanh-toan')
+          ? 'Quay lại Thanh toán' : 'Quay lại') }}
+        </button>
+        } @else {
+        <a routerLink="/" class="btn-back">
+          &larr; Về Trang Chủ Sàn
+        </a>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="container-app">
+
+    @if (!xacThucService.daDangNhap()) {
+    <div class="auth-gate-card">
+      <div class="gate-icon">🔐</div>
+      <h2>Vui Lòng Đăng Nhập Để Truy Cập Ví KDpay</h2>
+      <p class="gate-desc">Ví KDpay là cổng trung gian bảo chứng thanh toán 2 chiều, hoàn tiền 100% khi hủy đơn và nhận
+        doanh thu bán hàng liên thông tự động.</p>
+      <a routerLink="/dang-nhap" [queryParams]="{ returnUrl: '/vi-kdpay' }" class="btn-login-gate">
+        👉 Đăng Nhập Ngay
+      </a>
+    </div>
+    } @else if (wallet() && !wallet()!.daKichHoat) {
+    <!-- GIAO DIỆN KÍCH HOẠT VÍ KDPAY LẦN ĐẦU -->
+    <div class="auth-gate-card" style="max-width: 560px; margin: 24px auto; text-align: left;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div class="gate-icon">⚡</div>
+        <h2 style="margin-bottom: 8px;">Kích Hoạt Ví Điện Tử KDpay</h2>
+        <p class="gate-desc" style="margin-bottom: 0;">
+          Thanh toán 1 chạm, nhận hoàn tiền tức thì 100% khi hủy đơn và liên thông doanh thu bán hàng nếu bạn mở Gian
+          hàng.
+        </p>
+      </div>
+
+      @if (wallet()?.coShopLienKet) {
+      <div
+        style="background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 10px; padding: 12px 16px; margin-bottom: 18px; color: #065f46; font-size: 13.5px;">
+        🏪 Phát hiện bạn đang sở hữu gian hàng <strong>{{ wallet()?.tenShopLienKet }}</strong>
+        @if ((wallet()?.soDuKhaDung || 0) > 0) {
+        với số dư khả dụng <strong>{{ formatTien(wallet()?.soDuKhaDung) }}</strong>
+        }. Kích hoạt ngay để hợp nhất toàn bộ dòng tiền về Ví KDpay!
+      </div>
+      }
+
+      <form [formGroup]="formKichHoat" (ngSubmit)="kichHoatVi()"
+        style="display: flex; flex-direction: column; gap: 14px;">
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 13.5px;">
+            Số điện thoại liên kết ví <span style="color: #ef4444;">*</span>
+          </label>
+          <input nz-input formControlName="soDienThoai" placeholder="Ví dụ: 0912345678" />
+          @if (formKichHoat.get('soDienThoai')?.touched && formKichHoat.get('soDienThoai')?.invalid) {
+          <small style="color: #ef4444;">Vui lòng nhập số điện thoại Việt Nam hợp lệ (10-11 số).</small>
+          }
+        </div>
+
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 13.5px;">
+            Thiết lập Mã PIN bảo mật (6 chữ số) <span style="color: #ef4444;">*</span>
+          </label>
+          <input nz-input type="password" maxlength="6" formControlName="maPin"
+            placeholder="Nhập 6 chữ số (VD: 123456)" />
+          @if (formKichHoat.get('maPin')?.touched && formKichHoat.get('maPin')?.invalid) {
+          <small style="color: #ef4444;">Mã PIN phải gồm đúng 6 chữ số.</small>
+          }
+        </div>
+
+        <div style="border-top: 1px dashed #e2e8f0; padding-top: 12px; margin-top: 4px;">
+          <div style="font-weight: 600; font-size: 13px; color: #64748b; margin-bottom: 8px;">
+            Tài khoản ngân hàng nhận rút tiền (Không bắt buộc, có thể bổ sung sau)
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <input nz-input formControlName="tenNganHang" placeholder="Tên ngân hàng (VD: MBBank)" />
+            <input nz-input formControlName="soTaiKhoanNganHang" placeholder="Số tài khoản" />
+          </div>
+          <input nz-input formControlName="tenChuTaiKhoan" placeholder="Tên chủ tài khoản (VIẾT HOA)"
+            style="margin-top: 10px;" />
+        </div>
+
+        <button type="submit" class="btn-login-gate" [disabled]="dangKichHoat()"
+          style="width: 100%; border: none; cursor: pointer; margin-top: 8px;">
+          {{ dangKichHoat() ? 'Đang kích hoạt...' : '⚡ Xác Nhận Kích Hoạt Ví KDpay' }}
+        </button>
+      </form>
+    </div>
+    } @else {
+    <!-- 1. HERO FINTECH WALLET CARD -->
+    <div class="hero-wallet-section">
+      <div class="fintech-card">
+        <div class="card-glass-glow"></div>
+
+        <div class="card-top-row">
+          <div class="brand-wrap">
+            <span class="brand-logo">KD</span>
+            <div class="brand-title">
+              <strong>KDpay Wallet</strong>
+              <span class="badge-ver">Verified 3rd Party</span>
+            </div>
+          </div>
+          <div class="chip-icon">
+            <svg width="40" height="30" viewBox="0 0 40 30" fill="none">
+              <rect width="40" height="30" rx="4" fill="#fbbf24" fill-opacity="0.85" />
+              <path d="M0 15H15M25 15H40M15 0V30M25 0V30" stroke="#78350f" stroke-width="1.5" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="card-balance-block">
+          <div class="balance-label">SỐ DƯ KHẢ DỤNG</div>
+          <div class="balance-value">
+            {{ formatTien(wallet()?.soDuKhaDung) }}
+          </div>
+          @if ((wallet()?.tienDangChoDuyetRut || 0) > 0) {
+          <div class="balance-locked">
+            ⏳ Đang chờ Admin duyệt rút: <strong>{{ formatTien(wallet()?.tienDangChoDuyetRut) }}</strong>
+          </div>
+          } @else if (wallet()?.soDuDongBang; as locked) {
+          @if (locked > 0) {
+          <div class="balance-locked">
+            🔒 Tạm giữ (Escrow/Rút tiền): <strong>{{ formatTien(locked) }}</strong>
+          </div>
+          }
+          }
+        </div>
+
+        <div class="card-bottom-row">
+          <div class="card-holder-info">
+            <span class="lbl">CHỦ TÀI KHOẢN</span>
+            <span class="val">{{ xacThucService.currentUser()?.hoTen || 'KD BUYER / SELLER' }}</span>
+          </div>
+          <div class="card-no-info">
+            <span class="lbl">MÃ VÍ</span>
+            <span class="val">{{ wallet()?.maVi || 'KDPAY-MEMBER' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIONS PANEL -->
+      <div class="wallet-quick-actions">
+        <button type="button" class="btn-action btn-deposit" (click)="moModalNapTien()">
+          <span class="btn-icon">⚡</span>
+          <div class="btn-text">
+            <strong>+ Nạp Tiền Vào Ví</strong>
+            <small>Quét VietQR nạp tức thì 24/7</small>
+          </div>
+        </button>
+
+        <button type="button" class="btn-action btn-withdraw" (click)="moModalRutTien()">
+          <span class="btn-icon">🏦</span>
+          <div class="btn-text">
+            <strong>⤓ Rút Tiền Về Ngân Hàng</strong>
+            <small>Giải ngân tự động &lt; 50tr • Bảo mật 3 tầng</small>
+          </div>
+        </button>
+
+        <button type="button" (click)="moModalPin()"
+          style="border: 1px solid #cbd5e1; background: #fff; border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+          <span>🔐</span>
+          <span>{{ wallet()?.daCoPin ? 'Đổi / Quên Mã PIN 6 số' : 'Thiết lập Mã PIN 6 số' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. METRICS STATS BAR -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-icon deposit-icon">💳</div>
+        <div class="metric-data">
+          <span class="metric-lbl">Tổng Tiền Đã Nạp</span>
+          <strong class="metric-val text-primary">{{ formatTien(wallet()?.tongTienDaNap) }}</strong>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon spent-icon">🛍️</div>
+        <div class="metric-data">
+          <span class="metric-lbl">Đã Chi Mua Sắm</span>
+          <strong class="metric-val text-danger">{{ formatTien(wallet()?.tongTienDaChi) }}</strong>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon earned-icon">💰</div>
+        <div class="metric-data">
+          <span class="metric-lbl">Doanh Thu & Hoàn Tiền</span>
+          <strong class="metric-val text-success">{{ formatTien(wallet()?.tongTienDaNhan) }}</strong>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-icon withdraw-icon">🏦</div>
+        <div class="metric-data">
+          <span class="metric-lbl">Đã Rút Thành Công</span>
+          <strong class="metric-val text-warning">{{ formatTien(wallet()?.tongTienDaRut) }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. LỊCH SỬ BIẾN ĐỘNG SỐ DƯ (TRANSACTION FEED) -->
+    <div class="transactions-container">
+      <div class="tx-header">
+        <div class="tx-title-wrap">
+          <h3>📜 Lịch Sử Biến Động Số Dư KDpay</h3>
+          <span class="tx-count">({{ giaoDichLoc().length }} giao dịch)</span>
+        </div>
+
+        <!-- TABS FILTER -->
+        <div class="tx-filter-tabs">
+          <button type="button" [class.active]="filterLoai() === 'all'" (click)="chonFilterLoai('all')">Tất Cả</button>
+          <button type="button" [class.active]="filterLoai() === 'NapTien'" (click)="chonFilterLoai('NapTien')">Nạp
+            Tiền</button>
+          <button type="button" [class.active]="filterLoai() === 'ThanhToanDonHang'"
+            (click)="chonFilterLoai('ThanhToanDonHang')">Thanh Toán</button>
+          <button type="button" [class.active]="filterLoai() === 'HoanTienHuyDon'"
+            (click)="chonFilterLoai('HoanTienHuyDon')">Hoàn Tiền</button>
+          <button type="button" [class.active]="filterLoai() === 'NhanTienBanHang'"
+            (click)="chonFilterLoai('NhanTienBanHang')">Bán Hàng</button>
+          <button type="button" [class.active]="filterLoai() === 'RutTien'" (click)="chonFilterLoai('RutTien')">Rút
+            Tiền</button>
+        </div>
+      </div>
+
+      @if (dangTai()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Đang tải dữ liệu ví KDpay...</p>
+      </div>
+      } @else if (giaoDichLoc().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h4>Chưa có giao dịch nào phù hợp</h4>
+        <p>Mọi biến động số dư khi bạn nạp tiền, thanh toán đơn hàng, hoàn đơn hoặc bán hàng sẽ hiển thị tại đây.</p>
+      </div>
+      } @else {
+      <div class="tx-list">
+        @for (tx of giaoDichHienThi(); track tx.id) {
+        <div class="tx-item-card">
+          <div class="tx-left">
+            <div class="tx-icon-badge" [class]="getBadgeClass(tx.loaiGiaoDich)">
+              @switch (tx.loaiGiaoDich) {
+              @case ('NapTien') { ⚡ }
+              @case ('ThanhToanDonHang') { 🛍️ }
+              @case ('HoanTienHuyDon') { 💰 }
+              @case ('NhanTienBanHang') { 🏪 }
+              @case ('RutTien') { 🏦 }
+              @default { 💳 }
+              }
+            </div>
+            <div class="tx-info">
+              <div class="tx-title-row">
+                <strong class="tx-desc">{{ tx.moTa }}</strong>
+                <span class="tx-tag" [class]="getBadgeClass(tx.loaiGiaoDich)">{{ getLoaiText(tx.loaiGiaoDich) }}</span>
+                @if (tx.trangThai === 'ChoXuLy') {
+                <span
+                  style="font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; background: #fef3c7; color: #b45309;">Chờ
+                  Admin duyệt</span>
+                } @else if (tx.trangThai === 'TuChoi') {
+                <span
+                  style="font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; background: #fee2e2; color: #b91c1c;">Từ
+                  chối</span>
+                }
+              </div>
+              <div class="tx-meta-row">
+                <span class="tx-id">Mã GD: #{{ tx.maGiaoDich }}</span>
+                <span class="sep">•</span>
+                <span class="tx-date">{{ tx.creationTime | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                @if (tx.maDonHangLienQuan) {
+                <span class="sep">•</span>
+                <span class="tx-order">Đơn: #{{ tx.maDonHangLienQuan }}</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="tx-right">
+            <div class="tx-amount" [class.is-plus]="tx.soTien > 0" [class.is-minus]="tx.soTien < 0">
+              {{ tx.soTien > 0 ? '+' : '' }}{{ formatTien(tx.soTien) }}
+            </div>
+            <div class="tx-balance-after">
+              Số dư sau GD: <strong>{{ formatTien(tx.soDuSauGiaoDich) }}</strong>
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+      @if (tongSoTrang() > 1) {
+      <div
+        style="display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px solid #f1f5f9; font-size: 13px; color: #64748b;">
+        <span>Trang <strong style="color: #0f172a;">{{ trangHienTai() }}</strong> / {{ tongSoTrang() }} ({{
+          giaoDichLoc().length }} giao dịch)</span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" (click)="doiTrangLichSu(trangHienTai() - 1)" [disabled]="trangHienTai() <= 1"
+            style="padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; cursor: pointer;"
+            [style.opacity]="trangHienTai() <= 1 ? '0.45' : '1'">
+            &larr; Trước
+          </button>
+          <button type="button" (click)="doiTrangLichSu(trangHienTai() + 1)"
+            [disabled]="trangHienTai() >= tongSoTrang()"
+            style="padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; cursor: pointer;"
+            [style.opacity]="trangHienTai() >= tongSoTrang() ? '0.45' : '1'">
+            Sau &rarr;
+          </button>
+        </div>
+      </div>
+      }
+      }
+    </div>
+    }
+  </div>
+
+  <!-- ================= MODAL NẠP TIỀN VIETQR ================= -->
+  <nz-modal [(nzVisible)]="hienModalNapTien" nzTitle="⚡ Nạp Tiền Vào Ví KDpay Qua VietQR" [nzFooter]="null"
+    (nzOnCancel)="hienModalNapTien = false" [nzWidth]="520">
+    <ng-container *nzModalContent>
+      <div class="deposit-modal-body">
+        <label class="modal-lbl">1. Chọn nhanh mức tiền cần nạp:</label>
+        <div class="quick-amounts-grid">
+          @for (muc of cacMucNapNhanh; track muc) {
+          <button type="button" class="btn-amount-chip" [class.active]="soTienNap === muc" (click)="chonMucNap(muc)">
+            {{ formatTien(muc) }}
+          </button>
+          }
+        </div>
+
+        <div class="custom-amount-wrap">
+          <label class="modal-lbl">Hoặc nhập số tiền tùy ý (VNĐ):</label>
+          <input type="number" class="input-amount" [(ngModel)]="soTienNap" min="10000" step="10000" />
+        </div>
+
+        <div class="qr-preview-box">
+          <div class="qr-img-wrap">
+            <img [src]="getQrNapTienUrl()" alt="Mã VietQR Nạp Tiền KDpay" />
+          </div>
+          <div class="qr-info-details">
+            <div class="info-row">
+              <span class="l">Ngân hàng:</span>
+              <span class="v">MBBank (Ngân Hàng Quân Đội)</span>
+            </div>
+            <div class="info-row">
+              <span class="l">Số tài khoản:</span>
+              <span class="v font-bold">19008888KD</span>
+            </div>
+            <div class="info-row">
+              <span class="l">Chủ tài khoản:</span>
+              <span class="v">VI TRUNG GIAN SAN KD</span>
+            </div>
+            <div class="info-row highlight">
+              <span class="l">Số tiền nạp:</span>
+              <span class="v text-primary font-bold">{{ formatTien(soTienNap) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="deposit-footer-actions">
+          <button type="button" class="btn-cancel" (click)="hienModalNapTien = false">
+            ✕ Hủy Bỏ
+          </button>
+          <button type="button" class="btn-confirm-deposit" [disabled]="dangNapTien || soTienNap < 10000"
+            (click)="xacNhanDaChuyenKhoanNapTien()">
+            {{ dangNapTien ? 'Đang xác nhận...' : '✓ Tôi Đã Chuyển Khoản Nạp Tiền' }}
+          </button>
+        </div>
+      </div>
+    </ng-container>
+  </nz-modal>
+
+  <!-- ================= MODAL RÚT TIỀN (STEPPER CHUYỂN TIẾP) ================= -->
+  <nz-modal [(nzVisible)]="hienModalRutTien" [nzTitle]="undefined" [nzFooter]="null" [nzClosable]="true"
+    (nzOnCancel)="hienModalRutTien = false" [nzWidth]="460">
+    <ng-container *nzModalContent>
+      <div class="kd-withdraw">
+        <div class="kd-withdraw__header">
+          <h3 class="kd-withdraw__title">Rút Tiền Về Ngân Hàng</h3>
+          <div class="kd-withdraw__steps">
+            <div class="kd-withdraw__step" [class.is-active]="buocRutTien() === 1" [class.is-done]="buocRutTien() > 1">
+              <span class="step-dot">{{ buocRutTien() > 1 ? '✓' : '1' }}</span>
+              <span>Thông tin</span>
+            </div>
+            <div class="kd-withdraw__step-line"></div>
+            <div class="kd-withdraw__step" [class.is-active]="buocRutTien() === 2" [class.is-done]="buocRutTien() > 2">
+              <span class="step-dot">{{ buocRutTien() > 2 ? '✓' : '2' }}</span>
+              <span>Mã PIN</span>
+            </div>
+            @if (canEmailOtp()) {
+            <div class="kd-withdraw__step-line"></div>
+            <div class="kd-withdraw__step" [class.is-active]="buocRutTien() === 3">
+              <span class="step-dot">3</span>
+              <span>Email OTP</span>
+            </div>
+            }
+          </div>
+        </div>
+
+        <!-- BƯỚC 1: SỐ TIỀN & TÀI KHOẢN NGÂN HÀNG -->
+        @if (buocRutTien() === 1) {
+        <div class="kd-withdraw__body">
+          <div class="kd-withdraw__balance-bar">
+            <span>Số dư khả dụng</span>
+            <strong>{{ formatTien(wallet()?.soDuKhaDung) }}</strong>
+          </div>
+
+          <div class="kd-withdraw__field">
+            <label>
+              <span>Số tiền muốn rút</span>
+              <span style="font-weight: 500; color: #64748b;">{{ formatTien(soTienRut) }}</span>
+            </label>
+            <div class="kd-withdraw__amount-wrap">
+              <input type="number" [(ngModel)]="soTienRut" min="50000" step="50000" />
+              <span class="currency-suffix">VNĐ</span>
+            </div>
+            <div class="kd-withdraw__chips">
+              @for (muc of cacMucRutNhanh; track muc) {
+              @if ((wallet()?.soDuKhaDung || 0) >= muc) {
+              <button type="button" (click)="chonMucRutNhanh(muc)" [class.is-selected]="soTienRut === muc">
+                {{ muc >= 1000000 ? (muc / 1000000) + ' triệu' : (muc / 1000) + 'K' }}
+              </button>
+              }
+              }
+              <button type="button" (click)="soTienRut = wallet()?.soDuKhaDung || 0"
+                [class.is-selected]="soTienRut === (wallet()?.soDuKhaDung || 0)">
+                Tất cả
+              </button>
+            </div>
+            <div class="kd-withdraw__tier-note">
+              @if (!canEmailOtp()) { <span class="dot is-green"></span>
+                <span>Hạn mức tự động ngày &lt; 10tr: Xác thực PIN 6 số &bull; Giải ngân tức thì</span>
+                } @else if (!canAdminDuyet()) { <span class="dot is-amber"></span>
+                  <span>Hạn mức tự động ngày 10tr – dưới 50tr (Đã rút tự động: {{ formatTien(wallet()?.tongDaRutTrongNgay) }}): Cần PIN + Email OTP &bull; Giải ngân tức thì</span>
+                  } @else {
+                  <span class="dot is-rose"></span>
+                  <span>Vượt hạn mức tự động 50tr/ngày (Đã rút tự động: {{ formatTien(wallet()?.tongDaRutTrongNgay) }}): Cần PIN + Email OTP &bull; Admin duyệt</span>
+                  }
+            </div>
+          </div>
+
+          <div class="kd-withdraw__field">
+            <label>Ngân hàng nhận tiền</label>
+            <nz-select [(ngModel)]="tenNganHangRut" style="width: 100%;">
+              @for (nh of danhSachNganHang; track nh) {
+              <nz-option [nzValue]="nh" [nzLabel]="nh"></nz-option>
+              }
+            </nz-select>
+          </div>
+
+          <div class="kd-withdraw__grid-2">
+            <div class="kd-withdraw__field">
+              <label>Số tài khoản</label>
+              <input class="kd-withdraw__input" type="text" [(ngModel)]="soTaiKhoanRut" placeholder="VD: 0987654321" />
+            </div>
+            <div class="kd-withdraw__field">
+              <label>Chủ tài khoản</label>
+              <input class="kd-withdraw__input is-upper" type="text" [(ngModel)]="tenChuTaiKhoanRut"
+                placeholder="NGUYEN VAN A" />
+            </div>
+          </div>
+
+          <div class="kd-withdraw__actions">
+            <button type="button" class="btn-secondary" (click)="hienModalRutTien = false">Hủy</button>
+            <button type="button" class="btn-primary" (click)="sangBuoc2Pin()">Tiếp tục &rarr;</button>
+          </div>
+        </div>
+        }
+
+        <!-- BƯỚC 2: XÁC THỰC MÃ PIN 6 SỐ -->
+        @if (buocRutTien() === 2) {
+        <div class="kd-withdraw__body">
+          <div class="kd-withdraw__summary">
+            <div class="summary-row">
+              <span>Số tiền rút</span>
+              <strong>{{ formatTien(soTienRut) }}</strong>
+            </div>
+            <div class="summary-row">
+              <span>Tài khoản nhận</span>
+              <strong>{{ tenNganHangRut.split('(')[0].trim() }} &bull; {{ soTaiKhoanRut }}</strong>
+            </div>
+          </div>
+
+          <div class="kd-withdraw__center-verify">
+            <h4>Nhập Mã PIN Ví KDpay</h4>
+            <p>Nhập 6 chữ số bảo mật để xác nhận giao dịch</p>
+            <input type="password" maxlength="6" class="kd-withdraw__code-input" [(ngModel)]="maPinRut"
+              placeholder="••••••" />
+            <div>
+              <button type="button" class="kd-withdraw__link-btn"
+                (click)="hienModalRutTien = false; moModalPin('forgot')">
+                Quên mã PIN?
+              </button>
+            </div>
+          </div>
+
+          <div class="kd-withdraw__actions">
+            <button type="button" class="btn-secondary" (click)="buocRutTien.set(1)">&larr; Quay lại</button>
+            @if (!canEmailOtp()) { <button type="button" class="btn-primary" (click)="xacNhanRutTien()"
+              [disabled]="dangRutTien || maPinRut.trim().length !== 6">
+              {{ dangRutTien ? 'Đang giải ngân...' : 'Xác nhận rút tiền' }}
+              </button>
+              } @else {
+              <button type="button" class="btn-primary" (click)="sangBuoc3Otp()"
+                [disabled]="maPinRut.trim().length !== 6">
+                Tiếp tục Email OTP &rarr;
+              </button>
+              }
+          </div>
+        </div>
+        }
+
+        <!-- BƯỚC 3: XÁC THỰC EMAIL OTP (>= 10 TRIỆU) -->
+        @if (buocRutTien() === 3) {
+        <div class="kd-withdraw__body">
+          <div class="kd-withdraw__center-verify">
+            <h4>Xác Thực Email OTP</h4>
+            <p>
+              Mã OTP 6 số cho giao dịch <strong>{{ formatTien(soTienRut) }}</strong> được gửi tới<br />
+              <strong>{{ wallet()?.emailLienKet || 'Email tài khoản' }}</strong>
+            </p>
+          </div>
+
+          <div class="kd-withdraw__otp-row">
+            <input type="text" maxlength="6" [(ngModel)]="maOtpRut" placeholder="000000" />
+            <button type="button" (click)="guiOtpRutTien()" [disabled]="dangGuiOtp() || otpCountdown() > 0">
+              @if (dangGuiOtp()) {
+              Đang gửi...
+              } @else if (otpCountdown() > 0) {
+              Gửi lại ({{ otpCountdown() }}s)
+              } @else {
+              Gửi mã OTP
+              }
+            </button>
+          </div>
+
+          @if (otpThongBao()) {
+          <div class="kd-withdraw__otp-sent">{{ otpThongBao() }}</div>
+          }
+
+          <div class="kd-withdraw__actions">
+            <button type="button" class="btn-secondary" (click)="buocRutTien.set(2)">&larr; Quay lại</button>
+            <button type="button" class="btn-primary" (click)="xacNhanRutTien()"
+              [disabled]="dangRutTien || maOtpRut.trim().length !== 6">
+              {{ dangRutTien ? 'Đang xử lý...' : (!canAdminDuyet() ? 'Xác nhận & Giải ngân' : 'Gửi lệnh chờ duyệt' )
+                }} </button>
+          </div>
+        </div>
+        }
+      </div>
+    </ng-container>
+  </nz-modal>
+
+  <!-- ================= MODAL QUẢN LÝ MÃ PIN ================= -->
+  <nz-modal [(nzVisible)]="hienModalPin" nzTitle="🔐 Quản Lý Mã PIN Bảo Mật Ví KDpay" [nzFooter]="null"
+    (nzOnCancel)="hienModalPin = false" [nzWidth]="440">
+    <ng-container *nzModalContent>
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        @if (wallet()?.daCoPin) {
+        <div style="display: flex; gap: 8px;">
+          <button type="button" (click)="pinMode.set('change')"
+            [style.background]="pinMode() === 'change' ? '#4f46e5' : '#f1f5f9'"
+            [style.color]="pinMode() === 'change' ? '#fff' : '#334155'"
+            style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">Đổi Mã
+            PIN</button>
+          <button type="button" (click)="pinMode.set('forgot')"
+            [style.background]="pinMode() === 'forgot' ? '#4f46e5' : '#f1f5f9'"
+            [style.color]="pinMode() === 'forgot' ? '#fff' : '#334155'"
+            style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">Quên Mã
+            PIN</button>
+        </div>
+        }
+
+        @if (pinMode() === 'setup') {
+        <form [formGroup]="formThietLapPin" (ngSubmit)="luuThietLapPin()"
+          style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Mã PIN mới (6 chữ số) *</label>
+            <input nz-input type="password" maxlength="6" formControlName="maPin" placeholder="VD: 123456" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Nhập lại Mã PIN *</label>
+            <input nz-input type="password" maxlength="6" formControlName="xacNhanPin"
+              placeholder="Nhập lại 6 chữ số" />
+          </div>
+          <button type="submit" nz-button nzType="primary" [nzLoading]="dangLuuPin()"
+            style="height: 40px; font-weight: 600;">Lưu Mã PIN</button>
+        </form>
+        } @else if (pinMode() === 'change') {
+        <form [formGroup]="formDoiPin" (ngSubmit)="luuDoiPin()"
+          style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Mã PIN hiện tại *</label>
+            <input nz-input type="password" maxlength="6" formControlName="maPinCu" placeholder="Nhập PIN cũ" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Mã PIN mới (6 chữ số) *</label>
+            <input nz-input type="password" maxlength="6" formControlName="maPinMoi" placeholder="Nhập PIN mới" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Xác nhận Mã PIN mới *</label>
+            <input nz-input type="password" maxlength="6" formControlName="xacNhanPinMoi"
+              placeholder="Nhập lại PIN mới" />
+          </div>
+          <button type="submit" nz-button nzType="primary" [nzLoading]="dangLuuPin()"
+            style="height: 40px; font-weight: 600;">Cập Nhật Mã PIN</button>
+        </form>
+        } @else {
+        <form [formGroup]="formQuenPin" (ngSubmit)="luuQuenPin()"
+          style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Mật khẩu đăng nhập tài khoản *</label>
+            <input nz-input type="password" formControlName="matKhauDangNhap" placeholder="Nhập mật khẩu đăng nhập" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Mã PIN mới (6 chữ số) *</label>
+            <input nz-input type="password" maxlength="6" formControlName="maPinMoi" placeholder="Nhập PIN mới" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Xác nhận Mã PIN mới *</label>
+            <input nz-input type="password" maxlength="6" formControlName="xacNhanPinMoi"
+              placeholder="Nhập lại PIN mới" />
+          </div>
+          <button type="submit" nz-button nzType="primary" [nzLoading]="dangLuuPin()"
+            style="height: 40px; font-weight: 600;">Đặt Lại Mã PIN</button>
+        </form>
+        }
+      </div>
+    </ng-container>
+  </nz-modal>
+</div>

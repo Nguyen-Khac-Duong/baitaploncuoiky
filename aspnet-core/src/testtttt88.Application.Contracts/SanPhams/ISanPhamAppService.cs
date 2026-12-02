@@ -18,5 +18,6 @@ public interface ISanPhamAppService : IApplicationService
     Task<List<SanPhamDto>> GetAllListAsync();
     Task<SanPhamDto> CreateAsync(CreateUpdateSanPhamDto input);
     Task<SanPhamDto> UpdateAsync(Guid id, CreateUpdateSanPhamDto input);
+    Task<SanPhamDto> CapNhatTonKhoNhanhAsync(Guid id, int soLuongTon);
     Task DeleteAsync(Guid id);
 }

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
@@ -21,26 +21,27 @@ export class TaiKhoanComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // Tab đang hoạt động
   readonly tabHienTai = signal<'hoso' | 'diachi' | 'matkhau' | 'voucher' | 'shop'>('hoso');
 
   // === 1. HỒ SƠ CÁ NHÂN ===
   formHoSo!: FormGroup;
-  dangLuuHoSo: boolean = false;
-  avatarTamThoi: string | null = null;
-  dangTaiAvatar: boolean = false;
+  readonly dangLuuHoSo = signal<boolean>(false);
+  readonly avatarTamThoi = signal<string | null>(null);
+  readonly dangTaiAvatar = signal<boolean>(false);
 
   // === 2. SỔ ĐỊA CHỈ ===
   readonly danhSachDiaChi = signal<DiaChiNhanHang[]>([]);
   hienModalDiaChi: boolean = false;
   formDiaChi!: FormGroup;
   diaChiDangSuaId: string | null = null;
-  dangLuuDiaChi: boolean = false;
+  readonly dangLuuDiaChi = signal<boolean>(false);
 
   // === 3. ĐỔI MẬT KHẨU ===
   formDoiMatKhau!: FormGroup;
-  dangDoiMatKhau: boolean = false;
+  readonly dangDoiMatKhau = signal<boolean>(false);
 
   // === 4. KHO VOUCHER ===
   readonly danhSachVoucherSan = signal<VoucherItem[]>([]);
@@ -87,14 +88,15 @@ export class TaiKhoanComponent implements OnInit {
 
   private khoiTaoForms(): void {
     const user = this.xacThucService.currentUser();
+    const avatarHopLe = this.laUrlHopLe(user?.avatar) ? user!.avatar : null;
+    this.avatarTamThoi.set(avatarHopLe || null);
 
     // 1. Form hồ sơ
     this.formHoSo = this.fb.group({
       hoTen: [user?.hoTen || '', [Validators.required, Validators.minLength(2)]],
       soDienThoai: [user?.soDienThoai || '', [Validators.pattern(/^[0-9]{9,11}$/)]],
-      avatar: [user?.avatar || '']
+      avatar: [avatarHopLe || '']
     });
-    this.avatarTamThoi = user?.avatar || null;
 
     // 2. Form địa chỉ
     this.formDiaChi = this.fb.group({
@@ -124,6 +126,16 @@ export class TaiKhoanComponent implements OnInit {
       tenChuTaiKhoan: [user?.hoTen || '', [Validators.required, Validators.minLength(2)]],
       moTa: ['']
     });
+  }
+
+  laUrlHopLe(url: string | null | undefined): boolean {
+    if (!url) return false;
+    return url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:') || url.startsWith('/');
+  }
+
+  onAvatarError(): void {
+    this.avatarTamThoi.set(null);
+    this.formHoSo.patchValue({ avatar: '' });
   }
 
   private kiemTraKhopMatKhau(control: AbstractControl): ValidationErrors | null {
@@ -160,19 +172,33 @@ export class TaiKhoanComponent implements OnInit {
       const file = input.files[0];
       if (file.size > 5 * 1024 * 1024) {
         this.thongBaoService.canhBao('Kích thước ảnh tối đa là 5MB!', 'Ảnh đại diện');
+        input.value = '';
         return;
       }
-      this.dangTaiAvatar = true;
+
+      // 1. Tạo preview tức thì qua ObjectURL để người dùng thấy ảnh ngay lập tức
+      const previewUrl = URL.createObjectURL(file);
+      this.avatarTamThoi.set(previewUrl);
+      this.dangTaiAvatar.set(true);
+      this.cdr.markForCheck();
+
+      // 2. Tải ảnh lên máy chủ
       this.duLieuService.uploadHinhAnh(file).subscribe({
         next: (res) => {
-          this.dangTaiAvatar = false;
-          this.avatarTamThoi = res.url;
-          this.formHoSo.patchValue({ avatar: res.url });
-          this.thongBaoService.thanhCong('Tải ảnh đại diện lên thành công! Nhớ bấm Lưu thay đổi.', 'Avatar');
+          this.dangTaiAvatar.set(false);
+          if (res?.url) {
+            this.avatarTamThoi.set(res.url);
+            this.formHoSo.patchValue({ avatar: res.url });
+          }
+          this.cdr.markForCheck();
+          this.thongBaoService.thanhCong('Tải ảnh đại diện lên thành công! Nhớ bấm "Lưu Thay Đổi".', 'Avatar');
+          input.value = '';
         },
-        error: () => {
-          this.dangTaiAvatar = false;
-          this.thongBaoService.thatBai('Không thể tải ảnh lên. Vui lòng thử lại!', 'Avatar');
+        error: (err) => {
+          this.dangTaiAvatar.set(false);
+          this.cdr.markForCheck();
+          this.thongBaoService.thatBai('Không thể tải ảnh lên máy chủ. Vui lòng thử lại!', 'Avatar');
+          input.value = '';
         }
       });
     }
@@ -185,16 +211,17 @@ export class TaiKhoanComponent implements OnInit {
       return;
     }
 
-    this.dangLuuHoSo = true;
+    this.dangLuuHoSo.set(true);
     const val = this.formHoSo.value;
 
     this.xacThucService.capNhatHoSo({
       hoTen: val.hoTen,
       soDienThoai: val.soDienThoai,
-      avatar: this.avatarTamThoi || undefined
+      avatar: this.avatarTamThoi() || undefined
     }).subscribe({
       next: (res) => {
-        this.dangLuuHoSo = false;
+        this.dangLuuHoSo.set(false);
+        this.cdr.markForCheck();
         if (res.thanhCong) {
           this.thongBaoService.thanhCong(res.thongBao, 'Cập nhật hồ sơ');
         } else {
@@ -202,7 +229,8 @@ export class TaiKhoanComponent implements OnInit {
         }
       },
       error: () => {
-        this.dangLuuHoSo = false;
+        this.dangLuuHoSo.set(false);
+        this.cdr.markForCheck();
         this.thongBaoService.thatBai('Lỗi lưu hồ sơ cá nhân. Vui lòng thử lại!', 'Hồ sơ');
       }
     });
@@ -246,7 +274,7 @@ export class TaiKhoanComponent implements OnInit {
       return;
     }
 
-    this.dangLuuDiaChi = true;
+    this.dangLuuDiaChi.set(true);
     const val = this.formDiaChi.value;
 
     const updated = this.xacThucService.themHoacCapNhatDiaChi({
@@ -259,7 +287,7 @@ export class TaiKhoanComponent implements OnInit {
     });
 
     this.danhSachDiaChi.set(updated);
-    this.dangLuuDiaChi = false;
+    this.dangLuuDiaChi.set(false);
     this.hienModalDiaChi = false;
     this.thongBaoService.thanhCong(
       this.diaChiDangSuaId ? 'Đã cập nhật địa chỉ nhận hàng!' : 'Đã thêm địa chỉ nhận hàng mới!',
@@ -289,12 +317,13 @@ export class TaiKhoanComponent implements OnInit {
       return;
     }
 
-    this.dangDoiMatKhau = true;
+    this.dangDoiMatKhau.set(true);
     const val = this.formDoiMatKhau.value;
 
     this.xacThucService.doiMatKhau(val.matKhauHienTai, val.matKhauMoi).subscribe({
       next: (res) => {
-        this.dangDoiMatKhau = false;
+        this.dangDoiMatKhau.set(false);
+        this.cdr.markForCheck();
         if (res.thanhCong) {
           this.thongBaoService.thanhCong(res.thongBao, 'Đổi mật khẩu');
           this.formDoiMatKhau.reset();
@@ -303,7 +332,8 @@ export class TaiKhoanComponent implements OnInit {
         }
       },
       error: () => {
-        this.dangDoiMatKhau = false;
+        this.dangDoiMatKhau.set(false);
+        this.cdr.markForCheck();
         this.thongBaoService.thatBai('Lỗi hệ thống khi đổi mật khẩu. Vui lòng thử lại!', 'Đổi mật khẩu');
       }
     });

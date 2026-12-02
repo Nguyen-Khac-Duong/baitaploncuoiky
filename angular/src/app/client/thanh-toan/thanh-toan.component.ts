@@ -1,6 +1,8 @@
-import { Component, inject, OnInit, effect, signal, computed } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, effect, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
+import { debounceTime } from 'rxjs';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { XacThucService } from '../../he-thong/dich-vu/xac-thuc.service';
@@ -18,6 +20,7 @@ import { VoucherItem, DonHangTong, DiaChiNhanHang } from '../../shared/mo-hinh/d
 export class ThanhToanComponent implements OnInit {
   readonly duLieuService = inject(DuLieuService);
   readonly xacThucService = inject(XacThucService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly thongBaoService = inject(ThongBaoService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
@@ -56,12 +59,15 @@ export class ThanhToanComponent implements OnInit {
     return Math.max(0, tong - giam);
   });
 
-  // === THANH TOÁN VIETQR ===
-  phuongThucThanhToan: 'COD' | 'ChuyenKhoan' = 'COD';
+  // === THANH TOÁN VIETQR & VÍ KDPAY ===
+  phuongThucThanhToan: 'COD' | 'ChuyenKhoan' | 'KDpay' = 'COD';
+  readonly viKDpay = this.duLieuService.viKDpaySignal;
   hienModalVietQR: boolean = false;
-  soTaiKhoanShop: string = '0987654321';
+  dangXacNhanChuyenKhoan: boolean = false;
+  maChuyenKhoanTam: string = '';
+  soTaiKhoanShop: string = '19008888KD';
   tenNganHangShop: string = 'MBBank (Ngân Hàng Quân Đội)';
-  chuTaiKhoanShop: string = 'TRAN DINH DUONG';
+  chuTaiKhoanShop: string = 'VI TRUNG GIAN SAN KD (ESCROW HOLD)';
 
   constructor() {
     effect(() => {
@@ -92,6 +98,38 @@ export class ThanhToanComponent implements OnInit {
     this.khoiTaoForm();
     this.taiDanhSachVoucher();
     this.taiDanhSachDiaChi();
+    this.capNhatThongTinNganHangThanhToan();
+    if (this.xacThucService.daDangNhap()) {
+      this.duLieuService.getViKDpay().subscribe({ error: () => {} });
+    }
+  }
+
+  capNhatThongTinNganHangThanhToan(): void {
+    const nhomShops = this.duLieuService.nhomShopDaChon();
+    if (nhomShops.length === 1 && nhomShops[0].cuaHangId && nhomShops[0].cuaHangId !== 'official-store') {
+      this.duLieuService.getCuaHangById(nhomShops[0].cuaHangId).subscribe({
+        next: (shop) => {
+          if (shop && shop.soTaiKhoanNganHang && shop.tenChuTaiKhoan) {
+            this.soTaiKhoanShop = shop.soTaiKhoanNganHang;
+            this.tenNganHangShop = shop.tenNganHang || 'Ngân Hàng Thụ Hưởng Của Shop';
+            this.chuTaiKhoanShop = shop.tenChuTaiKhoan;
+          } else {
+            this.soTaiKhoanShop = '19008888KD';
+            this.tenNganHangShop = 'MBBank (Ngân Hàng Quân Đội)';
+            this.chuTaiKhoanShop = 'VI TRUNG GIAN SAN KD (ESCROW HOLD)';
+          }
+        },
+        error: () => {
+          this.soTaiKhoanShop = '19008888KD';
+          this.tenNganHangShop = 'MBBank (Ngân Hàng Quân Đội)';
+          this.chuTaiKhoanShop = 'VI TRUNG GIAN SAN KD (ESCROW HOLD)';
+        }
+      });
+    } else {
+      this.soTaiKhoanShop = '19008888KD';
+      this.tenNganHangShop = 'MBBank (Ngân Hàng Quân Đội)';
+      this.chuTaiKhoanShop = 'VI TRUNG GIAN SAN KD (ESCROW HOLD)';
+    }
   }
 
   taiDanhSachDiaChi(): void {
@@ -176,7 +214,9 @@ export class ThanhToanComponent implements OnInit {
     });
 
     // Lắng nghe thay đổi: Khi người dùng sửa bất kỳ trường nào, tự động lưu lại để những lần mua sau tự động điền sẵn
-    this.formDatHang.valueChanges.subscribe(val => {
+    this.formDatHang.valueChanges
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(val => {
       if (val.tenKhachHang || val.soDienThoai || val.diaChi) {
         this.xacThucService.luuThongTinGiaoHang({
           hoTen: val.tenKhachHang,
@@ -321,10 +361,46 @@ export class ThanhToanComponent implements OnInit {
     }
   }
 
-  xacNhanDaChuyenKhoan(): void {
+  dongModalQR(): void {
     this.hienModalVietQR = false;
-    this.thongBaoService.thanhCong('Xác nhận thanh toán! Đơn hàng đang được hệ thống xử lý giao hàng.', 'Thanh toán thành công');
-    this.router.navigate(['/don-hang-cua-toi']);
+    this.thongBaoService.thongTin('Đã đóng mã QR. Sản phẩm vẫn còn nguyên vẹn trong giỏ hàng của bạn.', 'Chưa thanh toán');
+  }
+
+  xacNhanDaChuyenKhoan(): void {
+    const user = this.xacThucService.currentUser();
+    const val = this.formDatHang.value;
+
+    this.dangXacNhanChuyenKhoan = true;
+    this.duLieuService.datHang({
+      nguoiDungId: user?.id,
+      tenKhachHang: val.tenKhachHang,
+      soDienThoai: val.soDienThoai,
+      diaChi: val.diaChi,
+      ghiChu: val.ghiChu ? `${val.ghiChu} [VietQR: ${this.maChuyenKhoanTam}]` : `[VietQR: ${this.maChuyenKhoanTam}]`,
+      maVoucherSan: this.voucherSanDaChon()?.maVoucher,
+      tienGiamVoucherSan: this.tienGiamVoucherSan(),
+      maVoucherShop: this.voucherShopDaChon()?.maVoucher,
+      tienGiamVoucherShop: this.tienGiamVoucherShop(),
+      maVoucher: this.voucherSanDaChon()?.maVoucher || this.voucherShopDaChon()?.maVoucher,
+      tienGiamVoucher: this.tongGiamVoucher(),
+      phuongThucThanhToan: 'ChuyenKhoan',
+      daThanhToan: true,
+      trangThai: 'DaThanhToan'
+    }).subscribe({
+      next: (donHangTong) => {
+        this.dangXacNhanChuyenKhoan = false;
+        this.hienModalVietQR = false;
+        this.duLieuService.xoaCacMonDaChon();
+        this.thongBaoService.thanhCong('Xác nhận thanh toán thành công! Đơn hàng đã được thanh toán 100% qua VietQR. Cần thanh toán khi nhận hàng: 0 đ.', 'Thanh toán thành công');
+        this.router.navigate(['/don-hang-cua-toi']);
+      },
+      error: (err) => {
+        this.dangXacNhanChuyenKhoan = false;
+        console.error('Lỗi tạo đơn chuyển khoản:', err);
+        const msg = trichXuatThongBaoLoi(err, 'Lỗi kết nối khi xác nhận đơn hàng!');
+        this.thongBaoService.thatBai(msg, 'Lỗi');
+      }
+    });
   }
 
   // --- TIẾN HÀNH ĐẶT HÀNG ---
@@ -386,6 +462,37 @@ export class ThanhToanComponent implements OnInit {
       diaChi: val.diaChi
     }, user?.email || user?.id);
 
+    // PHƯƠNG ÁN 2: Nếu chọn VietQR, mở mã QR quét tiền trước. Chưa tạo đơn, chưa trừ kho, chưa xóa giỏ!
+    if (this.phuongThucThanhToan === 'ChuyenKhoan') {
+      this.maChuyenKhoanTam = 'KD' + Math.floor(10000000 + Math.random() * 90000000);
+      this.capNhatThongTinNganHangThanhToan();
+      this.hienModalVietQR = true;
+      return;
+    }
+
+    // Kiểm tra trạng thái kích hoạt & số dư nếu chọn thanh toán bằng Ví KDpay
+    if (this.phuongThucThanhToan === 'KDpay') {
+      const wallet = this.viKDpay();
+      if (!wallet || !wallet.daKichHoat) {
+        this.thongBaoService.canhBao(
+          'Bạn chưa kích hoạt Ví KDpay! Hãy bấm "Đến trang Kích hoạt Ví KDpay" để đăng ký ví riêng, hoặc chọn VietQR / COD.',
+          'Chưa kích hoạt Ví KDpay'
+        );
+        return;
+      }
+
+      const soDuHienCo = wallet.soDuKhaDung || 0;
+      const tongTien = this.tongThanhToanSauGiam();
+      if (soDuHienCo < tongTien) {
+        this.thongBaoService.thatBai(
+          `Số dư Ví KDpay không đủ (Hiện có: ${this.formatTien(soDuHienCo)}, Cần: ${this.formatTien(tongTien)}). Vui lòng nạp thêm tiền tại trang Ví KDpay!`,
+          'Số dư không đủ'
+        );
+        return;
+      }
+    }
+
+    // Đặt hàng COD hoặc KDpay
     this.dangDatHang = true;
     this.duLieuService.datHang({
       nguoiDungId: user?.id,
@@ -399,16 +506,24 @@ export class ThanhToanComponent implements OnInit {
       tienGiamVoucherShop: this.tienGiamVoucherShop(),
       maVoucher: this.voucherSanDaChon()?.maVoucher || this.voucherShopDaChon()?.maVoucher,
       tienGiamVoucher: this.tongGiamVoucher(),
-      phuongThucThanhToan: this.phuongThucThanhToan
+      phuongThucThanhToan: this.phuongThucThanhToan,
+      daThanhToan: this.phuongThucThanhToan === 'KDpay',
+      trangThai: this.phuongThucThanhToan === 'KDpay' ? 'DaThanhToan' : undefined
     }).subscribe({
       next: (donHangTong) => {
         this.dangDatHang = false;
-        const maDonHienThi = donHangTong.maDonTong || (donHangTong as any).maDon || 'MALL-ORDER';
+        const maDonHienThi = donHangTong.maDonTong || 'MALL-ORDER';
         this.datHangThanhCongDonHang = maDonHienThi;
         this.donHangTongVuaTao = donHangTong;
+        this.duLieuService.xoaCacMonDaChon();
 
-        if (this.phuongThucThanhToan === 'ChuyenKhoan') {
-          this.hienModalVietQR = true;
+        if (this.phuongThucThanhToan === 'KDpay') {
+          this.duLieuService.getViKDpay().subscribe({ error: () => {} });
+          this.thongBaoService.thanhCong(
+            `Thanh toán thành công qua Ví KDpay cho đơn hàng #${maDonHienThi}! Cần thanh toán khi nhận hàng: 0 đ.`,
+            'Thanh toán thành công'
+          );
+          this.router.navigate(['/don-hang-cua-toi']);
         } else {
           this.thongBaoService.thanhCong(
             `Đơn hàng #${maDonHienThi} đã được tạo thành công!`,
@@ -422,6 +537,10 @@ export class ThanhToanComponent implements OnInit {
         this.thongBaoService.thatBai(msg, 'Đặt hàng thất bại');
       }
     });
+  }
+
+  diDenTrangViKDpay(): void {
+    this.router.navigate(['/vi-kdpay'], { queryParams: { returnUrl: '/thanh-toan' } });
   }
 
   formatTien(gia: number | undefined | null): string {

@@ -1,28 +1,40 @@
-# Feature Specification: RM-005 — Giỏ Hàng & Tách Đơn Đa Gian Hàng (Multi-vendor Split Order)
+# Feature Specification: RM-005 — Giỏ Hàng, Voucher & Tách Đơn Đa Gian Hàng (Multi-vendor Split Order)
 
 **Feature Branch**: `005-rm-005-gio-hang`  
-**Updated**: 2026-11-16 (Upgraded to Split Orders & Escrow Holding)  
+**Updated**: 2026-11-26  
 **Status**: Completed  
-**Roadmap ID**: [RM-005](../../docs/roadmap.md#rm-005--giỏ-hàng--đặt-hàng-split-order-client-wave-2)  
+**Roadmap ID**: [RM-005](../../docs/roadmap.md#rm-005--giỏ-hàng-voucher--đặt-hàng-split-order-client-wave-2)  
+**Input**: Quy trình giỏ hàng đa gian hàng, áp dụng Voucher 2 tầng (Shop + Sàn), 3 phương thức thanh toán (COD, VietQR, Ví KDpay) và tự động tách đơn con kèm ký quỹ Escrow.
 
 ---
 
 ## User Scenarios & Testing
 
 ### User Story 1 - Giỏ Hàng Đa Gian Hàng (Multi-Shop Cart) (Priority: P1)
-Khách hàng có thể thêm vào giỏ hàng các sản phẩm từ nhiều cửa hàng khác nhau cùng lúc. Màn hình `/gio-hang` hiển thị danh sách các món, tự động nhóm theo từng Gian hàng để khách hàng dễ theo dõi.
+Khách hàng thêm các sản phẩm từ nhiều gian hàng khác nhau vào giỏ hàng. Trang `/gio-hang` tự động nhóm các món hàng theo từng Shop, cho phép tăng/giảm số lượng (không vượt tồn kho), chọn/bỏ chọn từng món để thanh toán và chuyển sang `/thanh-toan`.
 
-### User Story 2 - Đặt Hàng & Tự Động Chia Đơn (Split Order) (Priority: P1)
-Khi khách hàng điền thông tin giao hàng (Tên, SĐT, Địa chỉ, Ghi chú) và bấm "Đặt hàng":
-1. Hệ thống tạo một **Đơn Hàng Tổng (Master Order - `DonHangTong`)** đại diện cho toàn bộ thanh toán của người mua.
-2. Tự động chia tách thành các **Đơn Hàng Con (Sub-Orders - `DonHang`)** theo từng gian hàng tương ứng.
-3. Tự động trừ tồn kho của từng sản phẩm.
-4. Số tiền của từng đơn con (sau khi trừ chiết khấu hoa hồng) được chuyển vào quỹ tạm giữ Escrow (`TienTamGiu`) của từng gian hàng tương ứng.
-5. Tự động bắn thông báo cho cả Người mua (Đặt hàng thành công) và từng Người bán (Có đơn hàng mới cần gói hàng).
+**Acceptance Scenarios**:
+1. **Given** khách thêm 2 sản phẩm từ 2 shop khác nhau vào giỏ, **When** mở `/gio-hang`, **Then** các sản phẩm được nhóm rõ ràng theo từng gian hàng và tự động tính tạm tính theo nhóm được chọn.
+
+### User Story 2 - Áp Dụng Voucher 2 Tầng & Thanh Toán Đa Phương Thức (Priority: P1)
+Tại `/thanh-toan`, khách hàng chọn địa chỉ nhận hàng, áp dụng tối đa 1 **Voucher của Shop** và 1 **Voucher của Sàn**, chọn phương thức thanh toán (**COD**, **VietQR**, hoặc **Ví KDpay**) và bấm xác nhận đặt hàng.
+
+**Acceptance Scenarios**:
+1. **Given** khách chọn thanh toán bằng Ví KDpay khi đã kích hoạt ví và đủ số dư, **When** đặt hàng, **Then** hệ thống trừ đúng số tiền thực trả từ `ViKDpay.SoDuKhaDung` thông qua `ViKDpayManager.ThanhToanDonHangAsync` và ghi nhận giao dịch `ThanhToanDonHang`.
+2. **Given** khách chưa kích hoạt Ví KDpay hoặc số dư không đủ, **When** bấm thanh toán bằng Ví KDpay, **Then** hệ thống báo lỗi thân thiện `UserFriendlyException` và điều hướng sang `/vi-kdpay?returnUrl=%2Fthanh-toan`.
+3. **Given** khách chọn phương thức VietQR, **When** hoàn tất chuyển khoản và bấm xác nhận (`XacNhanThanhToanVietQrAsync`), **Then** đơn tổng chuyển trạng thái `DaThanhToan`.
+
+### User Story 3 - Tách Đơn Hàng Con (Split Order), Chặn Tự Mua & Ký Quỹ Escrow (Priority: P1)
+Khi gọi `TaoDonHangTongAsync`, hệ thống kiểm tra bảo mật chống gian lận, trừ tồn kho, tách 1 `DonHangTong` thành nhiều `DonHang` con theo từng Shop, tính hoa hồng sàn (`PhanTramHoaHong`) và đưa tiền thực nhận của từng Shop vào quỹ tạm giữ Escrow.
+
+**Acceptance Scenarios**:
+1. **Given** tài khoản `admin` hoặc Chủ shop cố tình đặt mua sản phẩm thuộc chính shop của mình, **When** gọi `TaoDonHangTongAsync`, **Then** hệ thống ném `UserFriendlyException` chặn đặt hàng.
+2. **Given** đơn hàng hợp lệ gồm sản phẩm của 2 shop, **When** tạo đơn thành công, **Then** sinh 1 `DonHangTong`, 2 `DonHang` con, trừ tồn kho từng sản phẩm, gọi `ViCuaHangManager.GhiNhanDonHangMoiAsync` cộng vào `SoDuTamGiu` (Escrow) từng shop, và gửi thông báo cho cả Buyer và Seller.
 
 ---
 
 ## Requirements & Backend Integration
-- **FR-001**: API Backend ABP `IDonHangAppService.TaoDonHangTongAsync(CreateDonHangDto)`.
-- **FR-002**: Tự động tính tỷ lệ hoa hồng sàn (`PhanTramHoaHong`) cấu hình theo từng gian hàng.
-- **FR-003**: Đưa tiền vào `ViCuaHangManager.GhiNhanDonHangMoiAsync`.
+- **FR-001**: API ABP `IDonHangAppService`: `TaoDonHangTongAsync(CreateDonHangDto)`, `XacNhanThanhToanVietQrAsync(Guid donHangTongId)`.
+- **FR-002**: Kiểm tra chặn Admin (`CurrentUser.IsInRole("admin")`) và chặn tự mua (`ChuSoHuuId == currentUserId`).
+- **FR-003**: Áp dụng phân tách Voucher Shop (`MaVoucherShop`) và Voucher Sàn (`MaVoucherSan`), hỗ trợ tương thích ngược `MaVoucher`.
+- **FR-004**: Tích hợp `ViKDpayManager.ThanhToanDonHangAsync` và `ViCuaHangManager.GhiNhanDonHangMoiAsync` trong cùng chu trình nghiệp vụ.

@@ -20,6 +20,7 @@ using testtttt88.DonHangs;
 using testtttt88.SanPhams;
 using testtttt88.ThongBaos;
 using testtttt88.ViCuaHangs;
+using testtttt88.ViKDpays;
 using testtttt88.Vouchers;
 
 namespace testtttt88.EntityFrameworkCore;
@@ -65,12 +66,16 @@ public class testtttt88DbContext :
     // Shop & Multi-vendor Entities
     public DbSet<DanhMuc> DanhMucs { get; set; }
     public DbSet<CuaHang> CuaHangs { get; set; }
+    public DbSet<NhanVienCuaHang> NhanVienCuaHangs { get; set; }
     public DbSet<SanPham> SanPhams { get; set; }
     public DbSet<DonHangTong> DonHangTongs { get; set; }
     public DbSet<DonHang> DonHangs { get; set; }
+    public DbSet<NhanVienVanChuyen> NhanVienVanChuyens { get; set; }
     public DbSet<ChiTietDonHang> ChiTietDonHangs { get; set; }
     public DbSet<ViCuaHang> ViCuaHangs { get; set; }
     public DbSet<GiaoDichVi> GiaoDichVis { get; set; }
+    public DbSet<ViKDpay> ViKDpays { get; set; }
+    public DbSet<GiaoDichKDpay> GiaoDichKDpays { get; set; }
     public DbSet<YeuCauRutTien> YeuCauRutTiens { get; set; }
     public DbSet<DanhGiaSanPham> DanhGiaSanPhams { get; set; }
     public DbSet<ThongBao> ThongBaos { get; set; }
@@ -134,6 +139,20 @@ public class testtttt88DbContext :
             b.HasIndex(x => x.Slug).IsUnique().HasFilter("[IsDeleted] = 0");
             b.HasIndex(x => x.ChuSoHuuId);
             b.HasIndex(x => x.TrangThai);
+        });
+
+        builder.Entity<NhanVienCuaHang>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "NhanVienCuaHangs", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.HoTen).IsRequired().HasMaxLength(128);
+            b.Property(x => x.Email).IsRequired().HasMaxLength(128);
+            b.Property(x => x.VaiTro).IsRequired().HasMaxLength(32);
+
+            b.HasOne<CuaHang>().WithMany().HasForeignKey(x => x.CuaHangId).OnDelete(DeleteBehavior.Cascade);
+            b.HasIndex(x => x.CuaHangId);
+            b.HasIndex(x => x.NguoiDungId);
+            b.HasIndex(x => new { x.CuaHangId, x.NguoiDungId }).IsUnique().HasFilter("[IsDeleted] = 0");
         });
 
         builder.Entity<SanPham>(b =>
@@ -200,6 +219,12 @@ public class testtttt88DbContext :
             b.Property(x => x.GhiChuTraHang).HasMaxLength(1024);
             b.Property(x => x.HinhAnhTraHang).HasMaxLength(1024);
             b.Property(x => x.PhanHoiTraHang).HasMaxLength(1024);
+            b.Property(x => x.DonViVanChuyen).HasMaxLength(64);
+            b.Property(x => x.MaVanDon).HasMaxLength(64);
+            b.Property(x => x.NguoiXuLy).HasMaxLength(128);
+            b.Property(x => x.GhiChuVanChuyen).HasMaxLength(500);
+            b.Property(x => x.AnhPOD).HasMaxLength(2048);
+            b.Property(x => x.TenShipper).HasMaxLength(128);
 
             // Ràng buộc Khóa Ngoại (Foreign Keys)
             b.HasMany(x => x.ChiTiet).WithOne().HasForeignKey(x => x.DonHangId).IsRequired();
@@ -338,6 +363,57 @@ public class testtttt88DbContext :
             b.HasIndex(x => x.MaVoucher).IsUnique().HasFilter("[IsDeleted] = 0");
             b.HasIndex(x => x.CuaHangId);
             b.HasIndex(x => x.KichHoat);
+        });
+
+        builder.Entity<ViKDpay>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "ViKDpays", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.MaVi).IsRequired().HasMaxLength(64);
+            b.Property(x => x.SoDuKhaDung).HasPrecision(18, 2);
+            b.Property(x => x.SoDuDongBang).HasPrecision(18, 2);
+            b.Property(x => x.TongTienDaNap).HasPrecision(18, 2);
+            b.Property(x => x.TongTienDaRut).HasPrecision(18, 2);
+            b.Property(x => x.TongTienDaChi).HasPrecision(18, 2);
+            b.Property(x => x.TongTienDaNhan).HasPrecision(18, 2);
+            b.Property(x => x.SoTaiKhoanNganHang).HasMaxLength(64);
+            b.Property(x => x.TenNganHang).HasMaxLength(128);
+            b.Property(x => x.TenChuTaiKhoan).HasMaxLength(128);
+
+            b.HasIndex(x => x.NguoiDungId).IsUnique().HasFilter("[IsDeleted] = 0");
+            b.HasIndex(x => x.MaVi);
+        });
+
+        builder.Entity<GiaoDichKDpay>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "GiaoDichKDpays", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.MaGiaoDich).IsRequired().HasMaxLength(64);
+            b.Property(x => x.LoaiGiaoDich).IsRequired().HasMaxLength(64);
+            b.Property(x => x.SoTien).HasPrecision(18, 2);
+            b.Property(x => x.SoDuSauGiaoDich).HasPrecision(18, 2);
+            b.Property(x => x.MoTa).IsRequired().HasMaxLength(512);
+            b.Property(x => x.MaDonHangLienQuan).HasMaxLength(64);
+            b.Property(x => x.TrangThai).HasMaxLength(32);
+
+            b.HasIndex(x => x.NguoiDungId);
+            b.HasIndex(x => x.ViKDpayId);
+            b.HasIndex(x => x.MaGiaoDich);
+            b.HasIndex(x => x.LoaiGiaoDich);
+            b.HasIndex(x => x.CreationTime);
+        });
+
+        builder.Entity<NhanVienVanChuyen>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "NhanVienVanChuyens", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.HoTen).IsRequired().HasMaxLength(128);
+            b.Property(x => x.Email).IsRequired().HasMaxLength(128);
+            b.Property(x => x.DonViVanChuyen).IsRequired().HasMaxLength(64);
+            b.Property(x => x.VaiTro).IsRequired().HasMaxLength(32);
+            b.Property(x => x.MatKhauMaHoa).HasMaxLength(512);
+            b.HasIndex(x => x.NguoiDungId);
+            b.HasIndex(x => x.LeadId);
         });
     }
 }

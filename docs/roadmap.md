@@ -1,25 +1,25 @@
-# Roadmap Build — Hệ thống Quản lý Cửa hàng & Bán hàng trực tuyến (testtttt88)
 
-**Mục tiêu**: thứ tự build/hoàn thiện từng màn/chức năng.  
-**Cập nhật**: 2026-11-16  
+# Roadmap Build — Hệ thống Quản lý Cửa hàng & Bán hàng trực tuyến Đa Gian Hàng (testtttt88)
+
+**Mục tiêu**: Thứ tự build, chuẩn hóa kiến trúc và hoàn thiện toàn bộ phân hệ của sàn thương mại điện tử đa gian hàng (Multi-vendor Marketplace) tích hợp Cổng Ví Điện Tử KDpay.  
+**Cập nhật**: 2026-11-26  
 **Trạng thái item**: `chưa` (mặc định) / `đang` / `xong`.
 
 > **Nguồn liệt-kê-được**: [`angular/src/app/app.routes.ts`](../angular/src/app/app.routes.ts).  
-> Đơn vị "màn/chức năng" = 1 route leaf tương ứng với 1 view/màn hình người dùng, người bán hoặc admin. Luật gộp: các dialog modal/form tạo-sửa gộp chung vào màn quản lý danh sách của thực thể; route chuyển hướng dedup vào item cha.  
-> Tổng 19 leaf routes nội bộ dự án → 13 item cốt lõi (RM-001 đến RM-013); các route khung (`/`, `/seller`, `/admin`) đóng vai trò container/layout gộp vào shared.  
+> Đơn vị "màn/chức năng" = 1 route leaf hoặc phân hệ tương ứng với 1 view/màn hình người dùng, người bán hoặc admin. Luật gộp: các dialog modal/form tạo-sửa gộp chung vào màn quản lý danh sách của thực thể; route chuyển hướng dedup vào item cha.  
+> Tổng 14 item cốt lõi (**RM-001 đến RM-014**); các route khung (`/`, `/seller`, `/admin`) đóng vai trò container/layout gộp vào shared; `/vi-kdpay` là Cổng Ví Điện Tử độc lập cấp root.  
 >  
-> **Chiến lược đã chốt (interview 2026-11-16)**:  
-> 1. **Granularity**: Chia theo từng màn hình tương tác người dùng (Khách mua, Người bán, Admin sàn, Auth, Trợ lý ảo AI). Form tạo/sửa tích hợp trực tiếp trong màn danh sách hoặc modal.  
+> **Chiến lược đã chốt**:  
+> 1. **Granularity**: Chia theo từng màn hình tương tác người dùng (Khách mua, Người bán, Admin sàn, Auth, Cổng Ví KDpay, Trợ lý ảo AI). Form tạo/sửa tích hợp trực tiếp trong màn danh sách hoặc modal.  
 > 2. **Wave 0 = foundation**: Xác thực (Auth), Bảo vệ tuyến đường (RBAC Guards: `adminGuard`, `sellerGuard`, `khachHangGuard`), Khung giao diện dùng chung (Client Layout, Seller Layout, Admin Layout).  
-> 3. **Ưu tiên**: Nghiệp vụ Cửa hàng & Quản lý Sản phẩm (đã có Entity Backend) Wave 1; Giỏ hàng, Đơn hàng, Đánh giá & Hoàn trả Wave 2; Báo cáo Thống kê & Trợ lý ảo AI Wave 3.  
-> 4. **Đánh số ID**: Cấp mới từ `RM-001` đến `RM-013`, bất biến, không bao giờ dịch chuyển ID cũ.  
+> 3. **Ưu tiên**: Nghiệp vụ Cửa hàng & Quản lý Sản phẩm Wave 1; Giỏ hàng, Đơn hàng, Ví Escrow, Đổi trả, Đánh giá, Thông báo & Ví KDpay Wave 2; Báo cáo Thống kê, Quản trị sàn & Trợ lý ảo AI Wave 3.  
+> 4. **Đánh số ID**: Bất biến từ `RM-001` đến `RM-014`, không dịch chuyển ID cũ.  
 > 5. **Luật xử lý CRUD**: Giữ 1 item cho toàn bộ chu trình CRUD của cùng 1 màn hình.  
 >  
 > **Hạng mục NGOÀI nguồn** (tồn tại trong code ABP nhưng **không tạo item riêng**, parked):  
 > - Các route phụ trợ ABP tích hợp sẵn: `/account`, `/identity`, `/tenant-management`, `/setting-management`, `/abp-home` — quản trị nền tảng của ABP Framework.  
 >  
-> **Cột `Spec`** = thư mục đặc tả SỞ HỮU item trong `specs/`, `—` = chưa có. Hiện **13/13 item có spec**.  
-> Chỉ tính thư mục làm chủ item; spec khác chỉ *nhắc tới* ID thì không tính.  
+> **Cột `Spec`** = file đặc tả SỞ HỮU item trong `specs/`. Hiện **14/14 item có spec đầy đủ chuẩn RM-001**.  
 > Tên thư mục quy chuẩn: `NNN-rm-NNN-<slug>`, `NNN` = mã RM của roadmap NÀY.
 
 ## Bảng tổng (thứ tự build)
@@ -30,15 +30,19 @@
 | RM-002 | Khung giao diện & Bộ lọc phân quyền | shared | 0 | RM-001 | [002-rm-002-khung-giao-dien](../specs/002-rm-002-khung-giao-dien/spec.md) | xong |
 | RM-003 | Cửa hàng & Danh mục sản phẩm | client | 1 | RM-002 | [003-rm-003-cua-hang](../specs/003-rm-003-cua-hang/spec.md) | xong |
 | RM-004 | Quản lý Sản phẩm (Admin CRUD) | admin | 1 | RM-002 | [004-rm-004-quan-ly-san-pham](../specs/004-rm-004-quan-ly-san-pham/spec.md) | xong |
-| RM-005 | Giỏ hàng & Đặt hàng Split Order | client | 2 | RM-003 | [005-rm-005-gio-hang](../specs/005-rm-005-gio-hang/spec.md) | xong |
+| RM-005 | Giỏ hàng, Voucher & Đặt hàng Split Order | client | 2 | RM-003, RM-014 | [005-rm-005-gio-hang](../specs/005-rm-005-gio-hang/spec.md) | xong |
 | RM-006 | Quản lý Đơn hàng & Đơn hàng của tôi | don-hang | 2 | RM-004, RM-005 | [006-rm-006-quan-ly-don-hang](../specs/006-rm-006-quan-ly-don-hang/spec.md) | xong |
 | RM-007 | Tổng quan Báo cáo & Trợ lý ảo AI | tong-hop | 3 | RM-004, RM-006 | [007-rm-007-tong-quan-ai](../specs/007-rm-007-tong-quan-ai/spec.md) | xong |
 | RM-008 | Kênh Người Bán & Quản Lý Gian Hàng | seller | 1 | RM-002 | [008-rm-008-kenh-nguoi-ban](../specs/008-rm-008-kenh-nguoi-ban/spec.md) | xong |
-| RM-009 | Ví Doanh Thu & Quyết Toán Escrow | seller | 2 | RM-008, RM-006 | [009-rm-009-vi-tien-escrow](../specs/009-rm-009-vi-tien-escrow/spec.md) | xong |
-| RM-010 | Yêu Cầu Trả Hàng & Hoàn Tiền | don-hang | 2 | RM-006, RM-009 | [010-rm-010-tra-hang-hoan-tien](../specs/010-rm-010-tra-hang-hoan-tien/spec.md) | xong |
+| RM-009 | Ví Doanh Thu & Đối Soát Escrow Shop | seller | 2 | RM-008, RM-006, RM-014 | [009-rm-009-vi-tien-escrow](../specs/009-rm-009-vi-tien-escrow/spec.md) | xong |
+| RM-010 | Yêu Cầu Trả Hàng & Hoàn Tiền | don-hang | 2 | RM-006, RM-009, RM-014 | [010-rm-010-tra-hang-hoan-tien](../specs/010-rm-010-tra-hang-hoan-tien/spec.md) | xong |
 | RM-011 | Đánh Giá & Nhận Xét Sản Phẩm | client | 2 | RM-003, RM-006 | [011-rm-011-danh-gia-san-pham](../specs/011-rm-011-danh-gia-san-pham/spec.md) | xong |
 | RM-012 | Hệ Thống Thông Báo Đa Kênh Buyer & Seller | shared | 2 | RM-006, RM-011 | [012-rm-012-he-thong-thong-bao](../specs/012-rm-012-he-thong-thong-bao/spec.md) | xong |
-| RM-013 | Quản Trị Hệ Thống Sàn (Admin) | admin | 3 | RM-002, RM-009 | [013-rm-013-quan-tri-san-admin](../specs/013-rm-013-quan-tri-san-admin/spec.md) | xong |
+| RM-013 | Quản Trị Hệ Thống Sàn (Admin) | admin | 3 | RM-002, RM-009, RM-014 | [013-rm-013-quan-tri-san-admin](../specs/013-rm-013-quan-tri-san-admin/spec.md) | xong |
+| RM-014 | Cổng Ví Điện Tử KDpay & Rút Tiền 3 Tầng | kdpay | 2 | RM-001, RM-002 | [014-rm-014-vi-kdpay](../specs/014-rm-014-vi-kdpay/spec.md) | xong |
+| RM-015 | Vận Đơn J&T & Xử Lý Đơn Hàng Loạt | don-hang | 3 | RM-006, RM-008 | [015-rm-015-van-don-hang-loat](../specs/015-rm-015-van-don-hang-loat/spec.md) | xong |
+| RM-016 | Phân Quyền Nhân Viên Shop (Owner & Staff) | seller | 3 | RM-008, RM-009 | [016-rm-016-nhan-vien-shop](../specs/016-rm-016-nhan-vien-shop/spec.md) | xong |
+| RM-017 | App Shipper ĐVVC (Mobile Simulator) | shipper | 3 | RM-015 | [017-rm-017-app-shipper](../specs/017-rm-017-app-shipper/spec.md) | xong |
 
 ---
 
@@ -46,9 +50,9 @@
 
 ### RM-001 — Đăng nhập & Đăng ký (auth, Wave 0)
 
-- **Mô tả**: Màn hình đăng nhập tài khoản và chuyển đổi sang đăng ký tài khoản khách hàng mới; lưu phiên làm việc (JWT/Local state) và phân định vai trò Admin / Seller / Khách hàng.
+- **Mô tả**: Màn hình đăng nhập tài khoản và đăng ký tài khoản khách hàng mới; lưu phiên làm việc (OpenIddict JWT/Local state), tự động tải `CuaHang` sở hữu nếu có và phân định vai trò Admin / Seller / Khách hàng.
 - **Nguồn**: `angular/src/app/auth/dang-nhap/dang-nhap.component.ts` (route: `/dang-nhap`, `/dang-ky`)
-- **Thực thể/CRUD**: `NguoiDung` (Identity User) — Đăng nhập, Đăng ký, Đăng xuất, Lưu Token.
+- **Thực thể/CRUD**: `IdentityUser` — Đăng nhập, Đăng ký, Đăng xuất, Lưu Token.
 - **Backend**: ABP Account / Identity Service tích hợp sẵn qua OpenIddict.
 - **Phụ thuộc**: N/A
 - **Spec**: `specs/001-rm-001-dang-nhap/spec.md`
@@ -60,8 +64,8 @@
 
 ### RM-002 — Khung giao diện & Bộ lọc phân quyền (shared, Wave 0)
 
-- **Mô tả**: Bộ layout chuẩn gồm Khung khách hàng (`KhungKhachHangComponent`), Khung người bán (`KhungSellerComponent`) và Khung quản trị (`KhungChinhComponent`), kèm theo cơ chế bảo vệ tuyến đường (`adminGuard`, `sellerGuard`, `khachHangGuard`).
-- **Nguồn**: `angular/src/app/client/layout/khung-khach-hang.component.ts`, `angular/src/app/seller/layout/khung-seller.component.ts`, `angular/src/app/admin/layout/khung-chinh.component.ts`
+- **Mô tả**: Bộ layout chuẩn gồm Khung khách hàng (`KhungKhachHangComponent`), Khung người bán (`KhungSellerComponent`) và Khung quản trị (`KhungChinhComponent`), tách riêng route `/vi-kdpay` làm Cổng Ví độc lập cấp root, kèm bộ lọc phân quyền (`adminGuard`, `sellerGuard`, `khachHangGuard`).
+- **Nguồn**: `angular/src/app/client/layout/khung-khach-hang.component.ts`, `angular/src/app/seller/layout/khung-seller.component.ts`, `angular/src/app/admin/layout/khung-chinh.component.ts`, `angular/src/app/he-thong/bao-ve/xac-thuc.guard.ts`
 - **Thực thể/CRUD**: `GiaoDienState`, `PhienDangNhap` — Quản lý trạng thái đăng nhập, menu điều hướng và phân quyền theo vai trò.
 - **Backend**: ABP Authorization & Permissions API.
 - **Phụ thuộc**: RM-001
@@ -100,13 +104,13 @@
 
 ---
 
-### RM-005 — Giỏ hàng & Đặt hàng Split Order (client, Wave 2)
+### RM-005 — Giỏ hàng, Voucher & Đặt hàng Split Order (client, Wave 2)
 
-- **Mô tả**: Quản lý các món hàng đã chọn từ nhiều shop khác nhau, tự động nhóm theo từng gian hàng. Khi bấm "Đặt hàng", hệ thống tự động tách thành Đơn hàng tổng (`DonHangTong`) và các Đơn hàng con (`DonHang`) theo từng Shop, đồng thời đưa tiền vào quỹ bảo chứng tạm giữ Escrow của từng Shop.
-- **Nguồn**: `angular/src/app/client/gio-hang/gio-hang.component.ts` (route: `/gio-hang`)
-- **Thực thể/CRUD**: `MonGioHang`, `DonHangTong`, `DonHang`, `ChiTietDonHang` — Thêm, Bớt, Xóa giỏ, Tách đơn hàng con theo shop, Tạm giữ Escrow.
-- **Backend**: `IDonHangAppService.TaoDonHangTongAsync`, `ViCuaHangManager.GhiNhanDonHangMoiAsync`.
-- **Phụ thuộc**: RM-003
+- **Mô tả**: Quản lý giỏ hàng đa gian hàng (`/gio-hang`) và trang thanh toán (`/thanh-toan`): Chặn Admin đặt mua & chặn Chủ shop tự mua sản phẩm của chính mình; hỗ trợ áp dụng đồng thời Voucher Shop + Voucher Sàn; 3 phương thức thanh toán (**COD**, **VietQR**, **Ví KDpay**); tách 1 Đơn tổng (`DonHangTong`) thành các Đơn con (`DonHang`) theo từng Shop và đưa tiền vào quỹ bảo chứng tạm giữ Escrow.
+- **Nguồn**: `angular/src/app/client/gio-hang/gio-hang.component.ts`, `angular/src/app/client/thanh-toan/thanh-toan.component.ts` (route: `/gio-hang`, `/thanh-toan`)
+- **Thực thể/CRUD**: `MonGioHang`, `DonHangTong`, `DonHang`, `ChiTietDonHang`, `Voucher` — Thêm, Bớt, Áp Voucher, Tách đơn con theo shop, Thanh toán KDpay/VietQR/COD, Tạm giữ Escrow.
+- **Backend**: `IDonHangAppService.TaoDonHangTongAsync`, `XacNhanThanhToanVietQrAsync`, `ViKDpayManager.ThanhToanDonHangAsync`, `ViCuaHangManager.GhiNhanDonHangMoiAsync`.
+- **Phụ thuộc**: RM-003, RM-014
 - **Spec**: `specs/005-rm-005-gio-hang/spec.md`
 - **Trạng thái**: xong
 - **Nợ phát sinh**:
@@ -116,10 +120,10 @@
 
 ### RM-006 — Quản lý Đơn hàng & Đơn hàng của tôi (don-hang, Wave 2)
 
-- **Mô tả**: Vòng đời đơn hàng đa cấp và tích hợp đổi trả / đánh giá: Khách hàng xem đơn tại `/don-hang-cua-toi` (kèm nút Yêu cầu hoàn trả và Đánh giá 1-5★ khi nhận hàng); Người bán quản lý đơn của shop tại `/seller/don-hang`; Đơn chuyển `hoan_thanh` tự động quyết toán tiền từ quỹ Escrow sang Ví Khả Dụng.
+- **Mô tả**: Vòng đời đơn hàng đa cấp: Khách hàng theo dõi tại `/don-hang-cua-toi` (chỉ tự hủy khi đơn ở trạng thái `cho_xu_ly`; chặn tự hủy khi `dang_giao`; xác nhận đã nhận hàng khi `dang_giao` để quyết toán Escrow; gửi Yêu cầu trả hàng trong 7 ngày và Đánh giá 1-5★); Người bán quản lý đơn của shop tại `/seller/don-hang`; Admin giám sát toàn sàn tại `/admin/don-hang`.
 - **Nguồn**: `angular/src/app/admin/don-hang/don-hang.component.ts`, `angular/src/app/seller/don-hang/seller-don-hang.component.ts`, `angular/src/app/client/don-hang-cua-toi/don-hang-cua-toi.component.ts`
-- **Thực thể/CRUD**: `DonHang`, `ChiTietDonHang` — Tra cứu danh sách, Xem chi tiết, Đổi trạng thái, Gửi yêu cầu hoàn trả, Đánh giá sản phẩm.
-- **Backend**: `IDonHangAppService`, `DonHangManager`, `ViCuaHangManager`.
+- **Thực thể/CRUD**: `DonHang`, `ChiTietDonHang` — Tra cứu danh sách, Đổi trạng thái, Hủy đơn hoàn tiền Ví KDpay, Xác nhận nhận hàng quyết toán Escrow, Gửi yêu cầu hoàn trả.
+- **Backend**: `IDonHangAppService`, `DonHangManager`, `ViCuaHangManager`, `ViKDpayManager`.
 - **Phụ thuộc**: RM-004, RM-005
 - **Spec**: `specs/006-rm-006-quan-ly-don-hang/spec.md`
 - **Trạng thái**: xong
@@ -144,10 +148,10 @@
 
 ### RM-008 — Kênh Người Bán & Quản Lý Gian Hàng (seller, Wave 1)
 
-- **Mô tả**: Phân hệ Kênh Người Bán (Seller Center) chuyên biệt: Đăng ký mở shop (`/seller/dang-ky`), Bảng điều khiển kinh doanh (`/seller/tong-quan`), Quản lý kho hàng shop (`/seller/san-pham`) và Cài đặt thông tin shop (`/seller/cai-dat`).
+- **Mô tả**: Phân hệ Kênh Người Bán (Seller Center) chuyên biệt: Đăng ký mở shop (`/seller/dang-ky` — tự động kích hoạt liên kết Ví KDpay nếu chưa có), Bảng điều khiển kinh doanh (`/seller/tong-quan`), Quản lý kho hàng shop (`/seller/san-pham`), Khuyến mãi & Voucher shop (`/seller/voucher`) và Cài đặt thông tin shop (`/seller/cai-dat`).
 - **Nguồn**: `angular/src/app/seller/` (layout: `KhungSellerComponent`, route: `/seller/*`)
-- **Thực thể/CRUD**: `CuaHang`, `SanPham` — Đăng ký, Cập nhật thông tin, Quản lý kho hàng thuộc shop.
-- **Backend**: `ICuaHangAppService`, `ISanPhamAppService`.
+- **Thực thể/CRUD**: `CuaHang`, `SanPham`, `Voucher` — Đăng ký, Cập nhật thông tin, Quản lý kho hàng và Voucher thuộc shop.
+- **Backend**: `ICuaHangAppService`, `ISanPhamAppService`, `IVoucherAppService`.
 - **Phụ thuộc**: RM-002
 - **Spec**: `specs/008-rm-008-kenh-nguoi-ban/spec.md`
 - **Trạng thái**: xong
@@ -156,13 +160,13 @@
 
 ---
 
-### RM-009 — Ví Doanh Thu & Quyết Toán Escrow (seller, Wave 2)
+### RM-009 — Ví Doanh Thu & Đối Soát Escrow Shop (seller, Wave 2)
 
-- **Mô tả**: Cơ chế bảo chứng thanh toán Escrow và quản lý tài chính đa gian hàng: Tạm giữ tiền bán hàng khi phát sinh đơn, tự động quyết toán sang Ví Khả Dụng khi hoàn tất đơn, tạo lệnh rút tiền về tài khoản ngân hàng và Admin phê duyệt.
+- **Mô tả**: Màn hình quản lý doanh thu gian hàng và đối soát Escrow (`/seller/vi-tien`): Theo dõi Số dư khả dụng (hợp nhất đồng bộ 2 chiều với Ví KDpay), Quỹ Tạm giữ Escrow (tách biệt hoàn toàn khỏi `SoDuDongBang` rút tiền), Đang chờ duyệt rút, Đã rút thành công và Ledger biến động. Mọi thao tác rút tiền của Chủ shop được điều hướng về Cổng Ví KDpay (`/vi-kdpay?returnUrl=/seller/vi-tien`) để tránh trùng lặp nghiệp vụ.
 - **Nguồn**: `angular/src/app/seller/vi-tien/seller-vi-tien.component.ts`, `angular/src/app/admin/rut-tien/rut-tien.component.ts`
-- **Thực thể/CRUD**: `ViCuaHang`, `BienDongSoDuVi`, `YeuCauRutTien` — Tạm giữ, Quyết toán, Rút tiền, Duyệt rút tiền.
+- **Thực thể/CRUD**: `ViCuaHang`, `GiaoDichVi`, `YeuCauRutTien` — Tạm giữ Escrow, Quyết toán doanh thu, Đồng bộ Ví KDpay, Đối soát Ledger.
 - **Backend**: `ViCuaHangManager`, `IViCuaHangAppService`.
-- **Phụ thuộc**: RM-008, RM-006
+- **Phụ thuộc**: RM-008, RM-006, RM-014
 - **Spec**: `specs/009-rm-009-vi-tien-escrow/spec.md`
 - **Trạng thái**: xong
 - **Nợ phát sinh**:
@@ -172,11 +176,11 @@
 
 ### RM-010 — Yêu Cầu Trả Hàng & Hoàn Tiền (don-hang, Wave 2)
 
-- **Mô tả**: Quy trình xử lý khiếu nại và đổi trả đơn hàng: Khách hàng gửi yêu cầu kèm lý do và ảnh bằng chứng tại `/don-hang-cua-toi`; Người bán hoặc Admin tiếp nhận, kiểm tra và duyệt/từ chối tại `/seller/don-hang`. Tự động hoàn kho và trừ tiền ví shop khi được duyệt.
+- **Mô tả**: Quy trình xử lý khiếu nại và đổi trả đơn hàng: Khách hàng gửi yêu cầu kèm lý do và ảnh bằng chứng tại `/don-hang-cua-toi` (trong thời hạn 7 ngày kể từ khi hoàn thành giao hàng); Người bán hoặc Admin tiếp nhận, kiểm tra và duyệt/từ chối tại `/seller/don-hang`. Tự động hoàn kho, trừ tiền ví shop và hoàn 100% tiền về Ví KDpay cho Buyer khi được duyệt.
 - **Nguồn**: Modal hoàn trả tại `don-hang-cua-toi.component.ts`, Xử lý tại `seller-don-hang.component.ts`
-- **Thực thể/CRUD**: `DonHang`, `ChiTietDonHang` — `GuiYeuCauTraHang`, `XuLyTraHang`.
-- **Backend**: `DonHangAppService.YeuCauTraHangAsync`, `DonHangAppService.XuLyTraHangAsync`.
-- **Phụ thuộc**: RM-006, RM-009
+- **Thực thể/CRUD**: `DonHang`, `ChiTietDonHang`, `ViKDpay` — `YeuCauTraHangAsync`, `XuLyTraHangAsync`, `HoanTienHuyDonAsync`.
+- **Backend**: `DonHangAppService.YeuCauTraHangAsync`, `DonHangAppService.XuLyTraHangAsync`, `ViKDpayManager.HoanTienHuyDonAsync`.
+- **Phụ thuộc**: RM-006, RM-009, RM-014
 - **Spec**: `specs/010-rm-010-tra-hang-hoan-tien/spec.md`
 - **Trạng thái**: xong
 - **Nợ phát sinh**:
@@ -214,12 +218,30 @@
 
 ### RM-013 — Quản Trị Hệ Thống Sàn (admin, Wave 3)
 
-- **Mô tả**: Phân hệ quản trị nền tảng toàn diện dành cho Platform Admin: Quản lý cây danh mục sản phẩm sàn (`/admin/danh-muc`), Quản lý & duyệt danh sách gian hàng (`/admin/gian-hang`), Đối soát & duyệt lệnh rút tiền (`/admin/rut-tien`), Phân quyền tài khoản (`/admin/tai-khoan`).
+- **Mô tả**: Phân hệ quản trị nền tảng toàn diện dành cho Platform Admin: Quản lý cây danh mục sản phẩm sàn (`/admin/danh-muc`), Quản lý & duyệt danh sách gian hàng (`/admin/gian-hang`), Voucher sàn (`/admin/voucher`), Đối soát & duyệt lệnh rút tiền `>= 50tr` cho cả Chủ shop và Buyer thuần (`/admin/rut-tien`, tự động đồng bộ trạng thái về lịch sử KDpay), Phân quyền tài khoản (`/admin/tai-khoan`).
 - **Nguồn**: `angular/src/app/admin/` (layout: `KhungChinhComponent`, route: `/admin/*`)
-- **Thực thể/CRUD**: `DanhMuc`, `CuaHang`, `YeuCauRutTien`, `IdentityUser` — CRUD danh mục, Phê duyệt shop, Phê duyệt rút tiền.
+- **Thực thể/CRUD**: `DanhMuc`, `CuaHang`, `YeuCauRutTien`, `GiaoDichKDpay`, `Voucher`, `IdentityUser` — CRUD danh mục, Phê duyệt shop, Phê duyệt rút tiền & đồng bộ KDpay.
 - **Backend**: `IDanhMucAppService`, `ICuaHangAppService`, `IViCuaHangAppService`, ABP Identity.
-- **Phụ thuộc**: RM-002, RM-009
+- **Phụ thuộc**: RM-002, RM-009, RM-014
 - **Spec**: `specs/013-rm-013-quan-tri-san-admin/spec.md`
+- **Trạng thái**: xong
+- **Nợ phát sinh**:
+  - (trống)
+
+---
+
+### RM-014 — Cổng Ví Điện Tử KDpay & Cơ Chế Rút Tiền 3 Tầng (kdpay, Wave 2)
+
+- **Mô tả**: Cổng Ví Điện Tử bên thứ 3 độc lập (`/vi-kdpay`) hợp nhất 1 số dư khả dụng chung cho cả Buyer và Chủ shop: Kích hoạt ví tường minh (SĐT + tự đặt PIN 6 số), Đổi PIN / Quên PIN qua mật khẩu đăng nhập (khóa tạm 5 phút nếu sai 5 lần), Nạp tiền qua VietQR, Nhận hoàn tiền hủy/trả đơn, và **Cơ chế A — Rút tiền 3 tầng bảo mật với Stepper 3 bước**:
+  - Hạn mức tự động trong ngày `< 10.000.000 đ`: PIN 6 số $\rightarrow$ Giải ngân tức thì.
+  - Hạn mức tự động trong ngày `10.000.000 đ` đến `< 50.000.000 đ`: PIN 6 số + Email OTP thật qua Gmail SMTP $\rightarrow$ Giải ngân tức thì.
+  - Lệnh `>= 50.000.000 đ` hoặc vượt hạn mức tự động `50.000.000 đ/ngày` (chống chia nhỏ `9.999.999 đ` / `49.999.999 đ`): PIN + Email OTP $\rightarrow$ Đóng băng chuyển Admin duyệt (`/admin/rut-tien`).
+  - Phân trang lịch sử biến động (6 giao dịch/trang), hiển thị số tiền đang chờ Admin duyệt và badge trạng thái.
+- **Nguồn**: `angular/src/app/client/vi-kdpay/vi-kdpay.component.ts`, `.html`, `.scss` (route độc lập: `/vi-kdpay`)
+- **Thực thể/CRUD**: `ViKDpay`, `GiaoDichKDpay` — Kích hoạt, Quản lý PIN, Gửi Email OTP, Nạp tiền, Rút tiền 3 tầng, Phân trang lịch sử.
+- **Backend**: `IViKDpayAppService`, `ViKDpayAppService`, `ViKDpayManager`, `SmtpSettings` (`appsettings.json`).
+- **Phụ thuộc**: RM-001, RM-002
+- **Spec**: `specs/014-rm-014-vi-kdpay/spec.md`
 - **Trạng thái**: xong
 - **Nợ phát sinh**:
   - (trống)

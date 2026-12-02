@@ -33,6 +33,14 @@
 
   <!-- PRODUCTS SECTION -->
   <div class="products-section">
+    @if (shop.trangThai !== 'HoatDong') {
+    <div class="empty-products"
+      style="background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; padding: 32px; border-radius: 12px; text-align: center;">
+      <div style="font-size: 32px; margin-bottom: 8px;">⛔</div>
+      <h3 style="margin: 0 0 6px; color: #9a3412;">Gian hàng hiện đang tạm ngưng hoạt động</h3>
+      <p style="margin: 0;">Gian hàng này đang trong trạng thái tạm khóa hoặc chờ kiểm duyệt. Vui lòng quay lại sau!</p>
+    </div>
+    } @else {
     <div class="section-header">
       <h2>Tất Cả Sản Phẩm Của Gian Hàng ({{ sanPhams().length }})</h2>
     </div>
@@ -66,6 +74,7 @@
       </div>
       }
     </div>
+    }
     }
   </div>
   }

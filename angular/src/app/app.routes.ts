@@ -3,13 +3,31 @@ import { KhungKhachHangComponent } from './client/layout/khung-khach-hang.compon
 import { KhungChinhComponent } from './admin/layout/khung-chinh.component';
 import { KhungSellerComponent } from './seller/layout/khung-seller.component';
 import { DangNhapComponent } from './auth/dang-nhap/dang-nhap.component';
-import { adminGuard, khachHangGuard, sellerGuard } from './he-thong/bao-ve/xac-thuc.guard';
+import { adminGuard, khachHangGuard, sellerGuard, ownerGuard, buyerPortalGuard } from './he-thong/bao-ve/xac-thuc.guard';
 
 export const appRoutes: Routes = [
+  // Cổng Ví Điện Tử KDpay độc lập (bên thứ 3 dùng chung cho cả Buyer & Seller)
+  {
+    path: 'vi-kdpay',
+    canActivate: [khachHangGuard],
+    loadComponent: () => import('./client/vi-kdpay/vi-kdpay.component').then(m => m.ViKdpayComponent)
+  },
+
+  // Cổng Web Vận Chuyển ĐVVC (J&T / GHN / VTP) & App Điện Thoại Shipper giả lập (RM-017)
+  {
+    path: 'van-chuyen',
+    loadComponent: () => import('./van-chuyen/van-chuyen-portal.component').then(m => m.VanChuyenPortalComponent)
+  },
+  {
+    path: 'shipper',
+    loadComponent: () => import('./van-chuyen/shipper-app.component').then(m => m.ShipperAppComponent)
+  },
+
   // 1. Cửa hàng khách hàng (Buyer Portal)
   {
     path: '',
     component: KhungKhachHangComponent,
+    canActivate: [buyerPortalGuard],
     children: [
       { path: '', redirectTo: 'cua-hang', pathMatch: 'full' },
       {
@@ -74,10 +92,17 @@ export const appRoutes: Routes = [
       },
       {
         path: 'vi-tien',
+        canActivate: [ownerGuard],
         loadComponent: () => import('./seller/vi-tien/seller-vi-tien.component').then(m => m.SellerViTienComponent)
       },
       {
+        path: 'nhan-vien',
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./seller/nhan-vien/seller-nhan-vien.component').then(m => m.SellerNhanVienComponent)
+      },
+      {
         path: 'cai-dat',
+        canActivate: [ownerGuard],
         loadComponent: () => import('./seller/cai-dat/seller-cai-dat.component').then(m => m.SellerCaiDatComponent)
       },
       {

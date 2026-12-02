@@ -9,6 +9,7 @@ using testtttt88.Permissions;
 using testtttt88.SanPhams;
 using testtttt88.ThongBaos;
 using testtttt88.ViCuaHangs;
+using testtttt88.ViKDpays;
 using testtttt88.Vouchers;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
@@ -29,29 +30,63 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
     private readonly IRepository<DonHangTong, Guid> _donHangTongRepository;
     private readonly IRepository<SanPham, Guid> _sanPhamRepository;
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
+    private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
+    private readonly IRepository<NhanVienVanChuyen, Guid> _carrierRepo;
     private readonly IRepository<ThongBao, Guid> _thongBaoRepository;
     private readonly IRepository<Voucher, Guid> _voucherRepository;
     private readonly DonHangManager _donHangManager;
     private readonly ViCuaHangManager _viCuaHangManager;
+    private readonly ViKDpayManager _viKDpayManager;
 
     public DonHangAppService(
         IRepository<DonHang, Guid> donHangRepository,
         IRepository<DonHangTong, Guid> donHangTongRepository,
         IRepository<SanPham, Guid> sanPhamRepository,
         IRepository<CuaHang, Guid> cuaHangRepository,
+        IRepository<NhanVienCuaHang, Guid> nhanVienRepository,
+        IRepository<NhanVienVanChuyen, Guid> carrierRepo,
         IRepository<ThongBao, Guid> thongBaoRepository,
         IRepository<Voucher, Guid> voucherRepository,
         DonHangManager donHangManager,
-        ViCuaHangManager viCuaHangManager)
+        ViCuaHangManager viCuaHangManager,
+        ViKDpayManager viKDpayManager)
     {
         _donHangRepository = donHangRepository;
         _donHangTongRepository = donHangTongRepository;
         _sanPhamRepository = sanPhamRepository;
         _cuaHangRepository = cuaHangRepository;
+        _nhanVienRepository = nhanVienRepository;
+        _carrierRepo = carrierRepo;
         _thongBaoRepository = thongBaoRepository;
         _voucherRepository = voucherRepository;
         _donHangManager = donHangManager;
         _viCuaHangManager = viCuaHangManager;
+        _viKDpayManager = viKDpayManager;
+    }
+
+    private async Task<CuaHang?> GetAuthorizedShopForCurrentUserAsync()
+    {
+        var userId = CurrentUser.GetId();
+        var ownShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        if (ownShop != null) return ownShop;
+
+        var staff = await _nhanVienRepository.FirstOrDefaultAsync(x => x.NguoiDungId == userId && x.DangHoatDong);
+        if (staff == null) return null;
+
+        return await _cuaHangRepository.FindAsync(staff.CuaHangId);
+    }
+
+    private async Task<bool> IsAuthorizedShopMemberAsync(Guid cuaHangId, Guid userId)
+    {
+        if (cuaHangId == Guid.Empty) return false;
+        var shop = await _cuaHangRepository.FindAsync(cuaHangId);
+        if (shop != null && shop.ChuSoHuuId == userId) return true;
+        return await _nhanVienRepository.AnyAsync(x => x.CuaHangId == cuaHangId && x.NguoiDungId == userId && x.DangHoatDong);
+    }
+
+    private string GetCurrentActorName()
+    {
+        return CurrentUser.Name ?? CurrentUser.UserName ?? CurrentUser.Email ?? "Nhân viên Shop";
     }
 
     private async Task TaoThongBaoAsync(
@@ -83,14 +118,22 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         }
     }
 
-    private static DonHangDto MapToDto(DonHang x, string? tenCuaHang = null)
+    private static DonHangDto MapToDto(DonHang x, CuaHang? shop = null, DonHangTong? master = null, string? tenCuaHangFallback = null)
     {
+        var phuongThuc = master?.PhuongThucThanhToan ?? "COD";
+        var isPaid = master != null && (master.TrangThai == "DaThanhToan" || master.TrangThai == DonHangTong.TTHoanThanh);
+        var trangThaiThanhToan = isPaid ? "DaThanhToan" : "ChuaThanhToan";
+
         return new DonHangDto
         {
             Id = x.Id,
             CuaHangId = x.CuaHangId,
-            TenCuaHang = tenCuaHang,
+            TenCuaHang = shop?.Ten ?? tenCuaHangFallback,
+            SoTaiKhoanNganHang = shop?.SoTaiKhoanNganHang,
+            TenNganHang = shop?.TenNganHang,
+            TenChuTaiKhoan = shop?.TenChuTaiKhoan,
             DonHangTongId = x.DonHangTongId,
+            MaDonTong = master?.MaDonTong,
             MaDon = x.MaDon,
             NguoiDungId = x.NguoiDungId,
             TenKhachHang = x.TenKhachHang,
@@ -105,12 +148,27 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
             TrangThai = x.TrangThai,
             GhiChu = x.GhiChu,
             NgayTao = x.CreationTime,
+            PhuongThucThanhToan = phuongThuc,
+            DaThanhToan = isPaid,
+            TrangThaiThanhToan = trangThaiThanhToan,
             LyDoTraHang = x.LyDoTraHang,
             GhiChuTraHang = x.GhiChuTraHang,
             HinhAnhTraHang = x.HinhAnhTraHang,
             ThoiGianYeuCauTraHang = x.ThoiGianYeuCauTraHang,
             PhanHoiTraHang = x.PhanHoiTraHang,
             ThoiGianXuLyTraHang = x.ThoiGianXuLyTraHang,
+            DonViVanChuyen = x.DonViVanChuyen,
+            MaVanDon = x.MaVanDon,
+            ThoiGianLayHang = x.ThoiGianLayHang,
+            NguoiXuLy = x.NguoiXuLy,
+            GhiChuVanChuyen = x.GhiChuVanChuyen,
+            DiaChiShop = shop?.DiaChi,
+            SoDienThoaiShop = shop?.SoDienThoai,
+            AnhPOD = x.AnhPOD,
+            DaNopCod = x.DaNopCod,
+            ThoiGianNopCod = x.ThoiGianNopCod,
+            ShipperId = x.ShipperId,
+            TenShipper = x.TenShipper,
             ChiTiet = x.ChiTiet?.Select(c => new ChiTietDonHangDto
             {
                 Id = c.Id,
@@ -125,12 +183,25 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         };
     }
 
-    private async Task<Dictionary<Guid, string>> GetStoreNamesAsync(IEnumerable<Guid> storeIds)
+    private static DonHangDto MapToDto(DonHang x, string? tenCuaHang)
+    {
+        return MapToDto(x, null, null, tenCuaHang);
+    }
+
+    private async Task<Dictionary<Guid, DonHangTong>> GetMasterOrdersAsync(IEnumerable<Guid?> masterIds)
+    {
+        var distinctIds = masterIds.Where(x => x.HasValue && x.Value != Guid.Empty).Select(x => x!.Value).Distinct().ToList();
+        if (!distinctIds.Any()) return new();
+        var masters = await _donHangTongRepository.GetListAsync(x => distinctIds.Contains(x.Id));
+        return masters.ToDictionary(x => x.Id, x => x);
+    }
+
+    private async Task<Dictionary<Guid, CuaHang>> GetStoresAsync(IEnumerable<Guid> storeIds)
     {
         var distinctIds = storeIds.Where(x => x != Guid.Empty).Distinct().ToList();
         if (!distinctIds.Any()) return new();
         var stores = await _cuaHangRepository.GetListAsync(x => distinctIds.Contains(x.Id));
-        return stores.ToDictionary(x => x.Id, x => x.Ten);
+        return stores.ToDictionary(x => x.Id, x => x);
     }
 
     private static readonly HashSet<string> AllowedOrderSortingFields = new(StringComparer.OrdinalIgnoreCase)
@@ -174,8 +245,12 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
     {
         var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
         var orders = await AsyncExecuter.ToListAsync(query.OrderByDescending(x => x.CreationTime));
-        var storeDict = await GetStoreNamesAsync(orders.Select(x => x.CuaHangId));
-        return orders.Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var name) ? name : null)).ToList();
+        var storeDict = await GetStoresAsync(orders.Select(x => x.CuaHangId));
+        var masterDict = await GetMasterOrdersAsync(orders.Select(x => x.DonHangTongId));
+        return orders.Select(x => MapToDto(x, 
+            storeDict.TryGetValue(x.CuaHangId, out var s) ? s : null,
+            x.DonHangTongId.HasValue && masterDict.TryGetValue(x.DonHangTongId.Value, out var m) ? m : null
+        )).ToList();
     }
 
     /// <summary>
@@ -211,8 +286,12 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         var pagedQuery = query.OrderBy(sorting).Skip(input.SkipCount).Take(input.MaxResultCount);
 
         var orders = await AsyncExecuter.ToListAsync(pagedQuery);
-        var storeDict = await GetStoreNamesAsync(orders.Select(x => x.CuaHangId));
-        var dtos = orders.Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var name) ? name : null)).ToList();
+        var storeDict = await GetStoresAsync(orders.Select(x => x.CuaHangId));
+        var masterDict = await GetMasterOrdersAsync(orders.Select(x => x.DonHangTongId));
+        var dtos = orders.Select(x => MapToDto(x, 
+            storeDict.TryGetValue(x.CuaHangId, out var s) ? s : null,
+            x.DonHangTongId.HasValue && masterDict.TryGetValue(x.DonHangTongId.Value, out var m) ? m : null
+        )).ToList();
 
         return new PagedResultDto<DonHangDto>(totalCount, dtos);
     }
@@ -223,8 +302,7 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
     [Authorize]
     public async Task<PagedResultDto<DonHangDto>> GetMyStoreOrdersAsync(GetDonHangListFilterDto input)
     {
-        var userId = CurrentUser.GetId();
-        var shop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        var shop = await GetAuthorizedShopForCurrentUserAsync();
         if (shop == null)
         {
             return new PagedResultDto<DonHangDto>(0, new List<DonHangDto>());
@@ -253,7 +331,10 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         var pagedQuery = query.OrderBy(sorting).Skip(input.SkipCount).Take(input.MaxResultCount);
 
         var orders = await AsyncExecuter.ToListAsync(pagedQuery);
-        var dtos = orders.Select(x => MapToDto(x, shop.Ten)).ToList();
+        var masterDict = await GetMasterOrdersAsync(orders.Select(x => x.DonHangTongId));
+        var dtos = orders.Select(x => MapToDto(x, shop, 
+            x.DonHangTongId.HasValue && masterDict.TryGetValue(x.DonHangTongId.Value, out var m) ? m : null
+        )).ToList();
 
         return new PagedResultDto<DonHangDto>(totalCount, dtos);
     }
@@ -288,42 +369,29 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         }
 
         var store = order.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(order.CuaHangId) : null;
-        return MapToDto(order, store?.Ten);
+        DonHangTong? master = order.DonHangTongId.HasValue ? await _donHangTongRepository.FindAsync(order.DonHangTongId.Value) : null;
+        return MapToDto(order, store, master);
     }
 
     /// <summary>
     /// Lấy danh sách đơn hàng con của khách hàng đang đăng nhập
     /// </summary>
+    [Authorize]
     public async Task<List<DonHangDto>> GetByNguoiDungAsync(string? nguoiDungId = null, string? soDienThoai = null)
     {
-        var currentUserIdStr = CurrentUser.Id?.ToString();
-        var targetUserId = !string.IsNullOrWhiteSpace(currentUserIdStr)
-            ? currentUserIdStr
-            : nguoiDungId;
-
+        var currentUserIdStr = CurrentUser.GetId().ToString();
         var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
 
-        List<DonHang> orders;
-        if (!string.IsNullOrWhiteSpace(targetUserId))
-        {
-            orders = await AsyncExecuter.ToListAsync(
-                query.Where(x => x.NguoiDungId == targetUserId).OrderByDescending(x => x.CreationTime)
-            );
-        }
-        else if (!string.IsNullOrWhiteSpace(soDienThoai))
-        {
-            var phone = soDienThoai.Trim();
-            orders = await AsyncExecuter.ToListAsync(
-                query.Where(x => x.SoDienThoai == phone).OrderByDescending(x => x.CreationTime)
-            );
-        }
-        else
-        {
-            return new List<DonHangDto>();
-        }
+        var orders = await AsyncExecuter.ToListAsync(
+            query.Where(x => x.NguoiDungId == currentUserIdStr).OrderByDescending(x => x.CreationTime)
+        );
 
-        var storeDict = await GetStoreNamesAsync(orders.Select(x => x.CuaHangId));
-        return orders.Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var name) ? name : null)).ToList();
+        var storeDict = await GetStoresAsync(orders.Select(x => x.CuaHangId));
+        var masterDict = await GetMasterOrdersAsync(orders.Select(x => x.DonHangTongId));
+        return orders.Select(x => MapToDto(x, 
+            storeDict.TryGetValue(x.CuaHangId, out var s) ? s : null,
+            x.DonHangTongId.HasValue && masterDict.TryGetValue(x.DonHangTongId.Value, out var m) ? m : null
+        )).ToList();
     }
 
     /// <summary>
@@ -350,13 +418,13 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         var querySub = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
         var subOrders = await AsyncExecuter.ToListAsync(querySub.Where(x => x.DonHangTongId.HasValue && masterIds.Contains(x.DonHangTongId.Value)));
 
-        var storeDict = await GetStoreNamesAsync(subOrders.Select(x => x.CuaHangId));
+        var storeDict = await GetStoresAsync(subOrders.Select(x => x.CuaHangId));
 
         var result = new List<DonHangTongDto>();
         foreach (var master in masterOrders.OrderByDescending(x => x.CreationTime))
         {
             var children = subOrders.Where(x => x.DonHangTongId == master.Id)
-                .Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var name) ? name : null))
+                .Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var s) ? s : null))
                 .ToList();
 
             result.Add(new DonHangTongDto
@@ -382,6 +450,7 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
     /// Tạo Đơn Hàng Tổng và Tự động Chia Thành Các Đơn Hàng Con Theo Từng Shop (Split Order)
     /// Đưa tiền vào Escrow tạm giữ của từng shop
     /// </summary>
+    [Authorize]
     public async Task<DonHangTongDto> TaoDonHangTongAsync(CreateDonHangDto input)
     {
         if (CurrentUser.IsInRole("admin"))
@@ -389,12 +458,18 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
             throw new UserFriendlyException("Tài khoản Quản trị viên sàn (Admin) không được phép đặt mua hàng! Vui lòng đăng nhập hoặc tạo tài khoản Người Mua để mua sắm.");
         }
 
+        if (CurrentUser.IsInRole("ShopStaff") || CurrentUser.IsInRole("CarrierLead") || CurrentUser.IsInRole("CarrierShipper"))
+        {
+            throw new UserFriendlyException("Tài khoản nội bộ (Nhân viên Shop / ĐVVC) không được phép đặt mua hàng!");
+        }
+
         if (input.ChiTiet == null || !input.ChiTiet.Any())
         {
             throw new BusinessException(testtttt88DomainErrorCodes.DonHangPhaiCoSanPham);
         }
 
-        var realUserId = CurrentUser.IsAuthenticated ? CurrentUser.Id?.ToString() : null;
+        var currentUserIdVal = CurrentUser.GetId();
+        var realUserId = currentUserIdVal.ToString();
 
         // Gom các chi tiết theo Product ID và kiểm tra số lượng
         var groupedInputs = input.ChiTiet
@@ -412,9 +487,7 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         }
 
         // KIỂM TRA CHẶN CHỦ GIAN HÀNG TỰ MUA HÀNG CỦA CHÍNH MÌNH (SELF-PURCHASE PROHIBITION)
-        Guid? currentUserId = CurrentUser.IsAuthenticated && CurrentUser.Id.HasValue
-            ? CurrentUser.Id.Value
-            : (Guid.TryParse(input.NguoiDungId, out var parsedUid) ? parsedUid : null);
+        Guid? currentUserId = currentUserIdVal;
 
         if (currentUserId.HasValue)
         {
@@ -479,8 +552,8 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
             shopVoucherEntity = await _voucherRepository.FirstOrDefaultAsync(x => x.MaVoucher == maVoucherShop && x.CuaHangId.HasValue);
         }
 
-        // Tạo mã đơn tổng
-        var maDonTong = $"MALL{Clock.Now:yyMMddHHmmss}{Random.Shared.Next(100, 999)}";
+        // Tạo mã đơn tổng chống trùng
+        var maDonTong = $"MALL{Clock.Now:yyMMddHHmmss}{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
         var donHangTong = new DonHangTong(
             GuidGenerator.Create(),
             maDonTong,
@@ -491,6 +564,7 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
             nguoiDungId: realUserId,
             ghiChu: input.GhiChu
         );
+        await _donHangTongRepository.InsertAsync(donHangTong);
 
         decimal tongTienTatCa = 0;
         decimal tongGiamShop = 0;
@@ -501,9 +575,14 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         foreach (var (shopId, spList) in sanPhamTheoShop)
         {
             var shop = await _cuaHangRepository.FindAsync(shopId);
+            if (shopId != Guid.Empty && (shop == null || shop.TrangThai != "HoatDong"))
+            {
+                throw new UserFriendlyException($"Gian hàng '{shop?.Ten ?? "không xác định"}' hiện đang tạm khóa hoặc chưa được duyệt hoạt động!");
+            }
+
             decimal hoaHongShop = shop?.PhanTramHoaHong ?? 5.0m;
 
-            string maDonCon = $"DH{Clock.Now:yyMMddHHmmss}{Random.Shared.Next(100, 999)}";
+            string maDonCon = $"DH{Clock.Now:yyMMddHHmmss}{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
             var donHangCon = new DonHang(
                 GuidGenerator.Create(),
                 maDonCon,
@@ -528,14 +607,15 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
                 sp.GiamSoLuongTon(qty);
                 await _sanPhamRepository.UpdateAsync(sp);
 
-                // Thêm chi tiết
+                // Thêm chi tiết với đúng phần trăm hoa hồng của shop
                 donHangCon.ThemChiTiet(
                     GuidGenerator.Create(),
                     sp.Id,
                     sp.Ten,
                     qty,
                     sp.Gia,
-                    sp.HinhAnh
+                    sp.HinhAnh,
+                    hoaHongShop
                 );
             }
 
@@ -609,10 +689,70 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         donHangTong.TienGiamVoucher = tongGiamTatCa;
         donHangTong.TongTien = Math.Max(0, tongTienTatCa - tienGiamSan);
         donHangTong.PhuongThucThanhToan = string.IsNullOrWhiteSpace(input.PhuongThucThanhToan) ? "COD" : input.PhuongThucThanhToan;
-        donHangTong.TrangThai = DonHangTong.TTDangXuLy;
-        await _donHangTongRepository.InsertAsync(donHangTong);
+        
+        // Nếu thanh toán bằng Ví KDpay
+        if (donHangTong.PhuongThucThanhToan == "KDpay")
+        {
+            if (Guid.TryParse(realUserId, out var bGuidKDpay))
+            {
+                await _viKDpayManager.ThanhToanDonHangAsync(bGuidKDpay, donHangTong.TongTien, donHangTong.MaDonTong);
+            }
+            donHangTong.TrangThai = "DaThanhToan";
+            input.DaThanhToan = true;
+        }
+        else if (input.DaThanhToan || input.TrangThai == "DaThanhToan")
+        {
+            donHangTong.TrangThai = "DaThanhToan";
+        }
+        else
+        {
+            donHangTong.TrangThai = donHangTong.PhuongThucThanhToan == "ChuyenKhoan" ? "ChoChuyenKhoan" : DonHangTong.TTDangXuLy;
+        }
+        await _donHangTongRepository.UpdateAsync(donHangTong);
 
-        var storeDict = await GetStoreNamesAsync(createdSubOrders.Select(x => x.CuaHangId));
+        if (donHangTong.TrangThai == "DaThanhToan")
+        {
+            if (Guid.TryParse(donHangTong.NguoiDungId, out var bGuidPaid))
+            {
+                var ptText = donHangTong.PhuongThucThanhToan == "KDpay" ? "Ví KDpay" : "VietQR";
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    bGuidPaid,
+                    null,
+                    $"💳 Đã thanh toán đơn hàng #{donHangTong.MaDonTong}",
+                    $"Hệ thống đã ghi nhận thanh toán qua {ptText} số tiền {donHangTong.TongTien:N0}đ thành công cho đơn hàng tổng #{donHangTong.MaDonTong}. Tiền cần thu khi nhận hàng: 0đ.",
+                    ThongBao.LoaiDonHang,
+                    "/don-hang-cua-toi"
+                );
+            }
+
+            foreach (var sub in createdSubOrders)
+            {
+                if (sub.CuaHangId != Guid.Empty)
+                {
+                    await TaoThongBaoAsync(
+                        ThongBao.DoiTuongSeller,
+                        null,
+                        sub.CuaHangId,
+                        $"💳 Đơn hàng #{sub.MaDon} đã thanh toán VietQR",
+                        $"Khách hàng {sub.TenKhachHang} đã hoàn tất thanh toán VietQR {sub.TongTien:N0}đ. Vui lòng đóng gói và bàn giao hàng cho shipper với số tiền thu hộ 0đ (COD 0đ).",
+                        ThongBao.LoaiDonHang,
+                        "/seller/don-hang"
+                    );
+                }
+            }
+        }
+
+        try
+        {
+            await CurrentUnitOfWork!.SaveChangesAsync();
+        }
+        catch (Volo.Abp.Data.AbpDbConcurrencyException)
+        {
+            throw new UserFriendlyException("Một hoặc nhiều sản phẩm vừa thay đổi tồn kho hoặc đã hết hàng do có khách hàng khác đặt cùng lúc. Vui lòng kiểm tra lại giỏ hàng!");
+        }
+
+        var storeDict = await GetStoresAsync(createdSubOrders.Select(x => x.CuaHangId));
         return new DonHangTongDto
         {
             Id = donHangTong.Id,
@@ -631,8 +771,151 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
             TienGiamVoucherShop = tongGiamShop,
             PhuongThucThanhToan = donHangTong.PhuongThucThanhToan,
             TrangThai = donHangTong.TrangThai,
-            DonHangCons = createdSubOrders.Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var name) ? name : null)).ToList()
+            DonHangCons = createdSubOrders.Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var s) ? s : null, donHangTong)).ToList()
         };
+    }
+
+    /// <summary>
+    /// Buyer xác nhận đã chuyển khoản thành công qua VietQR
+    /// </summary>
+    [Authorize]
+    public async Task<DonHangTongDto> XacNhanThanhToanVietQrAsync(Guid donHangTongId)
+    {
+        var master = await _donHangTongRepository.FindAsync(donHangTongId);
+        if (master == null)
+        {
+            var subOrder = await _donHangRepository.FindAsync(donHangTongId);
+            if (subOrder != null && subOrder.DonHangTongId.HasValue)
+            {
+                master = await _donHangTongRepository.FindAsync(subOrder.DonHangTongId.Value);
+            }
+        }
+
+        if (master == null)
+        {
+            throw new EntityNotFoundException(typeof(DonHangTong), donHangTongId);
+        }
+
+        master.TrangThai = "DaThanhToan";
+        await _donHangTongRepository.UpdateAsync(master);
+
+        // Bắn thông báo cho Buyer
+        if (Guid.TryParse(master.NguoiDungId, out var bGuid))
+        {
+            await TaoThongBaoAsync(
+                ThongBao.DoiTuongBuyer,
+                bGuid,
+                null,
+                $"💳 Đã thanh toán đơn hàng #{master.MaDonTong}",
+                $"Hệ thống đã ghi nhận thanh toán VietQR số tiền {master.TongTien:N0}đ thành công cho đơn hàng tổng #{master.MaDonTong}. Tiền cần thu khi nhận hàng: 0đ.",
+                ThongBao.LoaiDonHang,
+                "/don-hang-cua-toi"
+            );
+        }
+
+        // Lấy danh sách đơn con để cập nhật và thông báo cho các Shop
+        var querySub = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var subOrders = await AsyncExecuter.ToListAsync(querySub.Where(x => x.DonHangTongId == master.Id));
+        var storeDict = await GetStoresAsync(subOrders.Select(x => x.CuaHangId));
+
+        foreach (var sub in subOrders)
+        {
+            if (sub.CuaHangId != Guid.Empty)
+            {
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongSeller,
+                    null,
+                    sub.CuaHangId,
+                    $"💳 Đơn hàng #{sub.MaDon} đã thanh toán VietQR",
+                    $"Khách hàng {sub.TenKhachHang} đã hoàn tất thanh toán VietQR {sub.TongTien:N0}đ. Vui lòng đóng gói và bàn giao hàng cho shipper với số tiền thu hộ 0đ (COD 0đ).",
+                    ThongBao.LoaiDonHang,
+                    "/seller/don-hang"
+                );
+            }
+        }
+
+        return new DonHangTongDto
+        {
+            Id = master.Id,
+            MaDonTong = master.MaDonTong,
+            NguoiDungId = master.NguoiDungId,
+            TenKhachHang = master.TenKhachHang,
+            SoDienThoai = master.SoDienThoai,
+            DiaChi = master.DiaChi,
+            GhiChu = master.GhiChu,
+            TongTien = master.TongTien,
+            PhuongThucThanhToan = master.PhuongThucThanhToan,
+            TrangThai = master.TrangThai,
+            DonHangCons = subOrders.Select(x => MapToDto(x, storeDict.TryGetValue(x.CuaHangId, out var s) ? s : null, master)).ToList()
+        };
+    }
+
+    /// <summary>
+    /// Hủy đơn hàng tổng (khi khách hủy trong quá trình thanh toán QR hoặc đổi ý)
+    /// </summary>
+    [Authorize]
+    public async Task<bool> HuyDonHangTongAsync(Guid donHangTongId)
+    {
+        var master = await _donHangTongRepository.FindAsync(donHangTongId);
+        if (master == null)
+        {
+            var subOrder = await _donHangRepository.FindAsync(donHangTongId);
+            if (subOrder != null && subOrder.DonHangTongId.HasValue)
+            {
+                master = await _donHangTongRepository.FindAsync(subOrder.DonHangTongId.Value);
+            }
+        }
+
+        if (master == null) return false;
+
+        var daThanhToanMaster = master.TrangThai == "DaThanhToan" || master.PhuongThucThanhToan == "KDpay";
+        master.TrangThai = DonHangTong.TTDahuy;
+        await _donHangTongRepository.UpdateAsync(master);
+
+        if (daThanhToanMaster && Guid.TryParse(master.NguoiDungId, out var bGuidRefund) && master.TongTien > 0)
+        {
+            var buyerWallet = await _viKDpayManager.GetWalletOrNullAsync(bGuidRefund);
+            if (buyerWallet != null && buyerWallet.DaKichHoat)
+            {
+                await _viKDpayManager.HoanTienHuyDonAsync(
+                    bGuidRefund,
+                    master.TongTien,
+                    master.MaDonTong,
+                    "Hủy đơn hàng tổng"
+                );
+            }
+        }
+
+        var querySub = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var subOrders = await AsyncExecuter.ToListAsync(querySub.Where(x => x.DonHangTongId == master.Id));
+
+        foreach (var sub in subOrders)
+        {
+            if (sub.TrangThai == DonHang.TrangThaiChoXuLy)
+            {
+                sub.ChuyenTrangThai(DonHang.TrangThaiDaHuy);
+                await _donHangRepository.UpdateAsync(sub);
+
+                // Hoàn lại tồn kho
+                foreach (var item in sub.ChiTiet)
+                {
+                    var sp = await _sanPhamRepository.FindAsync(item.SanPhamId);
+                    if (sp != null)
+                    {
+                        sp.TangSoLuongTon(item.SoLuong);
+                        await _sanPhamRepository.UpdateAsync(sp);
+                    }
+                }
+
+                // Hủy đóng băng Escrow
+                if (sub.CuaHangId != Guid.Empty)
+                {
+                    await _viCuaHangManager.HuyDonTamGiuAsync(sub.CuaHangId, sub.TongTien, sub.MaDon);
+                }
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -660,14 +943,9 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
 
         // Quyền kiểm tra: Admin sàn hoặc Chủ gian hàng
         var hasAdminPermission = await AuthorizationService.IsGrantedAsync(testtttt88Permissions.DonHangs.EditStatus);
-        bool isStoreOwner = false;
-        if (CurrentUser.Id.HasValue && donHang.CuaHangId != Guid.Empty)
-        {
-            var shop = await _cuaHangRepository.FindAsync(donHang.CuaHangId);
-            isStoreOwner = shop != null && shop.ChuSoHuuId == CurrentUser.GetId();
-        }
+        bool isStoreMember = CurrentUser.Id.HasValue && await IsAuthorizedShopMemberAsync(donHang.CuaHangId, CurrentUser.GetId());
 
-        if (!hasAdminPermission && !isStoreOwner)
+        if (!hasAdminPermission && !isStoreMember)
         {
             throw new BusinessException(testtttt88DomainErrorCodes.KhongCoQuyenTruyCapDonHang);
         }
@@ -675,13 +953,30 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         var trangThaiCu = donHang.TrangThai;
         var trangThaiMoi = input.TrangThai;
 
+        if (trangThaiCu == DonHang.TrangThaiHoanThanh ||
+            trangThaiCu == DonHang.TrangThaiDaHuy ||
+            trangThaiCu == DonHang.TrangThaiTraHang)
+        {
+            throw new UserFriendlyException("Đơn hàng đã hoàn thành, đã hủy hoặc đã trả hàng — không thể chuyển lại trạng thái trước đó!");
+        }
+
+        if (trangThaiMoi == DonHang.TrangThaiYeuCauTraHang ||
+            trangThaiMoi == DonHang.TrangThaiTraHang ||
+            trangThaiMoi == DonHang.TrangThaiTuChoiTraHang)
+        {
+            throw new UserFriendlyException("Thao tác yêu cầu hoặc xử lý trả hàng phải thực hiện qua quy trình Trả hàng/Hoàn tiền chuyên biệt!");
+        }
+
         donHang.ChuyenTrangThai(trangThaiMoi);
+        donHang.NguoiXuLy = GetCurrentActorName();
 
         Guid? buyerId = Guid.TryParse(donHang.NguoiDungId, out var bId) ? bId : null;
 
-        // Xử lý biến động ví và tồn kho + bắn thông báo chuyên biệt
-        if (trangThaiMoi == DonHang.TrangThaiHoanThanh && trangThaiCu != DonHang.TrangThaiHoanThanh)
+        // Xử lý biến động ví và tồn kho + bắn thông báo chuyên biệt (chỉ quyết toán 1 lần duy nhất nhờ cờ DaQuyetToan)
+        if (trangThaiMoi == DonHang.TrangThaiHoanThanh && trangThaiCu != DonHang.TrangThaiHoanThanh && !donHang.DaQuyetToan)
         {
+            donHang.DanhDauDaQuyetToan();
+
             // Quyết toán tiền từ Escrow sang Số Dư Khả Dụng
             if (donHang.CuaHangId != Guid.Empty)
             {
@@ -774,7 +1069,250 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
 
         await _donHangRepository.UpdateAsync(donHang);
         var shopEntity = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
-        return MapToDto(donHang, shopEntity?.Ten);
+        return MapToDto(donHang, shopEntity);
+    }
+
+    /// <summary>
+    /// Khách hàng (hoặc Shop/Admin) hủy đơn hàng khi đơn còn ở trạng thái Chờ xử lý
+    /// </summary>
+    [Authorize]
+    public async Task<DonHangDto> HuyDonHangAsync(Guid id, HuyDonHangInputDto input)
+    {
+        var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var donHang = await AsyncExecuter.FirstOrDefaultAsync(query.Where(x => x.Id == id));
+        if (donHang == null)
+        {
+            throw new EntityNotFoundException(typeof(DonHang), id);
+        }
+
+        var hasAdminPermission = await AuthorizationService.IsGrantedAsync(testtttt88Permissions.DonHangs.EditStatus);
+        bool isStoreMember = CurrentUser.Id.HasValue && await IsAuthorizedShopMemberAsync(donHang.CuaHangId, CurrentUser.GetId());
+
+        bool isBuyerOwner = CurrentUser.Id.HasValue && donHang.NguoiDungId == CurrentUser.Id.Value.ToString();
+
+        if (!hasAdminPermission && !isStoreMember && !isBuyerOwner)
+        {
+            throw new BusinessException(testtttt88DomainErrorCodes.KhongCoQuyenTruyCapDonHang);
+        }
+
+        if (donHang.TrangThai == DonHang.TrangThaiHoanThanh ||
+            donHang.TrangThai == DonHang.TrangThaiYeuCauTraHang ||
+            donHang.TrangThai == DonHang.TrangThaiTraHang ||
+            donHang.TrangThai == DonHang.TrangThaiTuChoiTraHang)
+        {
+            throw new UserFriendlyException("Đơn hàng đã hoàn thành hoặc đang xử lý trả hàng! Không thể hủy đơn ở trạng thái này.");
+        }
+
+        if (!hasAdminPermission && !isStoreMember && (donHang.TrangThai == DonHang.TrangThaiDangGiao || donHang.TrangThai == DonHang.TrangThaiChoLayHang))
+        {
+            throw new UserFriendlyException("Đơn hàng đã được shop đóng gói chờ J&T lấy hàng hoặc đang vận chuyển, bạn không thể tự hủy ngang!");
+        }
+
+        if (isStoreMember || hasAdminPermission)
+        {
+            donHang.NguoiXuLy = GetCurrentActorName();
+        }
+
+        if (donHang.TrangThai == DonHang.TrangThaiDaHuy)
+        {
+            var shopAlready = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
+            return MapToDto(donHang, shopAlready);
+        }
+
+        await ThucHienHuyDonVaHoanKhoAsync(donHang, input);
+        var shopEntity = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
+        return MapToDto(donHang, shopEntity);
+    }
+
+    private async Task ThucHienHuyDonVaHoanKhoAsync(DonHang donHang, HuyDonHangInputDto? input)
+    {
+        donHang.ChuyenTrangThai(DonHang.TrangThaiDaHuy);
+
+        if (!string.IsNullOrWhiteSpace(input?.LyDoHuy))
+        {
+            donHang.GhiChu = string.IsNullOrWhiteSpace(donHang.GhiChu)
+                ? $"[Lý do hủy: {input.LyDoHuy}]"
+                : $"{donHang.GhiChu} | [Lý do hủy: {input.LyDoHuy}]";
+        }
+
+        // Hoàn lại tồn kho
+        foreach (var item in donHang.ChiTiet)
+        {
+            var sanPham = await _sanPhamRepository.FindAsync(item.SanPhamId);
+            if (sanPham != null)
+            {
+                sanPham.TangSoLuongTon(item.SoLuong);
+                await _sanPhamRepository.UpdateAsync(sanPham);
+            }
+        }
+
+        // Hủy tiền tạm giữ Escrow của Shop
+        if (donHang.CuaHangId != Guid.Empty)
+        {
+            await _viCuaHangManager.HuyDonTamGiuAsync(
+                donHang.CuaHangId,
+                donHang.TongTien,
+                donHang.MaDon
+            );
+
+            // Bắn thông báo cho Seller
+            await TaoThongBaoAsync(
+                ThongBao.DoiTuongSeller,
+                null,
+                donHang.CuaHangId,
+                $"❌ Đơn hàng #{donHang.MaDon} đã bị hủy",
+                $"Đơn hàng #{donHang.MaDon} đã bị hủy. Lý do: {input?.LyDoHuy ?? "Khách hàng đổi ý"}. Hàng đã được tự động hoàn lại vào kho.",
+                ThongBao.LoaiDonHang,
+                "/seller/don-hang"
+            );
+        }
+
+        // Hoàn tiền 100% khi hủy đơn đã thanh toán online:
+        // - Nếu đã kích hoạt Ví KDpay (hoặc thanh toán qua KDpay) -> Hoàn ngay vào Ví KDpay
+        // - Nếu trả qua VietQR trực tiếp mà chưa mở Ví KDpay & chọn hoàn về Ngân hàng -> Ghi nhận hoàn STK ngân hàng (không ép mở ví)
+        var master = donHang.DonHangTongId.HasValue ? await _donHangTongRepository.FindAsync(donHang.DonHangTongId.Value) : null;
+        if (master != null && !string.IsNullOrWhiteSpace(master.MaVoucher))
+        {
+            var usedVoucher = await _voucherRepository.FirstOrDefaultAsync(x => x.MaVoucher == master.MaVoucher);
+            if (usedVoucher != null)
+            {
+                usedVoucher.HoanLuot();
+                await _voucherRepository.UpdateAsync(usedVoucher);
+            }
+        }
+        var daThanhToan = master != null && (master.TrangThai == "DaThanhToan" || master.PhuongThucThanhToan == "KDpay" || master.PhuongThucThanhToan == "ChuyenKhoan");
+
+        if (daThanhToan && Guid.TryParse(donHang.NguoiDungId, out var buyerGuidRefund) && donHang.TongTien > 0)
+        {
+            var buyerWallet = await _viKDpayManager.GetWalletOrNullAsync(buyerGuidRefund);
+            var chonHoanNganHang = input?.PhuongThucHoanTien == "NganHang" ||
+                                   (master?.PhuongThucThanhToan == "ChuyenKhoan" && (buyerWallet == null || !buyerWallet.DaKichHoat) && input?.PhuongThucHoanTien != "KDpay");
+
+            if (chonHoanNganHang)
+            {
+                var bankInfo = !string.IsNullOrWhiteSpace(input?.SoTaiKhoanHoan)
+                    ? $"{input.TenNganHangHoan} - STK: {input.SoTaiKhoanHoan} - Chủ TK: {input.TenChuTaiKhoanHoan}"
+                    : "Tài khoản ngân hàng đã chuyển khoản";
+
+                donHang.GhiChu = string.IsNullOrWhiteSpace(donHang.GhiChu)
+                    ? $"[Yêu cầu hoàn tiền ngân hàng: {bankInfo}]"
+                    : $"{donHang.GhiChu} | [Yêu cầu hoàn tiền ngân hàng: {bankInfo}]";
+
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    buyerGuidRefund,
+                    null,
+                    $"🏦 Đã ghi nhận hoàn tiền {donHang.TongTien:N0}đ về Ngân hàng",
+                    $"Đơn hàng #{donHang.MaDon} đã hủy. Sàn sẽ hoàn trả {donHang.TongTien:N0}đ về ({bankInfo}) trong 1-3 ngày làm việc.",
+                    ThongBao.LoaiViTien,
+                    "/don-hang-cua-toi"
+                );
+            }
+            else if (buyerWallet != null && buyerWallet.DaKichHoat)
+            {
+                await _viKDpayManager.HoanTienHuyDonAsync(
+                    buyerGuidRefund,
+                    donHang.TongTien,
+                    donHang.MaDon,
+                    input?.LyDoHuy ?? "Khách hàng hủy đơn"
+                );
+
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    buyerGuidRefund,
+                    null,
+                    $"💰 Hoàn tiền thành công: +{donHang.TongTien:N0}đ vào Ví KDpay",
+                    $"Đơn hàng #{donHang.MaDon} đã bị hủy. Hệ thống đã hoàn trả 100% số tiền {donHang.TongTien:N0}đ vào Ví KDpay của bạn. Bạn có thể dùng mua sắm ngay lập tức.",
+                    ThongBao.LoaiViTien,
+                    "/vi-kdpay"
+                );
+            }
+        }
+        else if (CurrentUser.Id.HasValue)
+        {
+            await TaoThongBaoAsync(
+                ThongBao.DoiTuongBuyer,
+                CurrentUser.Id.Value,
+                null,
+                $"❌ Hủy thành công đơn hàng #{donHang.MaDon}",
+                $"Bạn đã hủy đơn hàng #{donHang.MaDon} thành công. Lý do: {input?.LyDoHuy ?? "Khách hàng đổi ý"}.",
+                ThongBao.LoaiDonHang,
+                "/don-hang-cua-toi"
+            );
+        }
+
+        await _donHangRepository.UpdateAsync(donHang);
+    }
+
+    /// <summary>
+    /// Khách hàng xác nhận đã nhận được hàng khi đơn ở trạng thái Đang giao -> Hoàn thành đơn & quyết toán Escrow
+    /// </summary>
+    [Authorize]
+    public async Task<DonHangDto> XacNhanDaNhanHangAsync(Guid id)
+    {
+        var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var donHang = await AsyncExecuter.FirstOrDefaultAsync(query.Where(x => x.Id == id));
+        if (donHang == null)
+        {
+            throw new EntityNotFoundException(typeof(DonHang), id);
+        }
+
+        var hasAdminPermission = await AuthorizationService.IsGrantedAsync(testtttt88Permissions.DonHangs.EditStatus);
+        bool isBuyerOwner = CurrentUser.Id.HasValue && donHang.NguoiDungId == CurrentUser.Id.Value.ToString();
+
+        if (!hasAdminPermission && !isBuyerOwner)
+        {
+            throw new BusinessException(testtttt88DomainErrorCodes.KhongCoQuyenTruyCapDonHang);
+        }
+
+        if (donHang.TrangThai != DonHang.TrangThaiDangGiao)
+        {
+            throw new UserFriendlyException("Đơn hàng phải ở trạng thái 'Đang giao' mới có thể xác nhận đã nhận được hàng!");
+        }
+
+        donHang.ChuyenTrangThai(DonHang.TrangThaiHoanThanh);
+
+        // Quyết toán tiền từ Escrow sang Số Dư Khả Dụng cho Shop & tự động liên thông sang Ví KDpay của Chủ Shop (tối đa 1 lần)
+        if (donHang.CuaHangId != Guid.Empty && !donHang.DaQuyetToan)
+        {
+            donHang.DanhDauDaQuyetToan();
+
+            await _viCuaHangManager.QuyetToanDonHangAsync(
+                donHang.CuaHangId,
+                donHang.ThucNhanCuaShop,
+                donHang.TongTien,
+                donHang.MaDon
+            );
+
+            // Bắn thông báo cho Seller
+            await TaoThongBaoAsync(
+                ThongBao.DoiTuongSeller,
+                null,
+                donHang.CuaHangId,
+                $"💰 Khách đã nhận hàng: +{donHang.ThucNhanCuaShop:N0}đ",
+                $"Khách hàng đã xác nhận nhận hàng thành công cho đơn #{donHang.MaDon}. Doanh thu thực nhận {donHang.ThucNhanCuaShop:N0}đ đã được cộng vào Ví Khả Dụng của Shop.",
+                ThongBao.LoaiViTien,
+                "/seller/vi-tien"
+            );
+        }
+
+        // Bắn thông báo cho Buyer: Mời đánh giá
+        if (CurrentUser.Id.HasValue)
+        {
+            await TaoThongBaoAsync(
+                ThongBao.DoiTuongBuyer,
+                CurrentUser.Id.Value,
+                null,
+                $"🎉 Giao thành công! Mời đánh giá đơn #{donHang.MaDon}",
+                $"Cảm ơn bạn đã xác nhận nhận hàng cho đơn #{donHang.MaDon}. Bạn hãy chia sẻ đánh giá để nhận thêm quà ưu đãi nhé!",
+                ThongBao.LoaiDanhGia,
+                "/don-hang-cua-toi"
+            );
+        }
+
+        await _donHangRepository.UpdateAsync(donHang);
+        var shopEntity = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
+        return MapToDto(donHang, shopEntity);
     }
 
     /// <summary>
@@ -799,6 +1337,15 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         if (donHang.TrangThai != DonHang.TrangThaiDangGiao && donHang.TrangThai != DonHang.TrangThaiHoanThanh)
         {
             throw new UserFriendlyException("Chỉ đơn hàng đang vận chuyển hoặc đã nhận hàng mới có thể yêu cầu trả hàng/hoàn tiền!");
+        }
+
+        if (donHang.TrangThai == DonHang.TrangThaiHoanThanh)
+        {
+            var mocHoanThanh = donHang.LastModificationTime ?? donHang.CreationTime;
+            if ((Clock.Now - mocHoanThanh).TotalDays > 7)
+            {
+                throw new UserFriendlyException("Đã quá thời hạn 7 ngày kể từ khi giao hàng thành công, đơn hàng không còn đủ điều kiện yêu cầu trả hàng/hoàn tiền!");
+            }
         }
 
         donHang.GuiYeuCauTraHang(input.LyDoTraHang, input.GhiChuTraHang, input.HinhAnhTraHang);
@@ -835,7 +1382,7 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         }
 
         var shop = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
-        return MapToDto(donHang, shop?.Ten);
+        return MapToDto(donHang, shop);
     }
 
     /// <summary>
@@ -852,17 +1399,14 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         }
 
         var hasAdminPermission = await AuthorizationService.IsGrantedAsync(testtttt88Permissions.DonHangs.EditStatus);
-        bool isStoreOwner = false;
-        if (CurrentUser.Id.HasValue && donHang.CuaHangId != Guid.Empty)
-        {
-            var shop = await _cuaHangRepository.FindAsync(donHang.CuaHangId);
-            isStoreOwner = shop != null && shop.ChuSoHuuId == CurrentUser.GetId();
-        }
+        var isStoreMember = CurrentUser.Id.HasValue && donHang.CuaHangId != Guid.Empty &&
+                            await IsAuthorizedShopMemberAsync(donHang.CuaHangId, CurrentUser.GetId());
 
-        if (!hasAdminPermission && !isStoreOwner)
+        if (!hasAdminPermission && !isStoreMember)
         {
             throw new BusinessException(testtttt88DomainErrorCodes.KhongCoQuyenTruyCapDonHang);
         }
+        donHang.NguoiXuLy = GetCurrentActorName();
 
         if (donHang.TrangThai != DonHang.TrangThaiYeuCauTraHang)
         {
@@ -884,7 +1428,7 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
                 }
             }
 
-            // 2. Trừ tiền hoàn trả từ ví Shop
+            // 2. Trừ tiền hoàn trả từ ví Shop (dựa theo đúng trạng thái đã quyết toán hay đang giữ Escrow)
             if (donHang.CuaHangId != Guid.Empty)
             {
                 await _viCuaHangManager.HoanTienDonHangAsync(
@@ -892,8 +1436,27 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
                     donHang.ThucNhanCuaShop,
                     donHang.TongTien,
                     donHang.MaDon,
-                    daQuyetToan: true
+                    daQuyetToan: donHang.DaQuyetToan
                 );
+            }
+
+            // 3. Hoàn tiền 100% về Ví KDpay của Buyer nếu đơn đã thanh toán online và có Ví KDpay kích hoạt
+            Guid? buyerGuidReturn = Guid.TryParse(donHang.NguoiDungId, out var parsedBuyer) ? parsedBuyer : null;
+            var masterReturn = donHang.DonHangTongId.HasValue ? await _donHangTongRepository.FindAsync(donHang.DonHangTongId.Value) : null;
+            var daThanhToanReturn = masterReturn != null && (masterReturn.TrangThai == "DaThanhToan" || masterReturn.PhuongThucThanhToan == "KDpay" || masterReturn.PhuongThucThanhToan == "ChuyenKhoan");
+
+            if (daThanhToanReturn && buyerGuidReturn.HasValue && donHang.TongTien > 0)
+            {
+                var buyerWallet = await _viKDpayManager.GetWalletOrNullAsync(buyerGuidReturn.Value);
+                if (buyerWallet != null && buyerWallet.DaKichHoat)
+                {
+                    await _viKDpayManager.HoanTienHuyDonAsync(
+                        buyerGuidReturn.Value,
+                        donHang.TongTien,
+                        donHang.MaDon,
+                        $"Hoàn tiền trả hàng: {input.PhanHoi}"
+                    );
+                }
             }
         }
 
@@ -905,14 +1468,20 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         {
             if (input.DongY)
             {
+                var buyerWalletNotif = await _viKDpayManager.GetWalletOrNullAsync(bUidProc.Value);
+                var daHoanVi = buyerWalletNotif != null && buyerWalletNotif.DaKichHoat;
                 await TaoThongBaoAsync(
                     ThongBao.DoiTuongBuyer,
                     bUidProc.Value,
                     null,
-                    $"✅ Shop đã chấp thuận yêu cầu hoàn tiền #{donHang.MaDon}",
-                    $"Yêu cầu trả hàng cho đơn #{donHang.MaDon} đã được Shop đồng ý hoàn tiền. Phản hồi: '{input.PhanHoi}'.",
+                    daHoanVi
+                        ? $"💰 Hoàn tiền trả hàng +{donHang.TongTien:N0}đ vào Ví KDpay (#{donHang.MaDon})"
+                        : $"✅ Shop đã chấp thuận yêu cầu hoàn tiền #{donHang.MaDon}",
+                    daHoanVi
+                        ? $"Yêu cầu trả hàng cho đơn #{donHang.MaDon} đã được Shop đồng ý. Hệ thống đã hoàn trả 100% số tiền {donHang.TongTien:N0}đ vào Ví KDpay của bạn!"
+                        : $"Yêu cầu trả hàng cho đơn #{donHang.MaDon} đã được Shop đồng ý hoàn tiền. Phản hồi: '{input.PhanHoi}'.",
                     ThongBao.LoaiHoanTien,
-                    "/don-hang-cua-toi"
+                    daHoanVi ? "/vi-kdpay" : "/don-hang-cua-toi"
                 );
             }
             else
@@ -930,7 +1499,408 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
         }
 
         var shopEntity = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
-        return MapToDto(donHang, shopEntity?.Ten);
+        return MapToDto(donHang, shopEntity);
+    }
+
+    /// <summary>
+    /// Duyệt & tạo vận đơn ĐVVC (J&T Express / GHN / VTP) hàng loạt cho Seller (RM-015)
+    /// </summary>
+    [Authorize]
+    public async Task<List<DonHangDto>> TaoVanDonHangLoatAsync(TaoVanDonHangLoatDto input)
+    {
+        if (input.DonHangIds == null || !input.DonHangIds.Any())
+        {
+            throw new UserFriendlyException("Vui lòng chọn ít nhất 1 đơn hàng để tạo vận đơn!");
+        }
+
+        var shop = await GetAuthorizedShopForCurrentUserAsync();
+        var hasAdmin = await AuthorizationService.IsGrantedAsync(testtttt88Permissions.DonHangs.EditStatus);
+        if (shop == null && !hasAdmin)
+        {
+            throw new UserFriendlyException("Bạn không thuộc gian hàng nào đang hoạt động!");
+        }
+
+        var dvvc = string.IsNullOrWhiteSpace(input.DonViVanChuyen) ? "J&T Express" : input.DonViVanChuyen.Trim();
+        var prefix = dvvc.StartsWith("GHN", StringComparison.OrdinalIgnoreCase) ? "GHN"
+            : dvvc.StartsWith("Viettel", StringComparison.OrdinalIgnoreCase) ? "VTP"
+            : "JT";
+
+        var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var orders = await AsyncExecuter.ToListAsync(query.Where(x => input.DonHangIds.Contains(x.Id)));
+        var actorName = GetCurrentActorName();
+        var result = new List<DonHangDto>();
+
+        foreach (var dh in orders)
+        {
+            if (!hasAdmin && shop != null && dh.CuaHangId != shop.Id)
+            {
+                continue;
+            }
+            if (dh.TrangThai != DonHang.TrangThaiChoXuLy)
+            {
+                continue;
+            }
+
+            var maVanDon = $"{prefix}{Clock.Now:yyMMdd}{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+            dh.GanVanDon(dvvc, maVanDon, actorName);
+            await _donHangRepository.UpdateAsync(dh);
+
+            if (Guid.TryParse(dh.NguoiDungId, out var buyerId))
+            {
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    buyerId,
+                    null,
+                    $"📦 Đơn #{dh.MaDon} đã được đóng gói",
+                    $"Shop đã bàn giao thông tin đơn hàng cho {dvvc} (Mã vận đơn: {maVanDon}). Chờ shipper đến lấy hàng!",
+                    ThongBao.LoaiDonHang,
+                    "/don-hang-cua-toi"
+                );
+            }
+
+            var shopEntity = dh.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(dh.CuaHangId) : null;
+            result.Add(MapToDto(dh, shopEntity));
+        }
+
+        if (!result.Any())
+        {
+            throw new UserFriendlyException("Không có đơn hàng nào ở trạng thái 'Chờ xác nhận' hợp lệ để tạo vận đơn!");
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Web ĐVVC (Lead Bưu Cục) tạo vận đơn từ danh sách Mã đơn hàng (CSV upload)
+    /// </summary>
+    [Authorize]
+    public async Task<List<DonHangDto>> TaoVanDonTuMaDonAsync(TaoVanDonTuMaDonDto input)
+    {
+        var lead = await _carrierRepo.FirstOrDefaultAsync(x =>
+            x.NguoiDungId == CurrentUser.GetId() && x.VaiTro == NhanVienVanChuyen.RoleLead && x.DangHoatDong);
+        if (lead == null)
+        {
+            throw new UserFriendlyException("Chỉ Trưởng Bưu Cục (Lead ĐVVC) mới có quyền nhập file CSV tạo vận đơn!");
+        }
+
+        if (input.MaDons == null || !input.MaDons.Any())
+        {
+            throw new UserFriendlyException("Danh sách mã đơn hàng trống!");
+        }
+
+        var cleanCodes = input.MaDons
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x.Trim().TrimStart('#').ToUpperInvariant())
+            .Distinct()
+            .ToList();
+
+        var dvvc = lead.DonViVanChuyen;
+        var prefix = dvvc.StartsWith("GHN", StringComparison.OrdinalIgnoreCase) ? "GHN"
+            : dvvc.StartsWith("Viettel", StringComparison.OrdinalIgnoreCase) ? "VTP"
+            : "JT";
+
+        var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var orders = await AsyncExecuter.ToListAsync(query.Where(x => cleanCodes.Contains(x.MaDon)));
+        var result = new List<DonHangDto>();
+
+        foreach (var dh in orders)
+        {
+            if (dh.TrangThai != DonHang.TrangThaiChoXuLy)
+            {
+                continue;
+            }
+
+            var maVanDon = $"{prefix}{Clock.Now:yyMMdd}{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
+            dh.GanVanDon(dvvc, maVanDon, $"Cổng ĐVVC ({dvvc})");
+            await _donHangRepository.UpdateAsync(dh);
+
+            if (Guid.TryParse(dh.NguoiDungId, out var buyerId))
+            {
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    buyerId,
+                    null,
+                    $"📦 Đơn #{dh.MaDon} đã được lên vận đơn {dvvc}",
+                    $"Đơn hàng đã được tiếp nhận trên hệ thống {dvvc} (Mã vận đơn: {maVanDon}). Chờ shipper đến lấy hàng!",
+                    ThongBao.LoaiDonHang,
+                    "/don-hang-cua-toi"
+                );
+            }
+
+            var shopEntity = dh.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(dh.CuaHangId) : null;
+            result.Add(MapToDto(dh, shopEntity));
+        }
+
+        if (!result.Any())
+        {
+            throw new UserFriendlyException("Không tìm thấy đơn hàng nào ở trạng thái 'Chờ xác nhận' khớp với file CSV!");
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Lấy danh sách vận đơn cho Bưu cục Lead / Shipper đã đăng nhập (RM-017)
+    /// </summary>
+    [Authorize]
+    public async Task<List<DonHangDto>> GetShipperOrdersAsync(string? donViVanChuyen = null)
+    {
+        var userId = CurrentUser.GetId();
+        var carrierProfile = await _carrierRepo.FirstOrDefaultAsync(x => x.NguoiDungId == userId && x.DangHoatDong);
+        if (carrierProfile == null)
+        {
+            throw new UserFriendlyException("Chỉ tài khoản Bưu cục / Shipper ĐVVC đang hoạt động mới có quyền truy cập!");
+        }
+
+        var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var filtered = query.Where(x => x.MaVanDon != null && x.MaVanDon != "" && x.DonViVanChuyen == carrierProfile.DonViVanChuyen);
+
+        if (carrierProfile.VaiTro == NhanVienVanChuyen.RoleShipper)
+        {
+            filtered = filtered.Where(x => x.ShipperId == null || x.ShipperId == userId);
+        }
+
+        var list = await AsyncExecuter.ToListAsync(filtered.OrderByDescending(x => x.CreationTime));
+        var stores = await GetStoresAsync(list.Select(x => x.CuaHangId));
+        return list.Select(dh =>
+        {
+            stores.TryGetValue(dh.CuaHangId, out var shop);
+            return MapToDto(dh, shop, null, shop?.Ten);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// Shipper quét mã vạch lấy hàng (Pickup Scan) với kiểm tra 4 trạng thái chuẩn
+    /// </summary>
+    [Authorize]
+    public async Task<DonHangDto> QuetLayHangAsync(QuetLayHangDto input)
+    {
+        var userId = CurrentUser.GetId();
+        var carrierProfile = await _carrierRepo.FirstOrDefaultAsync(x => x.NguoiDungId == userId && x.DangHoatDong);
+        if (carrierProfile == null)
+        {
+            throw new UserFriendlyException("Chỉ tài khoản ĐVVC đang hoạt động mới có quyền quét lấy hàng!");
+        }
+        var cleanTracking = (input.MaVanDon ?? string.Empty).Trim().ToUpperInvariant();
+        if (string.IsNullOrWhiteSpace(cleanTracking))
+        {
+            throw new UserFriendlyException("Mã vận đơn không tồn tại trên hệ thống", code: "404");
+        }
+
+        var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var donHang = await AsyncExecuter.FirstOrDefaultAsync(query.Where(x => x.MaVanDon == cleanTracking));
+        if (donHang == null)
+        {
+            throw new UserFriendlyException("Mã vận đơn không tồn tại trên hệ thống", code: "404");
+        }
+
+        if (donHang.TrangThai == DonHang.TrangThaiDangGiao)
+        {
+            throw new UserFriendlyException("Đơn hàng này đã được quét lấy trước đó", code: "409");
+        }
+
+        if (donHang.TrangThai != DonHang.TrangThaiChoLayHang && donHang.TrangThai != DonHang.TrangThaiChoXuLy)
+        {
+            throw new UserFriendlyException("Trạng thái đơn không hợp lệ để lấy hàng", code: "400");
+        }
+
+        donHang.DanhDauDaLayHang(Clock.Now);
+        if (!string.IsNullOrWhiteSpace(input.ShipperId))
+        {
+            donHang.GhiChuVanChuyen = $"Shipper {input.ShipperId.Trim()} đã quét lấy hàng lúc {Clock.Now:dd/MM HH:mm}";
+        }
+        await _donHangRepository.UpdateAsync(donHang);
+
+        if (Guid.TryParse(donHang.NguoiDungId, out var buyerId))
+        {
+            await TaoThongBaoAsync(
+                ThongBao.DoiTuongBuyer,
+                buyerId,
+                null,
+                $"🚚 Shipper {donHang.DonViVanChuyen ?? "KDExpress"} đang giao đơn #{donHang.MaDon}",
+                $"Shipper đã quét lấy kiện hàng (Mã vận đơn: {donHang.MaVanDon}) và đang trên đường giao đến bạn!",
+                ThongBao.LoaiDonHang,
+                "/don-hang-cua-toi"
+            );
+        }
+
+        var shopEntity = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
+        return MapToDto(donHang, shopEntity);
+    }
+
+    /// <summary>
+    /// Shipper nộp tiền mặt COD đã thu hộ về Bưu cục cuối ngày
+    /// </summary>
+    [Authorize]
+    public async Task<int> NopTienCodAsync(NopTienCodDto input)
+    {
+        var carrierProfile = await _carrierRepo.FirstOrDefaultAsync(x => x.NguoiDungId == CurrentUser.GetId() && x.DangHoatDong);
+        if (carrierProfile == null)
+        {
+            throw new UserFriendlyException("Chỉ tài khoản ĐVVC đang hoạt động mới có quyền nộp/đối soát COD!");
+        }
+        if (input.DonHangIds == null || !input.DonHangIds.Any())
+        {
+            return 0;
+        }
+
+        var orders = await _donHangRepository.GetListAsync(x =>
+            input.DonHangIds.Contains(x.Id) &&
+            x.TrangThai == DonHang.TrangThaiHoanThanh &&
+            !x.DaNopCod);
+
+        foreach (var dh in orders)
+        {
+            dh.DaNopCod = true;
+            dh.ThoiGianNopCod = Clock.Now;
+            await _donHangRepository.UpdateAsync(dh);
+        }
+
+        return orders.Count;
+    }
+
+    /// <summary>
+    /// Tiếp nhận Webhook trạng thái vận chuyển từ J&T / ĐVVC hoặc App Shipper (RM-017)
+    /// </summary>
+    [Authorize]
+    public async Task<DonHangDto> XuLyWebhookVanChuyenAsync(WebhookVanChuyenDto input)
+    {
+        var carrierProfile = await _carrierRepo.FirstOrDefaultAsync(x => x.NguoiDungId == CurrentUser.GetId() && x.DangHoatDong);
+        if (carrierProfile == null)
+        {
+            throw new UserFriendlyException("Chỉ tài khoản ĐVVC đang hoạt động mới có quyền cập nhật trạng thái vận chuyển!");
+        }
+        if (string.IsNullOrWhiteSpace(input.MaVanDon))
+        {
+            throw new UserFriendlyException("Vui lòng nhập Mã vận đơn!");
+        }
+
+        var cleanTracking = input.MaVanDon.Trim().ToUpperInvariant();
+        var query = await _donHangRepository.WithDetailsAsync(x => x.ChiTiet);
+        var donHang = await AsyncExecuter.FirstOrDefaultAsync(query.Where(x => x.MaVanDon == cleanTracking));
+        if (donHang == null)
+        {
+            throw new UserFriendlyException($"Không tìm thấy đơn hàng nào có mã vận đơn '{cleanTracking}'!");
+        }
+
+        var suKien = (input.SuKien ?? string.Empty).Trim().ToUpperInvariant();
+        Guid? buyerId = Guid.TryParse(donHang.NguoiDungId, out var bId) ? bId : null;
+
+        if (suKien == "PICKED_UP")
+        {
+            if (donHang.TrangThai != DonHang.TrangThaiChoLayHang && donHang.TrangThai != DonHang.TrangThaiChoXuLy)
+            {
+                throw new UserFriendlyException($"Đơn hàng #{donHang.MaDon} đang ở trạng thái '{donHang.TrangThai}', không thể cập nhật Đã lấy hàng!");
+            }
+            donHang.DanhDauDaLayHang(Clock.Now);
+            await _donHangRepository.UpdateAsync(donHang);
+
+            if (buyerId.HasValue)
+            {
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    buyerId.Value,
+                    null,
+                    $"🚚 Shipper {donHang.DonViVanChuyen ?? "J&T"} đang giao đơn #{donHang.MaDon}",
+                    $"Shipper đã lấy kiện hàng (Mã vận đơn: {donHang.MaVanDon}) và đang trên đường giao đến bạn!",
+                    ThongBao.LoaiDonHang,
+                    "/don-hang-cua-toi"
+                );
+            }
+        }
+        else if (suKien == "DELIVERED")
+        {
+            if (donHang.TrangThai != DonHang.TrangThaiDangGiao)
+            {
+                throw new UserFriendlyException("Đơn hàng phải ở trạng thái 'Đang giao' mới có thể xác nhận giao thành công!");
+            }
+            donHang.ChuyenTrangThai(DonHang.TrangThaiHoanThanh);
+            if (!string.IsNullOrWhiteSpace(input.GhiChu))
+            {
+                donHang.GhiChuVanChuyen = input.GhiChu.Trim();
+            }
+            if (!string.IsNullOrWhiteSpace(input.AnhPOD))
+            {
+                donHang.AnhPOD = input.AnhPOD.Trim();
+            }
+            if (donHang.CuaHangId != Guid.Empty && !donHang.DaQuyetToan)
+            {
+                donHang.DanhDauDaQuyetToan();
+                await _viCuaHangManager.QuyetToanDonHangAsync(
+                    donHang.CuaHangId,
+                    donHang.ThucNhanCuaShop,
+                    donHang.TongTien,
+                    donHang.MaDon
+                );
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongSeller,
+                    null,
+                    donHang.CuaHangId,
+                    $"💰 ĐVVC giao thành công +{donHang.ThucNhanCuaShop:N0}đ",
+                    $"Đơn #{donHang.MaDon} ({donHang.MaVanDon}) đã giao thành công. Tiền đã được quyết toán vào Ví Khả Dụng!",
+                    ThongBao.LoaiViTien,
+                    "/seller/vi-tien"
+                );
+            }
+            if (buyerId.HasValue)
+            {
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    buyerId.Value,
+                    null,
+                    $"🎉 Giao thành công đơn #{donHang.MaDon}",
+                    $"Kiện hàng {donHang.MaVanDon} đã được giao thành công. Hãy chia sẻ đánh giá sản phẩm nhé!",
+                    ThongBao.LoaiDanhGia,
+                    "/don-hang-cua-toi"
+                );
+            }
+            await _donHangRepository.UpdateAsync(donHang);
+        }
+        else if (suKien == "RETRY_DELIVERY")
+        {
+            if (donHang.TrangThai != DonHang.TrangThaiDangGiao)
+            {
+                throw new UserFriendlyException("Chỉ đơn hàng đang giao mới có thể cập nhật hẹn giao lại!");
+            }
+            var note = string.IsNullOrWhiteSpace(input.GhiChu) ? "Khách không nghe máy — Hẹn giao lại" : input.GhiChu.Trim();
+            donHang.GhiChuVanChuyen = string.IsNullOrWhiteSpace(donHang.GhiChuVanChuyen)
+                ? $"[{Clock.Now:dd/MM HH:mm}] {note}"
+                : $"{donHang.GhiChuVanChuyen} | [{Clock.Now:dd/MM HH:mm}] {note}";
+            await _donHangRepository.UpdateAsync(donHang);
+
+            if (buyerId.HasValue)
+            {
+                await TaoThongBaoAsync(
+                    ThongBao.DoiTuongBuyer,
+                    buyerId.Value,
+                    null,
+                    $"⏳ Shipper hẹn giao lại đơn #{donHang.MaDon}",
+                    $"Shipper {donHang.DonViVanChuyen ?? "J&T"} báo: {note}. Vui lòng chú ý điện thoại để nhận hàng!",
+                    ThongBao.LoaiDonHang,
+                    "/don-hang-cua-toi"
+                );
+            }
+        }
+        else if (suKien == "DELIVERY_FAILED")
+        {
+            if (donHang.TrangThai == DonHang.TrangThaiHoanThanh || donHang.TrangThai == DonHang.TrangThaiDaHuy)
+            {
+                throw new UserFriendlyException("Đơn hàng đã hoàn thành hoặc đã hủy trước đó!");
+            }
+            var lyDo = $"[ĐVVC {donHang.DonViVanChuyen ?? "J&T"} hoàn hàng] {input.GhiChu ?? "Giao không thành công / Khách không nhận hàng"}";
+            donHang.GhiChuVanChuyen = lyDo;
+            await ThucHienHuyDonVaHoanKhoAsync(donHang, new HuyDonHangInputDto
+            {
+                LyDoHuy = lyDo
+            });
+        }
+        else
+        {
+            throw new UserFriendlyException("Sự kiện Webhook không hợp lệ (hỗ trợ: PICKED_UP, DELIVERED, RETRY_DELIVERY, DELIVERY_FAILED)!");
+        }
+
+        var shopEntity = donHang.CuaHangId != Guid.Empty ? await _cuaHangRepository.FindAsync(donHang.CuaHangId) : null;
+        return MapToDto(donHang, shopEntity);
     }
 
     /// <summary>
@@ -962,8 +1932,7 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
     [Authorize]
     public async Task<ThongKeDashboardDto> GetThongKeMyStoreAsync()
     {
-        var userId = CurrentUser.GetId();
-        var shop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        var shop = await GetAuthorizedShopForCurrentUserAsync();
         if (shop == null)
         {
             return new ThongKeDashboardDto();
@@ -971,8 +1940,11 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
 
         var totalProducts = await _sanPhamRepository.CountAsync(x => x.CuaHangId == shop.Id);
         var outOfStockCount = await _sanPhamRepository.CountAsync(x => x.CuaHangId == shop.Id && x.SoLuongTon <= 0);
+        var lowStockCount = await _sanPhamRepository.CountAsync(x => x.CuaHangId == shop.Id && x.SoLuongTon <= 5);
 
         var totalOrders = await _donHangRepository.CountAsync(x => x.CuaHangId == shop.Id);
+        var pendingOrders = await _donHangRepository.CountAsync(x => x.CuaHangId == shop.Id && x.TrangThai == DonHang.TrangThaiChoXuLy);
+        var returnOrders = await _donHangRepository.CountAsync(x => x.CuaHangId == shop.Id && x.TrangThai == DonHang.TrangThaiYeuCauTraHang);
         var queryOrders = await _donHangRepository.GetQueryableAsync();
         var completedOrders = queryOrders.Where(x => x.CuaHangId == shop.Id && x.TrangThai == DonHang.TrangThaiHoanThanh);
         var totalRevenue = await AsyncExecuter.SumAsync(completedOrders, x => x.ThucNhanCuaShop);
@@ -982,6 +1954,9 @@ public class DonHangAppService : testtttt88AppService, IDonHangAppService
             TongDonHang = (int)totalOrders,
             TongSanPham = (int)totalProducts,
             SanPhamHetHang = (int)outOfStockCount,
+            SanPhamSapHet = (int)lowStockCount,
+            DonChoXacNhan = (int)pendingOrders,
+            DonYeuCauTraHang = (int)returnOrders,
             TongDoanhThu = totalRevenue
         };
     }

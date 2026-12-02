@@ -43,7 +43,8 @@ public class ViCuaHang : FullAuditedAggregateRoot<Guid>
     /// </summary>
     public void CongTienTamGiu(decimal soTien)
     {
-        if (soTien <= 0) throw new BusinessException("SoTienPhaiLonHon0");
+        if (soTien < 0) throw new BusinessException("SoTienKhongDuocAm");
+        if (soTien == 0) return; // Đơn 0đ (áp voucher giảm 100%)
         SoDuTamGiu += soTien;
     }
 
@@ -108,12 +109,12 @@ public class ViCuaHang : FullAuditedAggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Khấu trừ số dư khả dụng khi chấp nhận hoàn tiền đơn hàng đã hoàn thành
+    /// Khấu trừ số dư khả dụng khi chấp nhận hoàn tiền đơn hàng đã hoàn thành (cho phép ghi nợ âm nếu shop đã rút tiền trước đó)
     /// </summary>
     public void HoanTienDonDaQuyetToan(decimal tienThucNhan)
     {
         if (tienThucNhan <= 0) return;
-        SoDuKhaDung = Math.Max(0, SoDuKhaDung - tienThucNhan);
+        SoDuKhaDung -= tienThucNhan;
     }
 }
 

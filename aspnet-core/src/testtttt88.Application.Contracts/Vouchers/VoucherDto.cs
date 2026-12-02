@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using Volo.Abp.Application.Dtos;
 
 namespace testtttt88.Vouchers;
@@ -41,18 +43,49 @@ public class KetQuaKiemTraVoucherDto
     public VoucherDto? Voucher { get; set; }
 }
 
-public class TaoCapNhatVoucherDto
+public class TaoCapNhatVoucherDto : IValidatableObject
 {
+    [Required]
+    [MaxLength(64)]
     public string MaVoucher { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(256)]
     public string TieuDe { get; set; } = string.Empty;
+
+    [MaxLength(1000)]
     public string? MoTa { get; set; }
+
+    [Required]
+    [MaxLength(32)]
     public string LoaiGiamGia { get; set; } = "SoTien";
+
+    [Range(1, 1000000000)]
     public decimal GiaTriGiam { get; set; }
+
+    [Range(0, 1000000000)]
     public decimal GiaTriDonToiThieu { get; set; }
+
+    [Range(0, 1000000000)]
     public decimal? GiamToiDa { get; set; }
+
+    [Range(1, 1000000)]
     public int SoLuong { get; set; } = 100;
+
     public DateTime NgayBatDau { get; set; }
     public DateTime NgayKetThuc { get; set; }
     public Guid? CuaHangId { get; set; }
     public bool KichHoat { get; set; } = true;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (NgayKetThuc <= NgayBatDau)
+        {
+            yield return new ValidationResult("Ngày kết thúc phải lớn hơn ngày bắt đầu!", new[] { nameof(NgayKetThuc) });
+        }
+        if (LoaiGiamGia == "PhanTram" && GiaTriGiam > 100)
+        {
+            yield return new ValidationResult("Phần trăm giảm giá không được vượt quá 100%!", new[] { nameof(GiaTriGiam) });
+        }
+    }
 }

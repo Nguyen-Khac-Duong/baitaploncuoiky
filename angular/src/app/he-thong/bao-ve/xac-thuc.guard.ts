@@ -1,8 +1,10 @@
 import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { CanActivateFn, Router } from '@angular/router';
+import { map, catchError, of } from 'rxjs';
 import { XacThucService } from '../dich-vu/xac-thuc.service';
 import { ThongBaoService } from '../dich-vu/thong-bao.service';
+import { SellerStateService } from '../../seller/services/seller-state.service';
 
 /**
  * Guard bảo vệ các trang Quản trị Sàn (Chỉ dành riêng cho Platform Admin)
@@ -69,6 +71,13 @@ export const sellerGuard: CanActivateFn = () => {
     return false;
   }
 
+  // Chặn tài khoản ĐVVC vào Kênh Người Bán
+  if (xacThucService.isCarrier()) {
+    thongBaoService.canhBao('Tài khoản ĐVVC không có quyền truy cập Kênh Người Bán!', 'Chặn truy cập');
+    router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
+    return false;
+  }
+
   return true;
 };
 
@@ -107,5 +116,105 @@ export const khachHangGuard: CanActivateFn = (_route, state) => {
     return false;
   }
 
+  // Chặn tài khoản Nhân viên Shop (Sub-account) dùng ví cá nhân hoặc mua sắm
+  if (xacThucService.isShopStaff()) {
+    thongBaoService.canhBao(
+      'Tài khoản Nhân viên Shop chỉ được phép làm việc trong Kênh Người Bán!',
+      'Chặn truy cập'
+    );
+    router.navigate(['/seller/don-hang']);
+    return false;
+  }
+
+  if (xacThucService.isCarrier()) {
+    thongBaoService.canhBao('Tài khoản ĐVVC không được phép tham gia mua sắm hay dùng ví sàn!', 'Chặn truy cập');
+    router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
+    return false;
+  }
+
+  // Chặn tài khoản ĐVVC vào Kênh Người Bán
+  if (xacThucService.isCarrier()) {
+    thongBaoService.canhBao('Tài khoản ĐVVC không có quyền truy cập Kênh Người Bán!', 'Chặn truy cập');
+    router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
+    return false;
+  }
+
   return true;
+};
+
+/**
+ * Guard bảo vệ khu vực Sàn Mua Sắm công khai:
+ * - Cho phép khách vãng lai & người mua/chủ shop
+ * - Chặn tài khoản Nhân viên Shop (Sub-account) thoát ra ngoài mua sắm
+ */
+export const buyerPortalGuard: CanActivateFn = () => {
+  const platformId = inject(PLATFORM_ID);
+  const xacThucService = inject(XacThucService);
+  const thongBaoService = inject(ThongBaoService);
+  const router = inject(Router);
+
+  if (!isPlatformBrowser(platformId)) {
+    return true;
+  }
+
+  if (xacThucService.daDangNhap() && xacThucService.isShopStaff()) {
+    thongBaoService.canhBao(
+      'Tài khoản Nhân viên Shop chỉ hoạt động trong Kênh Người Bán!',
+      'Chặn truy cập'
+    );
+    router.navigate(['/seller/don-hang']);
+    return false;
+  }
+
+  if (xacThucService.daDangNhap() && xacThucService.isCarrier()) {
+    thongBaoService.canhBao('Tài khoản ĐVVC chỉ hoạt động trong Cổng Vận Chuyển!', 'Chặn truy cập');
+    router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
+    return false;
+  }
+
+  // Chặn tài khoản ĐVVC vào Kênh Người Bán
+  if (xacThucService.isCarrier()) {
+    thongBaoService.canhBao('Tài khoản ĐVVC không có quyền truy cập Kênh Người Bán!', 'Chặn truy cập');
+    router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
+    return false;
+  }
+
+  return true;
+};
+
+/**
+ * Guard bảo vệ các khu vực nhạy cảm chỉ dành cho Chủ Shop (Owner)
+ * - Chặn tài khoản Nhân viên (Staff) truy cập Ví tiền, Cài đặt ngân hàng, Quản lý nhân viên
+ */
+export const ownerGuard: CanActivateFn = () => {
+  const platformId = inject(PLATFORM_ID);
+  const sellerState = inject(SellerStateService);
+  const thongBaoService = inject(ThongBaoService);
+  const router = inject(Router);
+
+  if (!isPlatformBrowser(platformId)) {
+    return true;
+  }
+
+  const currentShop = sellerState.cuaHang();
+  if (currentShop) {
+    if (currentShop.vaiTroTrongShop === 'Staff') {
+      thongBaoService.canhBao('Tài khoản Nhân viên không có quyền truy cập khu vực tài chính hoặc nhân sự của Chủ Shop!', 'Từ chối truy cập');
+      router.navigate(['/seller/don-hang']);
+      return false;
+    }
+    return true;
+  }
+
+  return sellerState.taiThongTinShop().pipe(
+    map(shop => {
+      if (shop && shop.vaiTroTrongShop === 'Staff') {
+        thongBaoService.canhBao('Tài khoản Nhân viên không có quyền truy cập khu vực tài chính hoặc nhân sự của Chủ Shop!', 'Từ chối truy cập');
+        router.navigate(['/seller/don-hang']);
+        return false;
+      }
+      return true;
+    }),
+    catchError(() => of(true))
+  );
 };

@@ -14,8 +14,10 @@
     <aside class="tai-khoan-sidebar">
       <div class="user-brief-card">
         <div class="avatar-wrapper">
-          @if (xacThucService.currentUser()?.avatar || avatarTamThoi) {
-            <img [src]="avatarTamThoi || xacThucService.currentUser()?.avatar" alt="Avatar" class="user-avatar-img">
+          @if (avatarTamThoi() && laUrlHopLe(avatarTamThoi())) {
+            <img [src]="avatarTamThoi()" alt="Avatar" class="user-avatar-img" (error)="onAvatarError()">
+          } @else if (xacThucService.currentUser()?.avatar && laUrlHopLe(xacThucService.currentUser()?.avatar)) {
+            <img [src]="xacThucService.currentUser()?.avatar" alt="Avatar" class="user-avatar-img">
           } @else {
             <div class="user-avatar-placeholder">
               {{ (xacThucService.currentUser()?.hoTen || 'U').charAt(0).toUpperCase() }}
@@ -157,8 +159,8 @@
               </div>
 
               <div class="form-actions">
-                <button type="submit" class="btn-primary" [disabled]="dangLuuHoSo">
-                  @if (dangLuuHoSo) {
+                <button type="submit" class="btn-primary" [disabled]="dangLuuHoSo()">
+                  @if (dangLuuHoSo()) {
                     <span class="spinner"></span> Đang lưu...
                   } @else {
                     <i class="bi bi-floppy2-fill"></i> Lưu Thay Đổi
@@ -170,8 +172,8 @@
             <!-- Khối Avatar -->
             <div class="avatar-upload-zone">
               <div class="avatar-preview-box">
-                @if (avatarTamThoi) {
-                  <img [src]="avatarTamThoi" alt="Preview Avatar" class="avatar-large">
+                @if (avatarTamThoi() && laUrlHopLe(avatarTamThoi())) {
+                  <img [src]="avatarTamThoi()" alt="Preview Avatar" class="avatar-large" (error)="onAvatarError()">
                 } @else {
                   <div class="avatar-large-placeholder">
                     {{ (formHoSo.get('hoTen')?.value || 'U').charAt(0).toUpperCase() }}
@@ -180,8 +182,8 @@
               </div>
 
               <div class="avatar-controls">
-                <label class="btn-upload" for="fileAvatar">
-                  @if (dangTaiAvatar) {
+                <label class="btn-upload" [class.disabled]="dangTaiAvatar()" for="fileAvatar">
+                  @if (dangTaiAvatar()) {
                     <span class="spinner dark"></span> Đang tải ảnh...
                   } @else {
                     <i class="bi bi-camera-fill"></i> Chọn Ảnh Đại Diện
@@ -192,6 +194,7 @@
                   id="fileAvatar"
                   accept="image/png, image/jpeg, image/webp"
                   (change)="chonFileAvatar($event)"
+                  [disabled]="dangTaiAvatar()"
                   style="display: none;"
                 >
                 <p class="avatar-hint">
@@ -336,8 +339,8 @@
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn-primary" [disabled]="dangDoiMatKhau">
-                @if (dangDoiMatKhau) {
+              <button type="submit" class="btn-primary" [disabled]="dangDoiMatKhau()">
+                @if (dangDoiMatKhau()) {
                   <span class="spinner"></span> Đang xử lý...
                 } @else {
                   <i class="bi bi-shield-lock-fill"></i> Xác Nhận Đổi Mật Khẩu
@@ -789,8 +792,8 @@
 
           <div class="modal-footer">
             <button type="button" class="btn-cancel" (click)="dongModalDiaChi()">Trở Lại</button>
-            <button type="submit" class="btn-primary" [disabled]="dangLuuDiaChi">
-              @if (dangLuuDiaChi) {
+            <button type="submit" class="btn-primary" [disabled]="dangLuuDiaChi()">
+              @if (dangLuuDiaChi()) {
                 <span class="spinner"></span> Đang lưu...
               } @else {
                 Hoàn Thành

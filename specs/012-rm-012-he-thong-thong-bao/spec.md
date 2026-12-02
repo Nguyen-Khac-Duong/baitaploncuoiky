@@ -1,32 +1,39 @@
 # Feature Specification: RM-012 — Hệ Thống Thông Báo Đa Kênh Buyer & Seller
 
 **Feature Branch**: `012-rm-012-he-thong-thong-bao`  
-**Created**: 2026-11-16  
+**Updated**: 2026-11-26  
 **Status**: Completed  
 **Roadmap ID**: [RM-012](../../docs/roadmap.md#rm-012--hệ-thống-thông-báo-đa-kênh-buyer--seller-shared-wave-2)  
+**Input**: Hệ thống thông báo tách biệt kênh Buyer và Seller theo `doiTuong`, tự động kích hoạt theo các sự kiện đơn hàng, hoàn trả, đánh giá và ví tiền.
 
 ---
 
 ## User Scenarios & Testing
 
 ### User Story 1 - Phân Lập Độc Lập Kênh Thông Báo Giữa Buyer và Seller (Priority: P1)
-Hệ thống phân định rạch ròi phạm vi thông báo theo trường `doiTuong` (`buyer` hoặc `seller`), đảm bảo người dùng đóng cả hai vai trò (khách mua và chủ shop) không bị lẫn lộn thông báo giữa hai phân hệ.
+Hệ thống phân định rạch ròi phạm vi thông báo theo trường `DoiTuong` (`buyer` hoặc `seller`), đảm bảo người dùng kiêm cả 2 vai trò (khách mua và chủ shop) không bị lẫn thông báo giữa hai phân hệ.
 
 **Acceptance Scenarios**:
-1. **Given** người dùng tại phân hệ Khách mua (`KhungKhachHangComponent`), **When** mở chuông thông báo, **Then** chỉ các thông báo sự kiện mua sắm (`doiTuong == "buyer"`) được hiển thị.
-2. **Given** người dùng tại Kênh Người Bán (`KhungSellerComponent`), **When** mở chuông thông báo, **Then** chỉ các thông báo quản trị đơn và doanh thu (`doiTuong == "seller"`) được hiển thị.
+1. **Given** người dùng đang ở phân hệ Khách mua (`KhungKhachHangComponent`), **When** mở chuông thông báo, **Then** chỉ hiển thị các thông báo có `doiTuong == "buyer"`.
+2. **Given** người dùng đang ở Kênh Người Bán (`KhungSellerComponent`), **When** mở chuông thông báo, **Then** chỉ hiển thị các thông báo có `doiTuong == "seller"`.
 
 ### User Story 2 - Kích Hoạt Tự Động Theo Vòng Đời Nghiệp Vụ (Priority: P1)
-Thông báo được tự động tạo và gửi đến đúng đối tượng khi phát sinh sự kiện:
-- **Buyer**: Đặt hàng thành công, đơn đang vận chuyển, giao hàng thành công & mời đánh giá, đơn hoàn trả được duyệt/từ chối, shop phản hồi đánh giá.
-- **Seller**: Có đơn hàng mới cần gói hàng, khách vừa gửi đánh giá mới, khách gửi yêu cầu trả hàng, tiền quyết toán về Ví Khả Dụng.
+Thông báo tự động phát sinh khi có sự kiện:
+- **Buyer**: Đặt hàng thành công, đơn đang vận chuyển, giao hàng thành công & mời đánh giá, phản hồi hoàn trả, shop phản hồi đánh giá.
+- **Seller**: Có đơn hàng mới, khách gửi đánh giá mới, khách yêu cầu trả hàng, tiền quyết toán về Ví Khả Dụng.
 
-### User Story 3 - Tương Tác & Thao Tác Thông Báo (Priority: P2)
-Người dùng có thể đánh dấu đã đọc một thông báo, đánh dấu đã đọc toàn bộ hoặc xóa thông báo mà không làm mất thông báo của phân hệ đối diện.
+**Acceptance Scenarios**:
+1. **Given** đơn hàng chuyển sang `hoan_thanh`, **When** `XacNhanDaNhanHangAsync` chạy xong, **Then** tạo đồng thời 1 thông báo `DoiTuongSeller` (cộng doanh thu) và 1 thông báo `DoiTuongBuyer` (mời đánh giá).
+
+### User Story 3 - Tương Tác Đánh Dấu Đã Đọc & Xóa Thông Báo (Priority: P2)
+Người dùng có thể đánh dấu đã đọc từng thông báo, đánh dấu đã đọc tất cả hoặc xóa thông báo theo đúng kênh đang mở mà không ảnh hưởng kênh còn lại.
+
+**Acceptance Scenarios**:
+1. **Given** người dùng bấm "Đánh dấu tất cả đã đọc" tại Kênh Người Bán, **When** gọi `IThongBaoAppService`, **Then** chỉ các thông báo `DoiTuongSeller` được cập nhật đã đọc, badge chưa đọc về 0.
 
 ---
 
 ## Requirements & Backend Integration
-- **FR-001**: Thực thể Domain: `ThongBao` kế thừa `FullAuditedAggregateRoot<Guid>` có cột `DoiTuong` (`buyer` / `seller`).
-- **FR-002**: API ABP: `IThongBaoAppService` với các phương thức lọc `doiTuong`.
-- **FR-003**: Frontend Angular: Dropdown chuông thông báo tích hợp Angular Signals (`soChuaDoc`, `danhSachThongBao`) và Badge số lượng.
+- **FR-001**: Thực thể Domain `ThongBao` kế thừa `FullAuditedAggregateRoot<Guid>`, có `DoiTuong`, `NguoiDungId`, `CuaHangId`, `DaDoc`, `DuongDan`.
+- **FR-002**: API ABP `IThongBaoAppService` hỗ trợ lọc theo `doiTuong` và đếm số chưa đọc.
+- **FR-003**: Frontend Angular Signals cập nhật badge số lượng chưa đọc tức thì trên cả `KhungKhachHangComponent` và `KhungSellerComponent`.

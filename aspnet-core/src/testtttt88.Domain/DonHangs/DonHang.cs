@@ -10,6 +10,7 @@ namespace testtttt88.DonHangs;
 public class DonHang : FullAuditedAggregateRoot<Guid>
 {
     public const string TrangThaiChoXuLy = "cho_xu_ly";
+    public const string TrangThaiChoLayHang = "cho_lay_hang";
     public const string TrangThaiDangGiao = "dang_giao";
     public const string TrangThaiHoanThanh = "hoan_thanh";
     public const string TrangThaiDaHuy = "da_huy";
@@ -35,6 +36,41 @@ public class DonHang : FullAuditedAggregateRoot<Guid>
     public decimal TienHoaHongSan { get; set; }
     public decimal ThucNhanCuaShop { get; set; }
     public decimal TienGiamVoucher { get; set; }
+    public bool DaQuyetToan { get; set; }
+
+    public void DanhDauDaQuyetToan()
+    {
+        DaQuyetToan = true;
+    }
+
+    // Thông tin Vận đơn ĐVVC & Truy vết nhân viên xử lý (RM-015, RM-016, RM-017)
+    public string? DonViVanChuyen { get; set; }
+    public string? MaVanDon { get; set; }
+    public DateTime? ThoiGianLayHang { get; set; }
+    public string? NguoiXuLy { get; set; }
+    public string? GhiChuVanChuyen { get; set; }
+    public string? AnhPOD { get; set; }
+    public bool DaNopCod { get; set; } = false;
+    public DateTime? ThoiGianNopCod { get; set; }
+    public Guid? ShipperId { get; set; }
+    public string? TenShipper { get; set; }
+
+    public void GanVanDon(string donViVanChuyen, string maVanDon, string? nguoiXuLy = null)
+    {
+        DonViVanChuyen = donViVanChuyen;
+        MaVanDon = maVanDon;
+        TrangThai = TrangThaiChoLayHang;
+        if (!string.IsNullOrWhiteSpace(nguoiXuLy))
+        {
+            NguoiXuLy = nguoiXuLy;
+        }
+    }
+
+    public void DanhDauDaLayHang(DateTime thoiGianLayHang)
+    {
+        TrangThai = TrangThaiDangGiao;
+        ThoiGianLayHang ??= thoiGianLayHang;
+    }
 
     // Thông tin Yêu cầu Trả hàng & Hoàn tiền (Return & Refund)
     public string? LyDoTraHang { get; set; }
@@ -93,7 +129,8 @@ public class DonHang : FullAuditedAggregateRoot<Guid>
         string tenSanPham,
         int soLuong,
         decimal donGia,
-        string? hinhAnh = null)
+        string? hinhAnh = null,
+        decimal phanTramHoaHong = 5.0m)
     {
         Check.NotNullOrWhiteSpace(tenSanPham, nameof(tenSanPham));
         if (soLuong <= 0)
@@ -120,7 +157,7 @@ public class DonHang : FullAuditedAggregateRoot<Guid>
         ChiTiet.Add(chiTietItem);
         TienHang = ChiTiet.Sum(x => x.ThanhTien);
         TongTien = TienHang + PhiVanChuyen;
-        TienHoaHongSan = Math.Round(TienHang * 0.05m, 0);
+        TienHoaHongSan = Math.Round(TienHang * (phanTramHoaHong / 100m), 0);
         ThucNhanCuaShop = TienHang - TienHoaHongSan;
     }
 
@@ -140,7 +177,7 @@ public class DonHang : FullAuditedAggregateRoot<Guid>
     /// </summary>
     public bool CoTheChuyenSang(string trangThaiMoi)
     {
-        if (TrangThai == TrangThaiDaHuy || TrangThai == TrangThaiTraHang)
+        if (TrangThai == TrangThaiDaHuy || TrangThai == TrangThaiTraHang || TrangThai == TrangThaiTuChoiTraHang)
         {
             return false;
         }
@@ -152,15 +189,14 @@ public class DonHang : FullAuditedAggregateRoot<Guid>
 
         if (TrangThai == TrangThaiYeuCauTraHang)
         {
-            return trangThaiMoi == TrangThaiTraHang || 
-                   trangThaiMoi == TrangThaiTuChoiTraHang || 
-                   trangThaiMoi == TrangThaiHoanThanh;
+            return trangThaiMoi == TrangThaiTraHang ||
+                   trangThaiMoi == TrangThaiTuChoiTraHang;
         }
 
         return trangThaiMoi switch
         {
             TrangThaiDangGiao => TrangThai == TrangThaiChoXuLy,
-            TrangThaiHoanThanh => TrangThai == TrangThaiDangGiao || TrangThai == TrangThaiChoXuLy || TrangThai == TrangThaiTuChoiTraHang,
+            TrangThaiHoanThanh => TrangThai == TrangThaiDangGiao,
             TrangThaiDaHuy => TrangThai == TrangThaiChoXuLy || TrangThai == TrangThaiDangGiao,
             _ => false
         };

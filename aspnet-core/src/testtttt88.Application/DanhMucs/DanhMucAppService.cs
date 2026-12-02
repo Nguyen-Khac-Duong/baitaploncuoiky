@@ -181,9 +181,18 @@ public class DanhMucAppService : testtttt88AppService, IDanhMucAppService
         return MapToDto(danhMuc, count, pName);
     }
 
+    private void KiemTraQuyenAdmin()
+    {
+        if (!CurrentUser.IsInRole("admin"))
+        {
+            throw new UserFriendlyException("Chỉ Quản trị viên (Admin) mới có quyền thêm, sửa hoặc xóa danh mục!");
+        }
+    }
+
     [Authorize]
     public virtual async Task<DanhMucDto> CreateAsync(CreateUpdateDanhMucDto input)
     {
+        KiemTraQuyenAdmin();
         var danhMuc = await _danhMucManager.CreateAsync(
             ten: input.Ten,
             slug: input.Slug,
@@ -200,6 +209,7 @@ public class DanhMucAppService : testtttt88AppService, IDanhMucAppService
     [Authorize]
     public virtual async Task<DanhMucDto> UpdateAsync(Guid id, CreateUpdateDanhMucDto input)
     {
+        KiemTraQuyenAdmin();
         var danhMuc = await _danhMucManager.UpdateAsync(
             id: id,
             ten: input.Ten,
@@ -217,6 +227,7 @@ public class DanhMucAppService : testtttt88AppService, IDanhMucAppService
     [Authorize]
     public virtual async Task DeleteAsync(Guid id)
     {
+        KiemTraQuyenAdmin();
         var hasChildren = await _danhMucRepository.AnyAsync(x => x.ParentId == id);
         if (hasChildren)
         {

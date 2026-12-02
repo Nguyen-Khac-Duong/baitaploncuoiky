@@ -7,6 +7,7 @@ using testtttt88.CuaHangs;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Users;
 
 namespace testtttt88.Vouchers;
 
@@ -141,15 +142,25 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
     /// <summary>
     /// Lấy danh sách toàn bộ voucher (Admin / Seller)
     /// </summary>
+    [Authorize]
     public async Task<List<VoucherDto>> GetDanhSachAsync(Guid? cuaHangId = null)
     {
         var query = await _voucherRepository.GetQueryableAsync();
-        if (cuaHangId.HasValue)
+        if (!CurrentUser.IsInRole("admin"))
+        {
+            var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == CurrentUser.GetId());
+            if (myShop == null)
+            {
+                return new List<VoucherDto>();
+            }
+            query = query.Where(x => x.CuaHangId == myShop.Id);
+        }
+        else if (cuaHangId.HasValue)
         {
             query = query.Where(x => x.CuaHangId == cuaHangId.Value);
         }
 
-        var list = query.OrderByDescending(x => x.CreationTime).ToList();
+        var list = await AsyncExecuter.ToListAsync(query.OrderByDescending(x => x.CreationTime));
         var shopIds = list.Where(x => x.CuaHangId.HasValue).Select(x => x.CuaHangId!.Value).Distinct().ToList();
         var shops = await _cuaHangRepository.GetListAsync(x => shopIds.Contains(x.Id));
         var shopDict = shops.ToDictionary(x => x.Id, x => x.Ten);
@@ -178,23 +189,29 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
     [Authorize]
     public async Task<VoucherDto> CreateAsync(TaoCapNhatVoucherDto input)
     {
-        Guid? shopId = input.CuaHangId;
+        var isAdmin = CurrentUser.IsInRole("admin");
+        Guid? shopId = null;
         CuaHang? shop = null;
 
-        if (CurrentUser.Id.HasValue)
+        if (isAdmin)
         {
-            var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == CurrentUser.Id.Value);
-            if (myShop != null)
+            shopId = input.CuaHangId;
+            if (shopId.HasValue)
             {
-                // Người dùng hiện tại là Seller -> bắt buộc gán vào Shop của họ
-                shopId = myShop.Id;
-                shop = myShop;
+                shop = await _cuaHangRepository.FindAsync(shopId.Value);
             }
         }
-
-        if (shopId.HasValue && shop == null)
+        else
         {
-            shop = await _cuaHangRepository.FindAsync(shopId.Value);
+            var userId = CurrentUser.GetId();
+            var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+            if (myShop == null)
+            {
+                throw new UserFriendlyException("Chỉ Quản trị viên sàn hoặc Chủ gian hàng mới có quyền tạo Voucher!");
+            }
+            // Người dùng là Seller -> bắt buộc gán vào Shop của chính họ (chặn tạo voucher sàn hoặc tạo hộ shop khác)
+            shopId = myShop.Id;
+            shop = myShop;
         }
 
         var normalizedCode = input.MaVoucher.Trim().ToUpperInvariant();
@@ -247,6 +264,18 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         return MapToDto(voucher, shop?.Ten);
     }
 
+    private async Task KiemTraQuyenSoHuuVoucherAsync(Voucher voucher)
+    {
+        if (CurrentUser.IsInRole("admin")) return;
+
+        var userId = CurrentUser.GetId();
+        var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        if (myShop == null || !voucher.CuaHangId.HasValue || voucher.CuaHangId.Value != myShop.Id)
+        {
+            throw new UserFriendlyException("Bạn không có quyền chỉnh sửa hoặc xóa Voucher này!");
+        }
+    }
+
     [Authorize]
     public async Task<VoucherDto> UpdateAsync(Guid id, TaoCapNhatVoucherDto input)
     {
@@ -255,6 +284,8 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         {
             throw new EntityNotFoundException(typeof(Voucher), id);
         }
+
+        await KiemTraQuyenSoHuuVoucherAsync(voucher);
 
         voucher.TieuDe = input.TieuDe;
         voucher.MoTa = input.MoTa;
@@ -280,6 +311,8 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
             throw new EntityNotFoundException(typeof(Voucher), id);
         }
 
+        await KiemTraQuyenSoHuuVoucherAsync(voucher);
+
         voucher.KichHoat = !voucher.KichHoat;
         await _voucherRepository.UpdateAsync(voucher);
         return MapToDto(voucher);
@@ -288,6 +321,13 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
     [Authorize]
     public async Task DeleteAsync(Guid id)
     {
+        var voucher = await _voucherRepository.FindAsync(id);
+        if (voucher == null)
+        {
+            throw new EntityNotFoundException(typeof(Voucher), id);
+        }
+
+        await KiemTraQuyenSoHuuVoucherAsync(voucher);
         await _voucherRepository.DeleteAsync(id);
     }
 }

@@ -20,16 +20,31 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
 {
     private readonly IRepository<SanPham, Guid> _sanPhamRepository;
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
+    private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
     private readonly SanPhamManager _sanPhamManager;
 
     public SanPhamAppService(
         IRepository<SanPham, Guid> sanPhamRepository,
         IRepository<CuaHang, Guid> cuaHangRepository,
+        IRepository<NhanVienCuaHang, Guid> nhanVienRepository,
         SanPhamManager sanPhamManager)
     {
         _sanPhamRepository = sanPhamRepository;
         _cuaHangRepository = cuaHangRepository;
+        _nhanVienRepository = nhanVienRepository;
         _sanPhamManager = sanPhamManager;
+    }
+
+    private async Task<CuaHang?> GetAuthorizedShopAsync()
+    {
+        var userId = CurrentUser.GetId();
+        var ownShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        if (ownShop != null) return ownShop;
+
+        var staff = await _nhanVienRepository.FirstOrDefaultAsync(x => x.NguoiDungId == userId && x.DangHoatDong);
+        if (staff == null) return null;
+
+        return await _cuaHangRepository.FindAsync(staff.CuaHangId);
     }
 
     private static SanPhamDto MapToDto(SanPham x, string? tenCuaHang = null, string? cuaHangSlug = null)
@@ -122,20 +137,40 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     /// </summary>
     public virtual async Task<PagedResultDto<SanPhamDto>> GetListAsync(PagedAndSortedResultRequestDto input)
     {
-        var totalCount = await _sanPhamRepository.GetCountAsync();
         var sorting = SanitizeProductSorting(input.Sorting);
-        var entities = await _sanPhamRepository.GetPagedListAsync(
-            input.SkipCount,
-            input.MaxResultCount,
-            sorting
-        );
+        var isAdmin = CurrentUser.IsInRole("admin");
 
-        var storeDict = await GetStoresAsync(entities.Select(x => x.CuaHangId));
-        var dtos = entities.Select(x => {
-            storeDict.TryGetValue(x.CuaHangId, out var shop);
+        if (isAdmin)
+        {
+            var totalCount = await _sanPhamRepository.GetCountAsync();
+            var entities = await _sanPhamRepository.GetPagedListAsync(
+                input.SkipCount,
+                input.MaxResultCount,
+                sorting
+            );
+            var storeDict = await GetStoresAsync(entities.Select(x => x.CuaHangId));
+            var dtos = entities.Select(x => {
+                storeDict.TryGetValue(x.CuaHangId, out var shop);
+                return MapToDto(x, shop?.Ten, shop?.Slug);
+            }).ToList();
+            return new PagedResultDto<SanPhamDto>(totalCount, dtos);
+        }
+
+        var activeShopIds = (await _cuaHangRepository.GetListAsync(x => x.TrangThai == "HoatDong"))
+            .Select(x => x.Id)
+            .ToHashSet();
+        var allEntities = await _sanPhamRepository.GetListAsync();
+        var visibleEntities = allEntities
+            .Where(x => x.CuaHangId == Guid.Empty || activeShopIds.Contains(x.CuaHangId))
+            .OrderByDescending(x => x.CreationTime)
+            .ToList();
+        var pagedEntities = visibleEntities.Skip(input.SkipCount).Take(input.MaxResultCount).ToList();
+        var visibleStoreDict = await GetStoresAsync(pagedEntities.Select(x => x.CuaHangId));
+        var visibleDtos = pagedEntities.Select(x => {
+            visibleStoreDict.TryGetValue(x.CuaHangId, out var shop);
             return MapToDto(x, shop?.Ten, shop?.Slug);
         }).ToList();
-        return new PagedResultDto<SanPhamDto>(totalCount, dtos);
+        return new PagedResultDto<SanPhamDto>(visibleEntities.Count, visibleDtos);
     }
 
     /// <summary>
@@ -145,12 +180,12 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     {
         var totalCount = await _sanPhamRepository.CountAsync(x => x.CuaHangId == shopId);
         var query = await _sanPhamRepository.GetQueryableAsync();
-        var entities = query
-            .Where(x => x.CuaHangId == shopId)
-            .OrderByDescending(x => x.CreationTime)
-            .Skip(input.SkipCount)
-            .Take(input.MaxResultCount)
-            .ToList();
+        var entities = await AsyncExecuter.ToListAsync(
+            query.Where(x => x.CuaHangId == shopId)
+                 .OrderByDescending(x => x.CreationTime)
+                 .Skip(input.SkipCount)
+                 .Take(input.MaxResultCount)
+        );
 
         var shop = await _cuaHangRepository.FindAsync(shopId);
         var dtos = entities.Select(x => MapToDto(x, shop?.Ten, shop?.Slug)).ToList();
@@ -163,8 +198,7 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     [Authorize]
     public virtual async Task<PagedResultDto<SanPhamDto>> GetMyProductsAsync(PagedAndSortedResultRequestDto input)
     {
-        var userId = CurrentUser.GetId();
-        var cuaHang = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        var cuaHang = await GetAuthorizedShopAsync();
         if (cuaHang == null)
         {
             return new PagedResultDto<SanPhamDto>(0, new List<SanPhamDto>());
@@ -174,16 +208,20 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     }
 
     /// <summary>
-    /// Lấy toàn bộ danh sách sản phẩm
+    /// Lấy toàn bộ danh sách sản phẩm (ẩn sản phẩm của gian hàng bị khóa đối với khách hàng)
     /// </summary>
     public virtual async Task<List<SanPhamDto>> GetAllListAsync()
     {
         var entities = await _sanPhamRepository.GetListAsync();
         var storeDict = await GetStoresAsync(entities.Select(x => x.CuaHangId));
-        return entities.Select(x => {
-            storeDict.TryGetValue(x.CuaHangId, out var shop);
-            return MapToDto(x, shop?.Ten, shop?.Slug);
-        }).ToList();
+        var isAdmin = CurrentUser.IsInRole("admin");
+
+        return entities
+            .Where(x => isAdmin || x.CuaHangId == Guid.Empty || (storeDict.TryGetValue(x.CuaHangId, out var s) && s.TrangThai == "HoatDong"))
+            .Select(x => {
+                storeDict.TryGetValue(x.CuaHangId, out var shop);
+                return MapToDto(x, shop?.Ten, shop?.Slug);
+            }).ToList();
     }
 
     /// <summary>
@@ -197,25 +235,13 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             throw new UserFriendlyException("Tài khoản Quản trị viên sàn (Admin) không được phép đăng bán sản phẩm! Sản phẩm chỉ có thể được tạo bởi Chủ gian hàng đã được phê duyệt.");
         }
 
-        // Xác định shop của sản phẩm
-        Guid targetShopId = Guid.Empty;
-        if (input.CuaHangId.HasValue && input.CuaHangId.Value != Guid.Empty)
+        // Xác định shop của sản phẩm: cho phép Owner hoặc Staff đang hoạt động
+        var myShop = await GetAuthorizedShopAsync();
+        if (myShop == null || myShop.TrangThai != "HoatDong")
         {
-            targetShopId = input.CuaHangId.Value;
+            throw new UserFriendlyException("Bạn phải thuộc một gian hàng đang hoạt động để đăng bán sản phẩm!");
         }
-        else if (CurrentUser.Id.HasValue)
-        {
-            var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == CurrentUser.GetId());
-            if (myShop != null)
-            {
-                targetShopId = myShop.Id;
-            }
-        }
-
-        if (targetShopId == Guid.Empty)
-        {
-            throw new UserFriendlyException("Bạn phải sở hữu một gian hàng đang hoạt động để đăng bán sản phẩm!");
-        }
+        Guid targetShopId = myShop.Id;
 
         var createdSanPham = await _sanPhamManager.CreateAsync(
             maSp: input.MaSp,
@@ -241,12 +267,34 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
         return MapToDto(createdSanPham, shopName, shopSlug);
     }
 
+    private async Task KiemTraQuyenSoHuuSanPhamAsync(Guid sanPhamId, bool batBuocChuShop = false)
+    {
+        if (CurrentUser.IsInRole("admin")) return;
+
+        var sp = await _sanPhamRepository.GetAsync(sanPhamId);
+        var userId = CurrentUser.GetId();
+        var ownShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        if (ownShop != null && sp.CuaHangId == ownShop.Id) return;
+
+        if (!batBuocChuShop)
+        {
+            var isStaff = await _nhanVienRepository.AnyAsync(x => x.CuaHangId == sp.CuaHangId && x.NguoiDungId == userId && x.DangHoatDong);
+            if (isStaff) return;
+        }
+
+        throw new UserFriendlyException(batBuocChuShop
+            ? "Chỉ Chủ gian hàng (Owner) mới có quyền xóa sản phẩm!"
+            : "Bạn không có quyền chỉnh sửa sản phẩm của gian hàng khác!");
+    }
+
     /// <summary>
     /// Cập nhật thông tin sản phẩm
     /// </summary>
     [Authorize]
     public virtual async Task<SanPhamDto> UpdateAsync(Guid id, CreateUpdateSanPhamDto input)
     {
+        await KiemTraQuyenSoHuuSanPhamAsync(id);
+
         var updatedSanPham = await _sanPhamManager.UpdateAsync(
             id: id,
             maSp: input.MaSp,
@@ -272,11 +320,40 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     }
 
     /// <summary>
+    /// Cập nhật nhanh số lượng tồn kho cho Chủ gian hàng / Admin
+    /// </summary>
+    [Authorize]
+    public virtual async Task<SanPhamDto> CapNhatTonKhoNhanhAsync(Guid id, int soLuongTon)
+    {
+        if (soLuongTon < 0)
+        {
+            throw new UserFriendlyException("Số lượng tồn kho không được nhỏ hơn 0!");
+        }
+
+        await KiemTraQuyenSoHuuSanPhamAsync(id);
+        var sp = await _sanPhamRepository.GetAsync(id);
+        sp.SoLuongTon = soLuongTon;
+        await _sanPhamRepository.UpdateAsync(sp, autoSave: true);
+
+        string? shopName = null;
+        string? shopSlug = null;
+        if (sp.CuaHangId != Guid.Empty)
+        {
+            var shop = await _cuaHangRepository.FindAsync(sp.CuaHangId);
+            shopName = shop?.Ten;
+            shopSlug = shop?.Slug;
+        }
+
+        return MapToDto(sp, shopName, shopSlug);
+    }
+
+    /// <summary>
     /// Xóa sản phẩm khỏi kho (kích hoạt Soft Delete của FullAuditedAggregateRoot)
     /// </summary>
     [Authorize]
     public virtual async Task DeleteAsync(Guid id)
     {
+        await KiemTraQuyenSoHuuSanPhamAsync(id, batBuocChuShop: true);
         await _sanPhamRepository.DeleteAsync(id);
     }
 }

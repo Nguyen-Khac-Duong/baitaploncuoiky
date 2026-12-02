@@ -98,5 +98,35 @@ public abstract class DonHangManagerTests<TStartupModule> : testtttt88DomainTest
         var restoredProduct = await _sanPhamRepository.GetAsync(product.Id);
         restoredProduct.SoLuongTon.ShouldBe(10);
     }
+
+    [Fact]
+    public void Should_Block_Return_Loop_Back_To_HoanThanh_And_Direct_Skip()
+    {
+        var order = new DonHang(
+            Guid.NewGuid(),
+            "DH_TEST_BE1",
+            "Khách Test",
+            "0900000000",
+            "Hà Nội",
+            1000000m
+        );
+
+        // BE-10: Không cho nhảy cóc từ cho_xu_ly -> hoan_thanh
+        Assert.Throws<BusinessException>(() => order.ChuyenTrangThai(DonHang.TrangThaiHoanThanh));
+
+        // Luồng hợp lệ: cho_xu_ly -> dang_giao -> hoan_thanh
+        order.ChuyenTrangThai(DonHang.TrangThaiDangGiao);
+        order.ChuyenTrangThai(DonHang.TrangThaiHoanThanh);
+        order.DanhDauDaQuyetToan();
+        order.DaQuyetToan.ShouldBeTrue();
+
+        // BE-1: Sau khi yêu cầu trả hàng hoặc từ chối trả hàng, không thể quay lại hoan_thanh
+        order.GuiYeuCauTraHang("Lỗi", null, null);
+        Assert.Throws<BusinessException>(() => order.ChuyenTrangThai(DonHang.TrangThaiHoanThanh));
+
+        order.XuLyTraHang(false, "Từ chối");
+        order.TrangThai.ShouldBe(DonHang.TrangThaiTuChoiTraHang);
+        Assert.Throws<BusinessException>(() => order.ChuyenTrangThai(DonHang.TrangThaiHoanThanh));
+    }
 }
 

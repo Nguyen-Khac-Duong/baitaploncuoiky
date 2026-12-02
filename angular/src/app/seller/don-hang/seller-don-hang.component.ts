@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -8,6 +9,8 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { SellerStateService } from '../services/seller-state.service';
@@ -25,7 +28,9 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
     NzButtonModule,
     NzIconModule,
     NzModalModule,
-    NzInputModule
+    NzInputModule,
+    NzCheckboxModule,
+    NzSelectModule
   ],
   template: `
     <div class="seller-page-container">
@@ -34,15 +39,98 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
           <h2>📑 Đơn Hàng Cần Đóng Gói & Vận Chuyển</h2>
           <p class="desc">Tiếp nhận đơn hàng của khách, đóng gói và xác nhận giao hàng để quyết toán doanh thu Escrow.</p>
         </div>
-        <button nz-button nzType="default" (click)="taiDanhSach()">
-          <span nz-icon nzType="reload"></span> Làm mới
-        </button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button nz-button nzType="default" (click)="taiDanhSach()">
+            <span nz-icon nzType="reload"></span> Làm mới
+          </button>
+        </div>
+      </div>
+
+      <!-- THANH TAB TRẠNG THÁI & TÌM KIẾM -->
+      <div style="background: #fff; padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button nz-button nzSize="small" [nzType]="tabLoc() === 'all' ? 'primary' : 'default'" (click)="tabLoc.set('all')">
+            Tất cả ({{ danhSach().length }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="tabLoc() === 'cho_xu_ly' ? 'primary' : 'default'" (click)="tabLoc.set('cho_xu_ly')">
+            Chờ xác nhận ({{ demTrangThai('cho_xu_ly') }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="tabLoc() === 'cho_lay_hang' ? 'primary' : 'default'" (click)="tabLoc.set('cho_lay_hang')">
+            📦 Chờ lấy hàng ({{ demTrangThai('cho_lay_hang') }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="tabLoc() === 'dang_giao' ? 'primary' : 'default'" (click)="tabLoc.set('dang_giao')">
+            Đang giao ({{ demTrangThai('dang_giao') }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="tabLoc() === 'yeu_cau_tra_hang' ? 'primary' : 'default'" (click)="tabLoc.set('yeu_cau_tra_hang')">
+            Chờ duyệt trả ({{ demTrangThai('yeu_cau_tra_hang') }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="tabLoc() === 'hoan_thanh' ? 'primary' : 'default'" (click)="tabLoc.set('hoan_thanh')">
+            Hoàn thành ({{ demTrangThai('hoan_thanh') }})
+          </button>
+          <button nz-button nzSize="small" [nzType]="tabLoc() === 'da_huy_tra' ? 'primary' : 'default'" (click)="tabLoc.set('da_huy_tra')">
+            Đã hủy / Đã trả ({{ demHuyTra() }})
+          </button>
+        </div>
+
+        <input nz-input [ngModel]="tuKhoa()" (ngModelChange)="tuKhoa.set($event)" placeholder="Tìm mã đơn, mã vận đơn, tên khách, SĐT..." style="width: 260px;" />
+      </div>
+
+      <!-- THANH THAO TÁC HÀNG LOẠT (RM-015) -->
+      <div style="background: #f8fafc; padding: 12px 16px; border-radius: 10px; border: 1px dashed #cbd5e1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <span style="font-weight: 600; color: #334155;">🚚 ĐVVC:</span>
+          <nz-select [(ngModel)]="donViVanChuyenMacDinh" style="width: 190px;" nzSize="small">
+            <nz-option nzValue="J&T Express" nzLabel="J&T Express"></nz-option>
+            <nz-option nzValue="Giao Hàng Nhanh (GHN)" nzLabel="Giao Hàng Nhanh (GHN)"></nz-option>
+            <nz-option nzValue="Viettel Post" nzLabel="Viettel Post"></nz-option>
+          </nz-select>
+          <span style="font-size: 13px; color: #64748b;">Đã chọn: <strong>{{ selectedIds().size }}</strong> đơn</span>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button
+            nz-button
+            nzType="primary"
+            nzSize="small"
+            [nzLoading]="dangTaoVanDon"
+            [disabled]="soDonChoXuLyDaChon() === 0"
+            (click)="taoVanDonHangLoat()"
+          >
+            📦 Tạo Vận Đơn Hàng Loạt ({{ soDonChoXuLyDaChon() }})
+          </button>
+          <button
+            nz-button
+            nzType="default"
+            nzSize="small"
+            [disabled]="selectedIds().size === 0"
+            (click)="moModalInHangLoat()"
+          >
+            🖨️ In Phiếu Hàng Loạt ({{ selectedIds().size }})
+          </button>
+          <button
+            nz-button
+            nzType="default"
+            nzSize="small"
+            (click)="xuatFileCsvDvvc()"
+          >
+            📥 Xuất File CSV Gửi ĐVVC
+          </button>
+          @if (selectedIds().size > 0) {
+            <button nz-button nzType="text" nzSize="small" (click)="boChonTatCa()">Bỏ chọn</button>
+          }
+        </div>
       </div>
 
       <div class="table-card">
-        <nz-table #orderTable [nzData]="danhSach()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
+        <nz-table #orderTable [nzData]="danhSachLoc()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
           <thead>
             <tr>
+              <th
+                nzWidth="44px"
+                [nzChecked]="isAllChecked(orderTable.data)"
+                [nzIndeterminate]="isIndeterminate(orderTable.data)"
+                (nzCheckedChange)="onAllChecked(orderTable.data, $event)"
+              ></th>
               <th>Mã Đơn Con</th>
               <th>Khách Hàng & Giao Nhận</th>
               <th>Sản Phẩm Đặt</th>
@@ -54,11 +142,25 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
           <tbody>
             @for (dh of orderTable.data; track dh.id) {
               <tr>
+                <td
+                  [nzChecked]="selectedIds().has(dh.id)"
+                  (nzCheckedChange)="onItemChecked(dh.id, $event)"
+                ></td>
                 <td>
                   <div class="font-bold">#{{ dh.maDon }}</div>
                   <small class="text-muted">{{ dh.ngayTao | date:'dd/MM/yyyy HH:mm' }}</small>
                   @if (dh.donHangTongId) {
                     <div><nz-tag nzColor="purple">Đơn tổng: #{{ dh.maDonTong || dh.donHangTongId.substring(0, 8) }}</nz-tag></div>
+                  }
+                  @if (dh.maVanDon) {
+                    <div style="margin-top: 4px;">
+                      <nz-tag nzColor="cyan">🚚 {{ dh.donViVanChuyen || 'ĐVVC' }}: {{ dh.maVanDon }}</nz-tag>
+                    </div>
+                  }
+                  @if (dh.nguoiXuLy) {
+                    <div style="margin-top: 2px;">
+                      <small style="color: #475569;">👤 Xử lý: <strong>{{ dh.nguoiXuLy }}</strong></small>
+                    </div>
                   }
                 </td>
                 <td>
@@ -94,16 +196,25 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
                 <td>
                   <div class="status-actions">
                     @if (dh.trangThai === 'cho_xu_ly') {
-                      <button nz-button nzSize="small" nzType="primary" (click)="chuyenTrangThai(dh, 'dang_giao')">
-                        🚚 Giao Hàng
+                      <button nz-button nzSize="small" nzType="primary" (click)="taoVanDonDonLe(dh)">
+                        📦 Tạo Vận Đơn
                       </button>
                       <button nz-button nzSize="small" nzDanger (click)="chuyenTrangThai(dh, 'da_huy')">
                         ✕ Hủy Đơn
                       </button>
+                    } @else if (dh.trangThai === 'cho_lay_hang') {
+                      <span style="color: #0284c7; font-size: 12px; font-weight: 600;">⏳ Chờ Shipper ĐVVC lấy hàng</span>
                     } @else if (dh.trangThai === 'dang_giao') {
-                      <button nz-button nzSize="small" nzType="primary" style="background: #10b981; border-color: #10b981;" (click)="chuyenTrangThai(dh, 'hoan_thanh')">
-                        ✅ Hoàn Tất
-                      </button>
+                      @if (dh.maVanDon) {
+                        <span style="color: #d97706; font-size: 12px; font-weight: 600;">🚚 Shipper ĐVVC đang giao</span>
+                        @if (dh.ghiChuVanChuyen) {
+                          <small style="color: #b45309;">{{ dh.ghiChuVanChuyen }}</small>
+                        }
+                      } @else {
+                        <button nz-button nzSize="small" nzType="primary" style="background: #10b981; border-color: #10b981;" (click)="chuyenTrangThai(dh, 'hoan_thanh')">
+                          ✅ Hoàn Tất
+                        </button>
+                      }
                     } @else if (dh.trangThai === 'yeu_cau_tra_hang') {
                       <button nz-button nzSize="small" nzType="primary" nzDanger (click)="moModalDuyetTraHang(dh)">
                         ↩️ Duyệt Trả Hàng
@@ -111,6 +222,9 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
                     } @else {
                       <span class="text-muted"><small>Đã đóng</small></span>
                     }
+                    <button nz-button nzSize="small" nzType="default" (click)="moModalChiTiet(dh)">
+                      🖨️ Chi tiết / In phiếu
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -181,6 +295,119 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
               </div>
             </div>
           }
+        </ng-container>
+      </nz-modal>
+
+      <!-- MODAL CHI TIẾT ĐƠN HÀNG & IN PHIẾU GIAO HÀNG -->
+      <nz-modal
+        [(nzVisible)]="hienModalChiTiet"
+        nzTitle="📦 Chi Tiết Đơn Hàng & Phiếu Giao Hàng"
+        (nzOnCancel)="hienModalChiTiet = false"
+        [nzFooter]="null"
+        [nzWidth]="620"
+      >
+        <ng-container *nzModalContent>
+          @if (dhChiTiet) {
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px;">
+                <div><strong>Mã đơn:</strong> #{{ dhChiTiet.maDon }}</div>
+                <div><strong>Ngày đặt:</strong> {{ dhChiTiet.ngayTao | date:'dd/MM/yyyy HH:mm' }}</div>
+                <div><strong>Người nhận:</strong> {{ dhChiTiet.tenKhachHang }}</div>
+                <div><strong>Điện thoại:</strong> {{ dhChiTiet.soDienThoai }}</div>
+                @if (dhChiTiet.maVanDon) {
+                  <div><strong>ĐVVC:</strong> {{ dhChiTiet.donViVanChuyen }}</div>
+                  <div><strong>Mã vận đơn:</strong> <code>{{ dhChiTiet.maVanDon }}</code></div>
+                }
+                @if (dhChiTiet.nguoiXuLy) {
+                  <div style="grid-column: 1 / -1;"><strong>Nhân viên xử lý:</strong> {{ dhChiTiet.nguoiXuLy }}</div>
+                }
+                <div style="grid-column: 1 / -1;"><strong>Địa chỉ:</strong> {{ dhChiTiet.diaChi }}</div>
+                @if (dhChiTiet.ghiChu) {
+                  <div style="grid-column: 1 / -1;"><strong>Ghi chú:</strong> {{ dhChiTiet.ghiChu }}</div>
+                }
+              </div>
+
+              <div style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                  <thead style="background: #f1f5f9;">
+                    <tr>
+                      <th style="padding: 8px 10px; text-align: left;">Sản phẩm</th>
+                      <th style="padding: 8px 10px; text-align: center;">SL</th>
+                      <th style="padding: 8px 10px; text-align: right;">Thành tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (ct of dhChiTiet.chiTiet; track ct.sanPhamId) {
+                      <tr style="border-top: 1px solid #e2e8f0;">
+                        <td style="padding: 8px 10px;">{{ ct.tenSanPham }}</td>
+                        <td style="padding: 8px 10px; text-align: center;">{{ ct.soLuong }}</td>
+                        <td style="padding: 8px 10px; text-align: right;">{{ formatTien(ct.thanhTien) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div>Tiền hàng: <strong>{{ formatTien(dhChiTiet.tienHang || dhChiTiet.tongTien) }}</strong></div>
+                  <small style="color: #dc2626;">Hoa hồng sàn: -{{ formatTien(dhChiTiet.tienHoaHongSan) }}</small>
+                </div>
+                <div style="text-align: right;">
+                  <div style="color: #64748b; font-size: 12px;">Shop thực nhận</div>
+                  <strong style="color: #15803d; font-size: 17px;">{{ formatTien(dhChiTiet.thucNhanCuaShop || dhChiTiet.tongTien) }}</strong>
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+                <button nz-button nzType="default" (click)="hienModalChiTiet = false">Đóng</button>
+                <button nz-button nzType="primary" (click)="inPhieuGiaoHang()">🖨️ In Phiếu Giao Hàng</button>
+              </div>
+            </div>
+          }
+        </ng-container>
+      </nz-modal>
+
+      <!-- MODAL IN PHIẾU GIAO HÀNG HÀNG LOẠT (RM-015) -->
+      <nz-modal
+        [(nzVisible)]="hienModalInHangLoat"
+        nzTitle="🖨️ In Phiếu Giao Hàng Hàng Loạt"
+        (nzOnCancel)="hienModalInHangLoat = false"
+        [nzFooter]="null"
+        [nzWidth]="760"
+      >
+        <ng-container *nzModalContent>
+          <div style="display: flex; flex-direction: column; gap: 16px; max-height: 65vh; overflow-y: auto;">
+            @for (dh of danhSachInHangLoat; track dh.id) {
+              <div style="border: 2px dashed #334155; border-radius: 8px; padding: 14px; background: #fff;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 10px;">
+                  <div>
+                    <strong style="font-size: 16px;">{{ dh.donViVanChuyen || donViVanChuyenMacDinh }}</strong>
+                    <div style="font-size: 12px; color: #64748b;">Mã đơn: #{{ dh.maDon }}</div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div style="font-family: monospace; font-size: 15px; font-weight: 700; letter-spacing: 1px; background: #f1f5f9; padding: 4px 10px; border-radius: 4px;">
+                      {{ dh.maVanDon || ('CHUA-CO-MVD-' + dh.maDon) }}
+                    </div>
+                  </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px;">
+                  <div>
+                    <div><strong>Người nhận:</strong> {{ dh.tenKhachHang }} ({{ dh.soDienThoai }})</div>
+                    <div><strong>Địa chỉ:</strong> {{ dh.diaChi }}</div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div><strong>Thu hộ (COD):</strong> {{ dh.daThanhToan ? '0 ₫ (Đã TT)' : formatTien(dh.tongTien) }}</div>
+                    <div><strong>Tổng SL:</strong> {{ dh.chiTiet.length }} mặt hàng</div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+            <button nz-button nzType="default" (click)="hienModalInHangLoat = false">Đóng</button>
+            <button nz-button nzType="primary" (click)="inPhieuGiaoHang()">🖨️ Xác Nhận In ({{ danhSachInHangLoat.length }} phiếu)</button>
+          </div>
         </ng-container>
       </nz-modal>
     </div>
@@ -310,10 +537,227 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
 export class SellerDonHangComponent implements OnInit {
   private readonly duLieuService = inject(DuLieuService);
   readonly sellerState = inject(SellerStateService);
+  private readonly route = inject(ActivatedRoute);
   private readonly message = inject(NzMessageService);
 
   readonly danhSach = signal<DonHang[]>([]);
   readonly dangTai = signal<boolean>(true);
+  readonly tabLoc = signal<string>('all');
+  readonly tuKhoa = signal<string>('');
+
+  readonly danhSachLoc = computed(() => {
+    const tab = this.tabLoc();
+    const kw = this.tuKhoa().trim().toLowerCase();
+
+    return this.danhSach().filter(dh => {
+      let matchTab = true;
+      if (tab === 'da_huy_tra') {
+        matchTab = dh.trangThai === 'da_huy' || dh.trangThai === 'tra_hang' || dh.trangThai === 'tu_choi_tra_hang';
+      } else if (tab !== 'all') {
+        matchTab = dh.trangThai === tab;
+      }
+
+      const matchKw = !kw ||
+        dh.maDon.toLowerCase().includes(kw) ||
+        (dh.maVanDon || '').toLowerCase().includes(kw) ||
+        dh.tenKhachHang.toLowerCase().includes(kw) ||
+        (dh.soDienThoai || '').includes(kw);
+
+      return matchTab && matchKw;
+    });
+  });
+
+  readonly selectedIds = signal<Set<string>>(new Set());
+  donViVanChuyenMacDinh = 'J&T Express';
+  dangTaoVanDon = false;
+  dangGiaLapWebhook = false;
+  hienModalInHangLoat = false;
+  danhSachInHangLoat: DonHang[] = [];
+
+  readonly soDonChoXuLyDaChon = computed(() => {
+    const ids = this.selectedIds();
+    return this.danhSach().filter(dh => ids.has(dh.id) && dh.trangThai === 'cho_xu_ly').length;
+  });
+
+  isAllChecked(data: readonly DonHang[]): boolean {
+    return data.length > 0 && data.every(dh => this.selectedIds().has(dh.id));
+  }
+
+  isIndeterminate(data: readonly DonHang[]): boolean {
+    const selectedCount = data.filter(dh => this.selectedIds().has(dh.id)).length;
+    return selectedCount > 0 && selectedCount < data.length;
+  }
+
+  onAllChecked(data: readonly DonHang[], checked: boolean): void {
+    this.selectedIds.update(set => {
+      const next = new Set(set);
+      data.forEach(dh => {
+        if (checked) next.add(dh.id);
+        else next.delete(dh.id);
+      });
+      return next;
+    });
+  }
+
+  onItemChecked(id: string, checked: boolean): void {
+    this.selectedIds.update(set => {
+      const next = new Set(set);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  boChonTatCa(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  taoVanDonDonLe(dh: DonHang): void {
+    this.dangTaoVanDon = true;
+    this.duLieuService.taoVanDonHangLoat({
+      donHangIds: [dh.id],
+      donViVanChuyen: this.donViVanChuyenMacDinh
+    }).subscribe({
+      next: (res) => {
+        this.dangTaoVanDon = false;
+        const mvd = res[0]?.maVanDon || '';
+        this.message.success(`Đã tạo vận đơn ${this.donViVanChuyenMacDinh}: ${mvd}`);
+        this.taiDanhSach();
+      },
+      error: (err) => {
+        this.dangTaoVanDon = false;
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể tạo vận đơn!'));
+      }
+    });
+  }
+
+  taoVanDonHangLoat(): void {
+    const ids = this.danhSach()
+      .filter(dh => this.selectedIds().has(dh.id) && dh.trangThai === 'cho_xu_ly')
+      .map(dh => dh.id);
+    if (ids.length === 0) return;
+
+    this.dangTaoVanDon = true;
+    this.duLieuService.taoVanDonHangLoat({
+      donHangIds: ids,
+      donViVanChuyen: this.donViVanChuyenMacDinh
+    }).subscribe({
+      next: (res) => {
+        this.dangTaoVanDon = false;
+        this.boChonTatCa();
+        this.message.success(`Đã tạo thành công ${res.length} mã vận đơn ${this.donViVanChuyenMacDinh}!`);
+        this.taiDanhSach();
+      },
+      error: (err) => {
+        this.dangTaoVanDon = false;
+        this.message.error(trichXuatThongBaoLoi(err, 'Lỗi tạo vận đơn hàng loạt!'));
+      }
+    });
+  }
+
+  moModalInHangLoat(): void {
+    const ids = this.selectedIds();
+    this.danhSachInHangLoat = this.danhSach().filter(dh => ids.has(dh.id));
+    if (this.danhSachInHangLoat.length > 0) {
+      this.hienModalInHangLoat = true;
+    }
+  }
+
+  xuatFileCsvDvvc(): void {
+    const ids = this.selectedIds();
+    const list = ids.size > 0
+      ? this.danhSach().filter(dh => ids.has(dh.id))
+      : this.danhSach().filter(dh => dh.trangThai === 'cho_xu_ly' || dh.trangThai === 'cho_lay_hang');
+
+    if (list.length === 0) {
+      this.message.warning('Không có đơn hàng nào để xuất file CSV!');
+      return;
+    }
+
+    const esc = (v: string | number | undefined | null): string => {
+      const s = String(v ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    };
+
+    const header = ['MaDonHang', 'MaVanDon', 'DVVC', 'TenNguoiNhan', 'SDT', 'DiaChi', 'SanPham', 'TongSL', 'TienThuHoCOD', 'GhiChu'];
+    const rows = list.map(dh => {
+      const spText = dh.chiTiet.map(ct => `${ct.tenSanPham} x${ct.soLuong}`).join('; ');
+      const tongSl = dh.chiTiet.reduce((sum, ct) => sum + ct.soLuong, 0);
+      const cod = dh.daThanhToan ? 0 : dh.tongTien;
+      return [
+        esc(dh.maDon),
+        esc(dh.maVanDon || ''),
+        esc(dh.donViVanChuyen || this.donViVanChuyenMacDinh),
+        esc(dh.tenKhachHang),
+        esc(dh.soDienThoai),
+        esc(dh.diaChi),
+        esc(spText),
+        esc(tongSl),
+        esc(cod),
+        esc(dh.ghiChu || '')
+      ].join(',');
+    });
+
+    const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `don-hang-gui-dvvc-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.message.success(`Đã xuất ${list.length} đơn ra file CSV! Hãy upload lên Web Bưu Cục ĐVVC (/van-chuyen).`);
+  }
+
+  giaLapWebhook(dh: DonHang, suKien: 'PICKED_UP' | 'DELIVERED' | 'DELIVERY_FAILED'): void {
+    if (!dh.maVanDon) {
+      this.message.warning('Đơn hàng này chưa có Mã vận đơn!');
+      return;
+    }
+
+    this.dangGiaLapWebhook = true;
+    this.duLieuService.xuLyWebhookVanChuyen({
+      maVanDon: dh.maVanDon,
+      suKien
+    }).subscribe({
+      next: () => {
+        this.dangGiaLapWebhook = false;
+        const msgMap: Record<string, string> = {
+          PICKED_UP: `J&T đã lấy hàng cho vận đơn ${dh.maVanDon} -> Đang giao hàng!`,
+          DELIVERED: `Webhook Giao thành công ${dh.maVanDon} -> Đã quyết toán Escrow vào ví Shop!`,
+          DELIVERY_FAILED: `Webhook Giao thất bại ${dh.maVanDon} -> Đã hoàn kho và hủy đơn!`
+        };
+        this.message.success(msgMap[suKien]);
+        this.taiDanhSach();
+        this.sellerState.taiDuLieuPhu();
+      },
+      error: (err) => {
+        this.dangGiaLapWebhook = false;
+        this.message.error(trichXuatThongBaoLoi(err, 'Lỗi giả lập Webhook vận chuyển!'));
+      }
+    });
+  }
+
+  demTrangThai(trangThai: string): number {
+    return this.danhSach().filter(x => x.trangThai === trangThai).length;
+  }
+
+  demHuyTra(): number {
+    return this.danhSach().filter(x => x.trangThai === 'da_huy' || x.trangThai === 'tra_hang' || x.trangThai === 'tu_choi_tra_hang').length;
+  }
+
+  // Chi tiết & In phiếu
+  hienModalChiTiet: boolean = false;
+  dhChiTiet: DonHang | null = null;
+
+  moModalChiTiet(dh: DonHang): void {
+    this.dhChiTiet = dh;
+    this.hienModalChiTiet = true;
+  }
+
+  inPhieuGiaoHang(): void {
+    window.print();
+  }
 
   // Xử lý hoàn trả
   hienModalDuyet: boolean = false;
@@ -322,6 +766,12 @@ export class SellerDonHangComponent implements OnInit {
   dangXuLyTraHang: boolean = false;
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe(params => {
+      const tab = params.get('tab');
+      if (tab) {
+        this.tabLoc.set(tab);
+      }
+    });
     this.taiDanhSach();
   }
 
@@ -398,6 +848,7 @@ export class SellerDonHangComponent implements OnInit {
   layTenTrangThai(trangThai: string): string {
     const map: Record<string, string> = {
       cho_xu_ly: 'Chờ xử lý',
+      cho_lay_hang: '📦 Chờ ĐVVC lấy hàng',
       dang_giao: 'Đang giao hàng',
       hoan_thanh: 'Hoàn thành',
       da_huy: 'Đã hủy',
@@ -411,6 +862,7 @@ export class SellerDonHangComponent implements OnInit {
   layMauTrangThai(trangThai: string): string {
     switch (trangThai) {
       case 'cho_xu_ly': return 'processing';
+      case 'cho_lay_hang': return 'cyan';
       case 'dang_giao': return 'warning';
       case 'hoan_thanh': return 'success';
       case 'da_huy': return 'error';

@@ -19,17 +19,20 @@ public class DanhGiaManager : DomainService
     private readonly IRepository<DonHang, Guid> _donHangRepository;
     private readonly IRepository<SanPham, Guid> _sanPhamRepository;
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
+    private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
 
     public DanhGiaManager(
         IRepository<DanhGiaSanPham, Guid> danhGiaRepository,
         IRepository<DonHang, Guid> donHangRepository,
         IRepository<SanPham, Guid> sanPhamRepository,
-        IRepository<CuaHang, Guid> cuaHangRepository)
+        IRepository<CuaHang, Guid> cuaHangRepository,
+        IRepository<NhanVienCuaHang, Guid> nhanVienRepository)
     {
         _danhGiaRepository = danhGiaRepository;
         _donHangRepository = donHangRepository;
         _sanPhamRepository = sanPhamRepository;
         _cuaHangRepository = cuaHangRepository;
+        _nhanVienRepository = nhanVienRepository;
     }
 
     /// <summary>
@@ -121,9 +124,11 @@ public class DanhGiaManager : DomainService
             throw new UserFriendlyException("Không tìm thấy đánh giá cần phản hồi!");
         }
 
-        // Kiểm tra quyền: Shop phải thuộc về chủ sở hữu này
+        // Kiểm tra quyền: Shop phải thuộc về chủ sở hữu hoặc nhân viên đang hoạt động
         var cuaHang = await _cuaHangRepository.FindAsync(danhGia.CuaHangId);
-        if (cuaHang == null || cuaHang.ChuSoHuuId != chuSoHuuId)
+        var isStaff = cuaHang != null && await _nhanVienRepository.AnyAsync(
+            x => x.CuaHangId == cuaHang.Id && x.NguoiDungId == chuSoHuuId && x.DangHoatDong);
+        if (cuaHang == null || (cuaHang.ChuSoHuuId != chuSoHuuId && !isStaff))
         {
             throw new UserFriendlyException("Bạn chỉ có quyền phản hồi các đánh giá thuộc gian hàng của mình!");
         }

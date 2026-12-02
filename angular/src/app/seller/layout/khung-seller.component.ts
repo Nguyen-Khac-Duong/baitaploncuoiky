@@ -1,5 +1,7 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 
@@ -17,12 +19,15 @@ import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzBadgeModule } from 'ng-zorro-antd/badge';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzInputModule } from 'ng-zorro-antd/input';
 
 @Component({
   selector: 'app-khung-seller',
   standalone: true,
   imports: [
     CommonModule,
+    ReactiveFormsModule,
     RouterLink,
     RouterOutlet,
     NzMenuModule,
@@ -30,7 +35,9 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
     NzTooltipModule,
     NzTagModule,
     NzDropdownModule,
-    NzBadgeModule
+    NzBadgeModule,
+    NzModalModule,
+    NzInputModule
   ],
   templateUrl: './khung-seller.component.html',
   styleUrl: './khung-seller.component.scss'
@@ -42,6 +49,15 @@ export class KhungSellerComponent implements OnInit {
   readonly giaoDienService = inject(GiaoDienService);
   readonly sellerState = inject(SellerStateService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
+
+  hienModalDoiMatKhau = false;
+  readonly dangDoiMatKhau = signal<boolean>(false);
+  readonly formDoiMatKhau: FormGroup = this.fb.group({
+    matKhauCu: ['', [Validators.required]],
+    matKhauMoi: ['', [Validators.required, Validators.minLength(6)]]
+  });
 
   sidebarThuGon: boolean = false;
   tieuDeTrang: string = 'Tổng Quan Kinh Doanh';
@@ -60,15 +76,19 @@ export class KhungSellerComponent implements OnInit {
     return list;
   });
 
-  menuItems = [
-    { label: 'Tổng Quan Shop', icon: 'dashboard', route: '/seller/tong-quan' },
-    { label: 'Sản Phẩm Của Tôi', icon: 'appstore', route: '/seller/san-pham' },
-    { label: 'Đơn Hàng Của Shop', icon: 'shopping-cart', route: '/seller/don-hang' },
-    { label: 'Khuyến Mãi & Voucher', icon: 'tag', route: '/seller/voucher' },
-    { label: 'Đánh Giá & Phản Hồi', icon: 'star', route: '/seller/danh-gia' },
-    { label: 'Ví Tiền & Rút Tiền', icon: 'wallet', route: '/seller/vi-tien' },
-    { label: 'Cài Đặt Gian Hàng', icon: 'setting', route: '/seller/cai-dat' }
-  ];
+  readonly menuItems = computed(() => {
+    const baseItems = [
+      { label: 'Tổng Quan Shop', icon: 'dashboard', route: '/seller/tong-quan', ownerOnly: false },
+      { label: 'Sản Phẩm Của Tôi', icon: 'appstore', route: '/seller/san-pham', ownerOnly: false },
+      { label: 'Đơn Hàng Của Shop', icon: 'shopping-cart', route: '/seller/don-hang', ownerOnly: false },
+      { label: 'Khuyến Mãi & Voucher', icon: 'tag', route: '/seller/voucher', ownerOnly: false },
+      { label: 'Đánh Giá & Phản Hồi', icon: 'star', route: '/seller/danh-gia', ownerOnly: false },
+      { label: 'Nhân Viên Shop', icon: 'team', route: '/seller/nhan-vien', ownerOnly: true },
+      { label: 'Ví Tiền & Rút Tiền', icon: 'wallet', route: '/seller/vi-tien', ownerOnly: true },
+      { label: 'Cài Đặt Gian Hàng', icon: 'setting', route: '/seller/cai-dat', ownerOnly: true }
+    ];
+    return this.sellerState.laChuShop() ? baseItems : baseItems.filter(i => !i.ownerOnly);
+  });
 
   ngOnInit(): void {
     if (!this.xacThucService.daDangNhap()) {
@@ -91,21 +111,35 @@ export class KhungSellerComponent implements OnInit {
       next: (shop) => {
         const urlHienTai = this.router.url;
         if (!shop || shop.trangThai !== 'HoatDong') {
+          if (this.xacThucService.isShopStaff()) {
+            this.thongBaoService.canhBao(
+              'Tài khoản nhân viên của bạn hiện đang bị tạm khóa hoặc gian hàng chưa hoạt động!',
+              'Không thể truy cập'
+            );
+            this.xacThucService.dangXuat();
+            this.router.navigate(['/dang-nhap']);
+            return;
+          }
           if (!urlHienTai.includes('/seller/dang-ky')) {
             this.router.navigate(['/seller/dang-ky']);
           }
         } else {
           if (urlHienTai === '/seller' || urlHienTai === '/seller/' || urlHienTai.includes('/seller/dang-ky')) {
-            this.router.navigate(['/seller/tong-quan']);
+            this.router.navigate([this.xacThucService.isShopStaff() ? '/seller/don-hang' : '/seller/tong-quan']);
           }
         }
       }
     });
 
     this.capNhatTieuDe(this.router.url);
-    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe((e: any) => {
-      this.capNhatTieuDe(e.urlAfterRedirects || e.url);
-    });
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((e) => {
+        this.capNhatTieuDe(e.urlAfterRedirects || e.url);
+      });
   }
 
   onToggleSidebar(): void {
@@ -117,6 +151,7 @@ export class KhungSellerComponent implements OnInit {
     else if (url.includes('don-hang')) this.tieuDeTrang = 'Quản Lý Đơn Hàng Cần Giao';
     else if (url.includes('voucher')) this.tieuDeTrang = 'Quản Lý Khuyến Mãi & Voucher';
     else if (url.includes('danh-gia')) this.tieuDeTrang = 'Đánh Giá & Phản Hồi Khách Hàng';
+    else if (url.includes('nhan-vien')) this.tieuDeTrang = 'Quản Lý Nhân Viên Shop';
     else if (url.includes('vi-tien')) this.tieuDeTrang = 'Ví Doanh Thu & Quyết Toán Escrow';
     else if (url.includes('cai-dat')) this.tieuDeTrang = 'Cài Đặt Thông Tin Gian Hàng';
     else if (url.includes('dang-ky')) this.tieuDeTrang = 'Hồ Sơ Đăng Ký Mở Gian Hàng';
@@ -201,5 +236,31 @@ export class KhungSellerComponent implements OnInit {
     if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`;
     if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`;
     return `${Math.floor(diffSec / 86400)} ngày trước`;
+  }
+
+  moModalDoiMatKhau(): void {
+    this.formDoiMatKhau.reset();
+    this.hienModalDoiMatKhau = true;
+  }
+
+  luuDoiMatKhau(): void {
+    if (this.formDoiMatKhau.invalid) {
+      this.formDoiMatKhau.markAllAsTouched();
+      return;
+    }
+
+    const { matKhauCu, matKhauMoi } = this.formDoiMatKhau.value;
+    this.dangDoiMatKhau.set(true);
+    this.duLieuService.tuDoiMatKhauNhanVien(matKhauCu, matKhauMoi).subscribe({
+      next: () => {
+        this.dangDoiMatKhau.set(false);
+        this.hienModalDoiMatKhau = false;
+        this.thongBaoService.thanhCong('Đã đổi mật khẩu thành công!');
+      },
+      error: (err) => {
+        this.dangDoiMatKhau.set(false);
+        this.thongBaoService.thatBai(err?.error?.error?.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu cũ.');
+      }
+    });
   }
 }

@@ -20,6 +20,7 @@ public class DanhGiaAppService : testtttt88AppService, IDanhGiaAppService
     private readonly IRepository<DonHang, Guid> _donHangRepository;
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
     private readonly IRepository<ThongBao, Guid> _thongBaoRepository;
+    private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
     private readonly DanhGiaManager _danhGiaManager;
 
     public DanhGiaAppService(
@@ -28,6 +29,7 @@ public class DanhGiaAppService : testtttt88AppService, IDanhGiaAppService
         IRepository<DonHang, Guid> donHangRepository,
         IRepository<CuaHang, Guid> cuaHangRepository,
         IRepository<ThongBao, Guid> thongBaoRepository,
+        IRepository<NhanVienCuaHang, Guid> nhanVienRepository,
         DanhGiaManager danhGiaManager)
     {
         _danhGiaRepository = danhGiaRepository;
@@ -35,6 +37,7 @@ public class DanhGiaAppService : testtttt88AppService, IDanhGiaAppService
         _donHangRepository = donHangRepository;
         _cuaHangRepository = cuaHangRepository;
         _thongBaoRepository = thongBaoRepository;
+        _nhanVienRepository = nhanVienRepository;
         _danhGiaManager = danhGiaManager;
     }
 
@@ -203,6 +206,15 @@ public class DanhGiaAppService : testtttt88AppService, IDanhGiaAppService
             if (myShop != null)
             {
                 targetShopId = myShop.Id;
+            }
+            else
+            {
+                var staff = await _nhanVienRepository.FirstOrDefaultAsync(
+                    x => x.NguoiDungId == CurrentUser.GetId() && x.DangHoatDong);
+                if (staff != null)
+                {
+                    targetShopId = staff.CuaHangId;
+                }
             }
         }
 

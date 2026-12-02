@@ -722,3 +722,35 @@
     }
   }
 }
+
+.kdpay-header-link {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+
+  .kdpay-balance-tag {
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #6ee7b7;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 9999px;
+  }
+}
+
+.popover-nav-item.kdpay-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .p-badge-kdpay {
+    font-size: 11px;
+    font-weight: 700;
+    color: #059669;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+}

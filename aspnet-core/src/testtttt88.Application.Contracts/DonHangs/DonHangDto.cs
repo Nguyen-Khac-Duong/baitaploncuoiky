@@ -28,6 +28,30 @@ public class DonHangDto : FullAuditedEntityDto<Guid>
     public DateTime NgayTao { get; set; }
     public List<ChiTietDonHangDto> ChiTiet { get; set; } = new();
 
+    // Phương thức & Trạng thái thanh toán
+    public string PhuongThucThanhToan { get; set; } = "COD";
+    public bool DaThanhToan { get; set; } = false;
+    public string TrangThaiThanhToan { get; set; } = "ChuaThanhToan";
+
+    // Thông tin tài khoản ngân hàng của Shop thụ hưởng
+    public string? SoTaiKhoanNganHang { get; set; }
+    public string? TenNganHang { get; set; }
+    public string? TenChuTaiKhoan { get; set; }
+
+    // Thông tin Vận đơn ĐVVC & Truy vết nhân viên xử lý (RM-015, RM-016)
+    public string? DonViVanChuyen { get; set; }
+    public string? MaVanDon { get; set; }
+    public DateTime? ThoiGianLayHang { get; set; }
+    public string? NguoiXuLy { get; set; }
+    public string? GhiChuVanChuyen { get; set; }
+    public string? DiaChiShop { get; set; }
+    public string? SoDienThoaiShop { get; set; }
+    public string? AnhPOD { get; set; }
+    public bool DaNopCod { get; set; }
+    public DateTime? ThoiGianNopCod { get; set; }
+    public Guid? ShipperId { get; set; }
+    public string? TenShipper { get; set; }
+
     // Thông tin Trả hàng & Hoàn tiền
     public string? LyDoTraHang { get; set; }
     public string? GhiChuTraHang { get; set; }
@@ -83,6 +107,8 @@ public class CreateDonHangDto
     public string? MaVoucherShop { get; set; }
     public decimal TienGiamVoucherShop { get; set; }
     public string PhuongThucThanhToan { get; set; } = "COD"; // COD hoặc ChuyenKhoan
+    public bool DaThanhToan { get; set; } = false;
+    public string? TrangThai { get; set; }
 
     [Required]
     [MinLength(1, ErrorMessage = "Đơn hàng phải có ít nhất một sản phẩm.")]
@@ -108,6 +134,51 @@ public class ThongKeDashboardDto
     public int TongDonHang { get; set; }
     public decimal TongDoanhThu { get; set; }
     public int SanPhamHetHang { get; set; }
+    public int SanPhamSapHet { get; set; }
+    public int DonChoXacNhan { get; set; }
+    public int DonYeuCauTraHang { get; set; }
+}
+
+public class TaoVanDonHangLoatDto
+{
+    public List<Guid> DonHangIds { get; set; } = new();
+    public string DonViVanChuyen { get; set; } = "J&T Express";
+}
+
+public class WebhookVanChuyenDto
+{
+    public string MaVanDon { get; set; } = string.Empty;
+    public string SuKien { get; set; } = string.Empty; // PICKED_UP | DELIVERED | DELIVERY_FAILED
+    public string? GhiChu { get; set; }
+    public string? AnhPOD { get; set; }
+}
+
+public class QuetLayHangDto
+{
+    [Required]
+    [MaxLength(64)]
+    public string MaVanDon { get; set; } = string.Empty;
+
+    [MaxLength(128)]
+    public string? ShipperId { get; set; }
+}
+
+public class NopTienCodDto
+{
+    [Required]
+    public List<Guid> DonHangIds { get; set; } = new();
+
+    [MaxLength(128)]
+    public string? ShipperId { get; set; }
+}
+
+public class TaoVanDonTuMaDonDto
+{
+    [Required]
+    public List<string> MaDons { get; set; } = new();
+
+    [MaxLength(64)]
+    public string DonViVanChuyen { get; set; } = "J&T Express";
 }
 
 public class YeuCauTraHangDto
@@ -125,4 +196,16 @@ public class XuLyTraHangDto
     public bool DongY { get; set; }
 
     public string? PhanHoi { get; set; }
+}
+
+public class HuyDonHangInputDto
+{
+    public string? LyDoHuy { get; set; }
+    /// <summary>
+    /// "KDpay" (mặc định nếu đã có ví) hoặc "NganHang" (hoàn tiền trực tiếp về STK khi chưa đăng ký ví KDpay)
+    /// </summary>
+    public string? PhuongThucHoanTien { get; set; }
+    public string? TenNganHangHoan { get; set; }
+    public string? SoTaiKhoanHoan { get; set; }
+    public string? TenChuTaiKhoanHoan { get; set; }
 }

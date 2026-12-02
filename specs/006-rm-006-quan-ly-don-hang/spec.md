@@ -1,32 +1,49 @@
-# Feature Specification: RM-006 — Quản Lý Đơn Hàng Đa Cấp, Hoàn Trả & Đánh Giá
+# Feature Specification: RM-006 — Quản Lý Đơn Hàng Đa Cấp, Hủy Đơn & Quyết Toán Escrow
 
 **Feature Branch**: `006-rm-006-quan-ly-don-hang`  
-**Updated**: 2026-11-16 (Upgraded to Multi-tier Order Lifecycle, Refund & Review Triggers)  
+**Updated**: 2026-11-27 (Completed v2 Seller Upgrade)  
 **Status**: Completed  
 **Roadmap ID**: [RM-006](../../docs/roadmap.md#rm-006--quản-lý-đơn-hàng--đơn-hàng-của-tôi-don-hang-wave-2)  
+**Input**: Toàn bộ vòng đời xử lý đơn hàng đa cấp cho Buyer, Seller và Platform Admin, nâng cấp công cụ lọc, tìm kiếm, xem chi tiết/in phiếu giao hàng và kiểm soát chuyển trạng thái chặt chẽ cho Seller.
 
 ---
 
 ## User Scenarios & Testing
 
-### User Story 1 - Khách Hàng Theo Dõi Đơn Mua Tại "Đơn Hàng Của Tôi" (Priority: P1)
-Khách hàng truy cập `/don-hang-cua-toi` để xem danh sách các đơn hàng đã đặt:
-- Xem tiến độ vận chuyển (`cho_xu_ly`, `dang_giao`, `hoan_thanh`, `da_huy`, `yeu_cau_tra_hang`, `tra_hang`).
-- Khi đơn đang giao hoặc đã nhận: Xuất hiện nút **"Yêu Cầu Trả Hàng / Hoàn Tiền"**.
-- Khi đơn giao thành công (`hoan_thanh`): Xuất hiện nút **"Đánh Giá Sản Phẩm"** (chấm sao 1-5★ và gửi ảnh).
+### User Story 1 - Khách Hàng Theo Dõi, Hủy Đơn & Xác Nhận Nhận Hàng (`/don-hang-cua-toi`) (Priority: P1) [Đã hoàn thành]
+- Buyer chỉ tự hủy được khi đơn ở trạng thái `cho_xu_ly` (đã ẩn nút hủy và chặn ở API khi `dang_giao`).
+- Khi hủy đơn đã thanh toán online: hoàn tồn kho, giảm Escrow shop và hoàn 100% về Ví KDpay.
+- Khi đơn `dang_giao`, Buyer bấm "Đã nhận được hàng" $\rightarrow$ chuyển `hoan_thanh`, quyết toán Escrow sang Ví Shop (`DaQuyetToan = true`).
 
-### User Story 2 - Người Bán Quản Lý & Chuyển Trạng Thái Đơn Hàng Của Shop (Priority: P1)
-Chủ shop truy cập `/seller/don-hang` để quản lý các đơn hàng thuộc gian hàng của mình:
-- Cập nhật tiến độ: Xác nhận đơn -> Chuyển sang `dang_giao` (bắn thông báo shipper đang giao cho khách).
-- Hoàn tất giao hàng: Chuyển sang `hoan_thanh` (tự động quyết toán tiền từ Escrow sang Ví Khả Dụng và kích hoạt thông báo mời khách đánh giá).
-- Tiếp nhận và xử lý yêu cầu đổi trả / hoàn tiền từ người mua.
+---
 
-### User Story 3 - Admin Kiểm Soát Toàn Bộ Đơn Hàng Toàn Sàn (Priority: P2)
-Admin truy cập `/admin/don-hang` để giám sát toàn bộ các đơn hàng của tất cả các gian hàng trên sàn.
+### User Story 2 - Người Bán Quản Lý, Lọc & Xử Lý Đơn Hàng Tối Ưu (`/seller/don-hang`) (Priority: P1) [Nâng cấp v2]
+Chủ shop truy cập `/seller/don-hang` để vận hành đơn hàng hiệu quả với đầy đủ công cụ:
+- **6 Tab lọc trạng thái kèm badge đếm số lượng**:
+  1. `Tất cả`
+  2. `Chờ xác nhận` (`cho_xu_ly`)
+  3. `Đang giao` (`dang_giao`)
+  4. `Chờ duyệt trả hàng` (`yeu_cau_tra_hang`)
+  5. `Hoàn thành` (`hoan_thanh`)
+  6. `Đã hủy / Đã trả` (`da_huy`, `tra_hang`, `tu_choi_tra_hang`)
+- **Hỗ trợ URL Query Param `?tab=...`**: Tự động chọn đúng tab khi đi từ Action Center ở `/seller/tong-quan`.
+- **Thanh tìm kiếm tức thì**: Tìm theo `Mã đơn hàng`, `Tên khách hàng` hoặc `Số điện thoại`.
+- **Modal Chi Tiết Đơn & In Phiếu Giao Hàng**: Xem đầy đủ danh sách sản phẩm, địa chỉ giao nhận, ghi chú khách, bóc tách tiền hàng / hoa hồng sàn / thực nhận của shop, và nút **"In Phiếu Giao Hàng"** (mở print view sạch đẹp).
+- **Chặn chuyển trạng thái sai luồng**: Không cho phép chuyển từ `hoan_thanh`, `da_huy`, `tra_hang` quay ngược về `cho_xu_ly` hoặc `dang_giao` (cả trên UI lẫn `DoiTrangThaiAsync`).
+
+**Acceptance Scenarios**:
+1. **Given** shop có 15 đơn thuộc các trạng thái khác nhau, **When** chủ shop bấm tab `Chờ xác nhận` hoặc gõ số điện thoại khách, **Then** bảng lọc đúng các đơn thỏa mãn và badge trên tab hiển thị chính xác số lượng.
+2. **Given** chủ shop bấm "Xem chi tiết / Phiếu giao" trên một đơn hàng, **When** modal mở ra, **Then** hiển thị đầy đủ sản phẩm, tiền thực nhận sau hoa hồng và nút in phiếu giao hàng.
+3. **Given** đơn hàng đã `hoan_thanh` hoặc `da_huy`, **When** gọi `DoiTrangThaiAsync` cố chuyển ngược về `cho_xu_ly`, **Then** Backend ném `UserFriendlyException` từ chối.
+
+---
+
+### User Story 3 - Admin Giám Sát Đơn Hàng Toàn Sàn (`/admin/don-hang`) (Priority: P2) [Đã hoàn thành]
+Admin truy cập `/admin/don-hang` để tra cứu, lọc và giám sát toàn bộ đơn hàng của tất cả gian hàng trên sàn.
 
 ---
 
 ## Requirements & Backend Integration
-- **FR-001**: API ABP `IDonHangAppService`: `GetDonHangTongByNguoiDungAsync`, `DoiTrangThaiAsync`, `YeuCauTraHangAsync`, `XuLyTraHangAsync`.
-- **FR-002**: Tự động kích hoạt thông báo phân lập Buyer vs Seller tương ứng với từng sự kiện chuyển đổi trạng thái đơn hàng.
-- **FR-003**: Tự động giải phóng quỹ Escrow sang `SoDuKhaDung` khi đơn hàng thành công.
+- **FR-001**: API ABP `IDonHangAppService`: `GetDonHangTongByNguoiDungAsync`, `GetMyStoreOrdersAsync`, `GetPagedListAsync`, `DoiTrangThaiAsync`, `HuyDonHangAsync`, `XacNhanDaNhanHangAsync`.
+- **FR-002**: `DonHangAppService.DoiTrangThaiAsync` chặn chuyển trạng thái ngược từ đơn đã đóng (`hoan_thanh`, `da_huy`, `tra_hang`).
+- **FR-003**: `SellerDonHangComponent` dùng Angular Signals (`computed` filter theo tab + từ khóa + queryParam `tab`), bổ sung Modal Chi tiết & In phiếu giao hàng.

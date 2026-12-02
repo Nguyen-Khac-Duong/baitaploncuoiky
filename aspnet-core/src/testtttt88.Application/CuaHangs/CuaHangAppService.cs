@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using testtttt88.Permissions;
 using testtttt88.ViCuaHangs;
+using testtttt88.ViKDpays;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Entities;
@@ -15,17 +16,23 @@ namespace testtttt88.CuaHangs;
 public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
 {
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
+    private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
     private readonly IRepository<ViCuaHang, Guid> _viCuaHangRepository;
     private readonly CuaHangManager _cuaHangManager;
+    private readonly ViKDpayManager _viKDpayManager;
 
     public CuaHangAppService(
         IRepository<CuaHang, Guid> cuaHangRepository,
+        IRepository<NhanVienCuaHang, Guid> nhanVienRepository,
         IRepository<ViCuaHang, Guid> viCuaHangRepository,
-        CuaHangManager cuaHangManager)
+        CuaHangManager cuaHangManager,
+        ViKDpayManager viKDpayManager)
     {
         _cuaHangRepository = cuaHangRepository;
+        _nhanVienRepository = nhanVienRepository;
         _viCuaHangRepository = viCuaHangRepository;
         _cuaHangManager = cuaHangManager;
+        _viKDpayManager = viKDpayManager;
     }
 
     private static CuaHangDto MapToDto(CuaHang x)
@@ -50,10 +57,27 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
         };
     }
 
+    private static CuaHangDto MapPublicDto(CuaHang x)
+    {
+        return new CuaHangDto
+        {
+            Id = x.Id,
+            Ten = x.Ten,
+            Slug = x.Slug,
+            DiaChi = x.DiaChi,
+            Logo = x.Logo,
+            Banner = x.Banner,
+            MoTa = x.MoTa,
+            TrangThai = x.TrangThai,
+            PhanTramHoaHong = x.PhanTramHoaHong
+        };
+    }
+
     public virtual async Task<CuaHangDto> GetAsync(Guid id)
     {
         var cuaHang = await _cuaHangRepository.GetAsync(id);
-        return MapToDto(cuaHang);
+        var isOwnerOrAdmin = CurrentUser.IsInRole("admin") || (CurrentUser.Id.HasValue && cuaHang.ChuSoHuuId == CurrentUser.Id.Value);
+        return isOwnerOrAdmin ? MapToDto(cuaHang) : MapPublicDto(cuaHang);
     }
 
     public virtual async Task<CuaHangDto?> GetMyStoreAsync()
@@ -65,7 +89,28 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
 
         var userId = CurrentUser.GetId();
         var cuaHang = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
-        return cuaHang == null ? null : MapToDto(cuaHang);
+        if (cuaHang != null)
+        {
+            var dto = MapToDto(cuaHang);
+            dto.VaiTroTrongShop = "Owner";
+            return dto;
+        }
+
+        var staff = await _nhanVienRepository.FirstOrDefaultAsync(x => x.NguoiDungId == userId && x.DangHoatDong);
+        if (staff == null)
+        {
+            return null;
+        }
+
+        var staffShop = await _cuaHangRepository.FindAsync(staff.CuaHangId);
+        if (staffShop == null)
+        {
+            return null;
+        }
+
+        var staffDto = MapPublicDto(staffShop);
+        staffDto.VaiTroTrongShop = "Staff";
+        return staffDto;
     }
 
     public virtual async Task<CuaHangDto> GetBySlugAsync(string slug)
@@ -77,7 +122,8 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
             throw new UserFriendlyException($"Không tìm thấy gian hàng với đường dẫn '{slug}'");
         }
 
-        return MapToDto(cuaHang);
+        var isOwnerOrAdmin = CurrentUser.IsInRole("admin") || (CurrentUser.Id.HasValue && cuaHang.ChuSoHuuId == CurrentUser.Id.Value);
+        return isOwnerOrAdmin ? MapToDto(cuaHang) : MapPublicDto(cuaHang);
     }
 
     [Authorize]
@@ -86,6 +132,11 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
         if (CurrentUser.IsInRole("admin"))
         {
             throw new UserFriendlyException("Tài khoản Quản trị viên sàn (Admin) không được phép mở gian hàng! Vui lòng tạo tài khoản Người Dùng riêng để đăng ký Shop.");
+        }
+
+        if (CurrentUser.IsInRole("ShopStaff") || CurrentUser.IsInRole("CarrierLead") || CurrentUser.IsInRole("CarrierShipper"))
+        {
+            throw new UserFriendlyException("Tài khoản nội bộ (Nhân viên Shop / ĐVVC) không được phép đăng ký mở gian hàng riêng!");
         }
 
         var userId = CurrentUser.GetId();
@@ -101,11 +152,28 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
             moTa: input.MoTa
         );
 
-        // Khởi tạo ví cho gian hàng nếu chưa có
+        // Khởi tạo ví cho gian hàng nếu chưa có & liên thông 1:1 với Ví KDpay
+        var kdpay = await _viKDpayManager.GetWalletOrNullAsync(userId);
+        if (kdpay == null || !kdpay.DaKichHoat)
+        {
+            // Trường hợp (d): Chưa có Ví KDpay khi mở Gian hàng -> Tự động kích hoạt & liên kết Ví KDpay
+            kdpay = await _viKDpayManager.KichHoatViAsync(
+                userId,
+                input.SoDienThoai,
+                null,
+                tuDongTuShop: true
+            );
+        }
+
         var existingWallet = await _viCuaHangRepository.FirstOrDefaultAsync(x => x.CuaHangId == cuaHang.Id);
         if (existingWallet == null)
         {
-            await _viCuaHangRepository.InsertAsync(new ViCuaHang(GuidGenerator.Create(), cuaHang.Id));
+            // Trường hợp (c): Nếu user đã có số dư trong Ví KDpay -> Ví Gian hàng kế thừa đồng bộ ngay
+            var viMoi = new ViCuaHang(GuidGenerator.Create(), cuaHang.Id)
+            {
+                SoDuKhaDung = kdpay.SoDuKhaDung
+            };
+            await _viCuaHangRepository.InsertAsync(viMoi);
         }
 
         return MapToDto(cuaHang);

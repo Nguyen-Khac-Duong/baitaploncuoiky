@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,7 @@ using Volo.Abp;
 
 namespace testtttt88.Controllers;
 
+[Authorize]
 [Route("api/app/tep-tin")]
 public class TepTinController : testtttt88Controller
 {
@@ -39,6 +41,24 @@ public class TepTinController : testtttt88Controller
         if (string.IsNullOrWhiteSpace(extension) || !AllowedExtensions.Contains(extension))
         {
             throw new UserFriendlyException($"Định dạng tệp không được hỗ trợ ({extension}). Chỉ chấp nhận: .jpg, .jpeg, .png, .webp, .gif");
+        }
+
+        // Kiểm tra magic bytes để tránh giả mạo đuôi file
+        await using (var checkStream = file.OpenReadStream())
+        {
+            var header = new byte[12];
+            var read = await checkStream.ReadAsync(header, 0, header.Length);
+            var isValidImage =
+                (read >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF) || // JPEG
+                (read >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47) || // PNG
+                (read >= 4 && header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x38) || // GIF
+                (read >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46 &&
+                               header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50); // WEBP
+
+            if (!isValidImage)
+            {
+                throw new UserFriendlyException("Nội dung tệp không phải hình ảnh hợp lệ (JPEG/PNG/WEBP/GIF)!");
+            }
         }
 
         var webRoot = _environment.WebRootPath;

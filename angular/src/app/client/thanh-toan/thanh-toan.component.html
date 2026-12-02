@@ -322,6 +322,50 @@
                   <p class="m-desc">Sinh mã QR động kèm số tiền và mã đơn. Mở app ngân hàng quét là chuyển tiền tức thì, miễn phí 100%.</p>
                 </div>
               </label>
+
+              <!-- PHƯƠNG THỨC 3: VÍ ĐIỆN TỬ KDPAY -->
+              <label class="payment-method-card kdpay-card" [class.selected]="phuongThucThanhToan === 'KDpay'">
+                <input 
+                  type="radio" 
+                  name="ptThanhToan" 
+                  value="KDpay" 
+                  [checked]="phuongThucThanhToan === 'KDpay'" 
+                  (change)="phuongThucThanhToan = 'KDpay'" 
+                />
+                <div class="method-body">
+                  <div class="method-title">
+                    <span class="m-icon">⚡</span>
+                    <strong>Ví Điện Tử KDpay (Thanh toán 1 chạm)</strong>
+                    @if (viKDpay(); as w) {
+                      @if (!w.daKichHoat) {
+                        <span class="tag-kdpay-balance insufficient">Chưa kích hoạt</span>
+                      } @else {
+                        <span class="tag-kdpay-balance" [class.insufficient]="w.soDuKhaDung < tongThanhToanSauGiam()">
+                          Số dư: {{ formatTien(w.soDuKhaDung) }}
+                        </span>
+                      }
+                    }
+                  </div>
+                  <p class="m-desc">Trừ tiền trực tiếp vào số dư Ví KDpay tức thì. Tự động hoàn tiền 100% vào ví khi hủy đơn hoặc trả hàng.</p>
+                  @if (phuongThucThanhToan === 'KDpay' && xacThucService.daDangNhap()) {
+                    @if (!viKDpay() || !viKDpay()?.daKichHoat) {
+                      <div style="margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" (click)="$event.stopPropagation(); diDenTrangViKDpay()" style="background: #2563eb; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                          ⚡ Đến trang Kích hoạt Ví KDpay →
+                        </button>
+                        <small style="color: #64748b;">Hoặc chọn <strong>Quét mã QR Ngân Hàng (VietQR)</strong> ở trên nếu không muốn mở ví.</small>
+                      </div>
+                    } @else if ((viKDpay()?.soDuKhaDung || 0) < tongThanhToanSauGiam()) {
+                      <div style="margin-top: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" (click)="$event.stopPropagation(); diDenTrangViKDpay()" style="background: #10b981; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                          ⚡ Nạp thêm tiền tại Ví KDpay →
+                        </button>
+                        <small style="color: #ef4444;">Còn thiếu {{ formatTien(tongThanhToanSauGiam() - (viKDpay()?.soDuKhaDung || 0)) }}</small>
+                      </div>
+                    }
+                  }
+                </div>
+              </label>
             </div>
           </div>
 
@@ -371,6 +415,8 @@
             >
               @if (dangDatHang) {
                 <span class="spinner"></span> Đang Tạo Đơn Hàng...
+              } @else if (phuongThucThanhToan === 'KDpay') {
+                ⚡ Thanh Toán Ngay Bằng Ví KDpay
               } @else {
                 🚀 Xác Nhận Đặt Hàng ({{ phuongThucThanhToan === 'COD' ? 'COD' : 'VietQR' }})
               }
@@ -407,18 +453,19 @@
   }
 
   <!-- MODAL VIETQR THANH TOÁN -->
-  @if (hienModalVietQR && donHangTongVuaTao) {
-    <div class="modal-overlay" (click)="hienModalVietQR = false">
+  <!-- MODAL VIETQR THANH TOÁN (PHƯƠNG ÁN 2: QUÉT TRƯỚC, CHUYỂN KHOẢN XONG MỚI TẠO ĐƠN) -->
+  @if (hienModalVietQR) {
+    <div class="modal-overlay" (click)="dongModalQR()">
       <div class="vietqr-modal-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h3>📱 Quét Mã VietQR Chuyển Khoản Đơn Hàng</h3>
-          <button class="btn-close" (click)="hienModalVietQR = false">✕</button>
+          <button class="btn-close" (click)="dongModalQR()" title="Đóng">✕</button>
         </div>
 
         <div class="modal-body">
           <div class="qr-code-wrapper">
             <img 
-              [src]="getVietQrUrl(donHangTongVuaTao.maDonTong, tongThanhToanSauGiam())" 
+              [src]="getVietQrUrl(maChuyenKhoanTam, tongThanhToanSauGiam())" 
               alt="VietQR MBBank" 
               class="qr-image"
             />
@@ -445,9 +492,16 @@
             </div>
             <div class="bank-row">
               <span class="label">Nội dung CK:</span>
-              <span class="value font-bold text-primary copyable" (click)="saoChep(donHangTongVuaTao.maDonTong, 'Nội dung chuyển khoản')">
-                {{ donHangTongVuaTao.maDonTong }} <span class="btn-copy">📋 Copy</span>
+              <span class="value font-bold text-primary copyable" (click)="saoChep(maChuyenKhoanTam, 'Nội dung chuyển khoản')">
+                {{ maChuyenKhoanTam }} <span class="btn-copy">📋 Copy</span>
               </span>
+            </div>
+          </div>
+
+          <div class="escrow-notice-box" style="margin-top: 12px; padding: 10px 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 0.85rem; color: #166534; display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 1.2rem;">🛡️</span>
+            <div>
+              <strong>Bảo Chứng Ký Quỹ Sàn (Escrow):</strong> Tiền của bạn được giữ an toàn tại Quỹ Ký Quỹ Sàn và nảy vào Ví tạm giữ của Shop, chỉ quyết toán cho Shop rút khi bạn nhận hàng thành công.
             </div>
           </div>
 
@@ -456,9 +510,16 @@
           </div>
         </div>
 
-        <div class="modal-footer">
-          <button class="btn-confirm-transfer" (click)="xacNhanDaChuyenKhoan()">
-            ✓ Tôi Đã Chuyển Khoản Thành Công
+        <div class="modal-footer qr-modal-footer">
+          <button type="button" class="btn-cancel-transfer" [disabled]="dangXacNhanChuyenKhoan" (click)="dongModalQR()">
+            ✕ Đóng / Chưa Chuyển Tiền
+          </button>
+          <button type="button" class="btn-confirm-transfer" [disabled]="dangXacNhanChuyenKhoan" (click)="xacNhanDaChuyenKhoan()">
+            @if (dangXacNhanChuyenKhoan) {
+              <span>⏳ Đang tạo đơn & xác nhận...</span>
+            } @else {
+              ✓ Tôi Đã Chuyển Khoản Xong
+            }
           </button>
         </div>
       </div>

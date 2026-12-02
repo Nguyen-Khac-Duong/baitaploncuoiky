@@ -1,7 +1,8 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, computed } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
+import { filter, map, switchMap } from 'rxjs';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { ThongBaoService } from '../../he-thong/dich-vu/thong-bao.service';
 import { XacThucService } from '../../he-thong/dich-vu/xac-thuc.service';
@@ -10,13 +11,14 @@ import { SanPham, CuaHang, DanhGiaSanPham, ThongKeDanhGia, VoucherItem } from '.
 @Component({
   selector: 'app-chi-tiet-san-pham',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, RouterLink],
   templateUrl: './chi-tiet-san-pham.component.html',
   styleUrl: './chi-tiet-san-pham.component.scss'
 })
 export class ChiTietSanPhamComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly duLieuService = inject(DuLieuService);
   private readonly thongBaoService = inject(ThongBaoService);
   private readonly xacThucService = inject(XacThucService);
@@ -51,12 +53,29 @@ export class ChiTietSanPhamComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      const id = params.get('id');
-      if (id) {
-        this.taiChiTietSanPham(id);
-      }
-    });
+    this.route.paramMap
+      .pipe(
+        map(params => params.get('id')),
+        filter((id): id is string => !!id),
+        switchMap(id => {
+          this.dangTai.set(true);
+          this.soLuongMua.set(1);
+          return this.duLieuService.getSanPhamById(id);
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: (sp) => {
+          this.sanPham.set(sp);
+          this.dangTai.set(false);
+          this.khoiTaoChiTietSauKhiTai(sp);
+        },
+        error: () => {
+          this.dangTai.set(false);
+          this.thongBaoService.thatBai('Không tìm thấy sản phẩm hoặc sản phẩm đã ngừng kinh doanh.', 'Lỗi tải dữ liệu');
+          this.router.navigate(['/cua-hang']);
+        }
+      });
   }
 
   taiChiTietSanPham(id: string): void {
@@ -67,50 +86,53 @@ export class ChiTietSanPhamComponent implements OnInit {
       next: (sp) => {
         this.sanPham.set(sp);
         this.dangTai.set(false);
-
-        // Tải thông tin gian hàng
-        if (sp.cuaHangSlug) {
-          this.taiThongTinShopTheoSlug(sp.cuaHangSlug);
-        } else if (sp.cuaHangId) {
-          this.taiThongTinShopTheoId(sp.cuaHangId);
-        }
-
-        // Tải đánh giá sản phẩm thực tế
-        this.taiDanhGia(id);
-
-        // Tải voucher khả dụng của Shop và Sàn
-        if (sp.cuaHangId) {
-          this.duLieuService.getDanhSachVoucherShop(sp.cuaHangId).subscribe({
-            next: (shopVouchers) => {
-              this.duLieuService.getDanhSachVoucherSan().subscribe({
-                next: (sanVouchers) => {
-                  const combined = [...(shopVouchers || []), ...(sanVouchers || [])];
-                  this.danhSachVoucherHienThi.set(combined);
-                },
-                error: () => this.danhSachVoucherHienThi.set(shopVouchers || [])
-              });
-            },
-            error: () => {
-              this.duLieuService.getDanhSachVoucherSan().subscribe({
-                next: (sanVouchers) => this.danhSachVoucherHienThi.set(sanVouchers || [])
-              });
-            }
-          });
-        }
-
-        // Tải danh sách sản phẩm liên quan (cùng danh mục)
-        this.duLieuService.getDanhSachSanPham().subscribe({
-          next: (allProds) => {
-            const related = allProds
-              .filter(item => item.id !== sp.id && (item.danhMuc === sp.danhMuc || item.cuaHangId === sp.cuaHangId))
-              .slice(0, 4);
-            this.sanPhamLienQuan.set(related);
-          }
-        });
+        this.khoiTaoChiTietSauKhiTai(sp);
       },
       error: () => {
         this.dangTai.set(false);
         this.thongBaoService.thatBai('Không thể tải thông tin sản phẩm!', 'Lỗi');
+      }
+    });
+  }
+
+  private khoiTaoChiTietSauKhiTai(sp: SanPham): void {
+    // Tải thông tin gian hàng
+    if (sp.cuaHangSlug) {
+      this.taiThongTinShopTheoSlug(sp.cuaHangSlug);
+    } else if (sp.cuaHangId) {
+      this.taiThongTinShopTheoId(sp.cuaHangId);
+    }
+
+    // Tải đánh giá sản phẩm thực tế
+    this.taiDanhGia(sp.id);
+
+    // Tải voucher khả dụng của Shop và Sàn
+    if (sp.cuaHangId) {
+      this.duLieuService.getDanhSachVoucherShop(sp.cuaHangId).subscribe({
+        next: (shopVouchers) => {
+          this.duLieuService.getDanhSachVoucherSan().subscribe({
+            next: (sanVouchers) => {
+              const combined = [...(shopVouchers || []), ...(sanVouchers || [])];
+              this.danhSachVoucherHienThi.set(combined);
+            },
+            error: () => this.danhSachVoucherHienThi.set(shopVouchers || [])
+          });
+        },
+        error: () => {
+          this.duLieuService.getDanhSachVoucherSan().subscribe({
+            next: (sanVouchers) => this.danhSachVoucherHienThi.set(sanVouchers || [])
+          });
+        }
+      });
+    }
+
+    // Tải danh sách sản phẩm liên quan (cùng danh mục)
+    this.duLieuService.getDanhSachSanPham().subscribe({
+      next: (allProds) => {
+        const related = allProds
+          .filter(item => item.id !== sp.id && (item.danhMuc === sp.danhMuc || item.cuaHangId === sp.cuaHangId))
+          .slice(0, 4);
+        this.sanPhamLienQuan.set(related);
       }
     });
   }

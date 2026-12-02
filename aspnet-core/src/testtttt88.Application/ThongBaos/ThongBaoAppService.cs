@@ -109,6 +109,18 @@ public class ThongBaoAppService : testtttt88AppService, IThongBaoAppService
         return query.Count(x => !x.DaDoc && x.DoiTuong == ThongBao.DoiTuongBuyer && x.NguoiDungId == userId);
     }
 
+    private async Task KiemTraQuyenThongBaoAsync(ThongBao tb)
+    {
+        if (CurrentUser.IsInRole("admin")) return;
+        var userId = CurrentUser.GetId();
+        var shopId = await GetCurrentShopIdAsync();
+        var isOwner = tb.NguoiDungId == userId || (shopId.HasValue && tb.CuaHangId == shopId.Value);
+        if (!isOwner)
+        {
+            throw new UserFriendlyException("Bạn không có quyền thao tác trên thông báo của người dùng khác!");
+        }
+    }
+
     /// <summary>
     /// Đánh dấu đã đọc một thông báo
     /// </summary>
@@ -120,6 +132,7 @@ public class ThongBaoAppService : testtttt88AppService, IThongBaoAppService
             throw new EntityNotFoundException(typeof(ThongBao), id);
         }
 
+        await KiemTraQuyenThongBaoAsync(tb);
         tb.DanhDauDaDoc();
         await _thongBaoRepository.UpdateAsync(tb);
         return MapToDto(tb);
@@ -135,26 +148,19 @@ public class ThongBaoAppService : testtttt88AppService, IThongBaoAppService
         var shopId = isSeller ? await GetCurrentShopIdAsync() : null;
 
         var query = await _thongBaoRepository.GetQueryableAsync();
-        List<ThongBao> unread;
+        var filtered = isSeller
+            ? query.Where(x => !x.DaDoc && x.DoiTuong == ThongBao.DoiTuongSeller &&
+                               ((shopId.HasValue && x.CuaHangId == shopId.Value) || x.NguoiDungId == userId))
+            : query.Where(x => !x.DaDoc && x.DoiTuong == ThongBao.DoiTuongBuyer && x.NguoiDungId == userId);
 
-        if (isSeller)
-        {
-            unread = query
-                .Where(x => !x.DaDoc && x.DoiTuong == ThongBao.DoiTuongSeller &&
-                            ((shopId.HasValue && x.CuaHangId == shopId.Value) || x.NguoiDungId == userId))
-                .ToList();
-        }
-        else
-        {
-            unread = query
-                .Where(x => !x.DaDoc && x.DoiTuong == ThongBao.DoiTuongBuyer && x.NguoiDungId == userId)
-                .ToList();
-        }
-
+        var unread = await AsyncExecuter.ToListAsync(filtered);
         foreach (var item in unread)
         {
             item.DanhDauDaDoc();
-            await _thongBaoRepository.UpdateAsync(item);
+        }
+        if (unread.Count > 0)
+        {
+            await _thongBaoRepository.UpdateManyAsync(unread);
         }
     }
 
@@ -163,7 +169,14 @@ public class ThongBaoAppService : testtttt88AppService, IThongBaoAppService
     /// </summary>
     public virtual async Task XoaThongBaoAsync(Guid id)
     {
-        await _thongBaoRepository.DeleteAsync(id);
+        var tb = await _thongBaoRepository.FindAsync(id);
+        if (tb == null)
+        {
+            throw new EntityNotFoundException(typeof(ThongBao), id);
+        }
+
+        await KiemTraQuyenThongBaoAsync(tb);
+        await _thongBaoRepository.DeleteAsync(tb);
     }
 
     /// <summary>
@@ -176,25 +189,15 @@ public class ThongBaoAppService : testtttt88AppService, IThongBaoAppService
         var shopId = isSeller ? await GetCurrentShopIdAsync() : null;
 
         var query = await _thongBaoRepository.GetQueryableAsync();
-        List<ThongBao> list;
+        var filtered = isSeller
+            ? query.Where(x => x.DoiTuong == ThongBao.DoiTuongSeller &&
+                               ((shopId.HasValue && x.CuaHangId == shopId.Value) || x.NguoiDungId == userId))
+            : query.Where(x => x.DoiTuong == ThongBao.DoiTuongBuyer && x.NguoiDungId == userId);
 
-        if (isSeller)
+        var list = await AsyncExecuter.ToListAsync(filtered);
+        if (list.Count > 0)
         {
-            list = query
-                .Where(x => x.DoiTuong == ThongBao.DoiTuongSeller &&
-                            ((shopId.HasValue && x.CuaHangId == shopId.Value) || x.NguoiDungId == userId))
-                .ToList();
-        }
-        else
-        {
-            list = query
-                .Where(x => x.DoiTuong == ThongBao.DoiTuongBuyer && x.NguoiDungId == userId)
-                .ToList();
-        }
-
-        foreach (var item in list)
-        {
-            await _thongBaoRepository.DeleteAsync(item);
+            await _thongBaoRepository.DeleteManyAsync(list);
         }
     }
 }

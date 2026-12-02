@@ -202,6 +202,14 @@
                 <span class="p-text">Đơn Mua Của Tôi</span>
               </a>
 
+              <a routerLink="/vi-kdpay" class="popover-nav-item kdpay-item" (click)="hienDropdownUser = false">
+                <span class="p-icon">⚡</span>
+                <span class="p-text">Ví Điện Tử KDpay</span>
+                @if (duLieuService.viKDpaySignal(); as w) {
+                  <span class="p-badge-kdpay">{{ formatTien(w.soDuKhaDung) }}</span>
+                }
+              </a>
+
               <a routerLink="/tai-khoan" [queryParams]="{ tab: 'voucher' }" class="popover-nav-item" (click)="hienDropdownUser = false">
                 <span class="p-icon">🎟️</span>
                 <span class="p-text">Kho Voucher Của Tôi</span>

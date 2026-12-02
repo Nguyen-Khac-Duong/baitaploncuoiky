@@ -121,6 +121,7 @@ export class DonHangComponent implements OnInit {
   layTenTrangThai(trangThai: TrangThaiDonHang): string {
     const mapTrangThai: Record<TrangThaiDonHang, string> = {
       cho_xu_ly: 'Chờ xử lý',
+      cho_lay_hang: 'Chờ lấy hàng',
       dang_giao: 'Đang giao',
       hoan_thanh: 'Hoàn thành',
       da_huy: 'Đã hủy',
@@ -134,6 +135,7 @@ export class DonHangComponent implements OnInit {
   getTrangThaiColor(trangThai: TrangThaiDonHang): string {
     switch (trangThai) {
       case 'cho_xu_ly': return 'processing';
+      case 'cho_lay_hang': return 'cyan';
       case 'dang_giao': return 'warning';
       case 'hoan_thanh': return 'success';
       case 'da_huy': return 'error';

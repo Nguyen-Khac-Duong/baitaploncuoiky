@@ -103,7 +103,36 @@ export class DangNhapComponent implements OnInit {
             return;
           }
 
-          // 2. Người dùng thông thường (Khách hàng / Chủ shop)
+          // 2. Tài khoản Nhân viên Shop (Sub-account) -> Vào thẳng Kênh Người Bán
+          if (this.xacThucService.isShopStaff()) {
+            this.sellerState.taiThongTinShop().subscribe({
+              next: () => {
+                this.thongBaoService.thanhCong(
+                  `Chào mừng Nhân viên ${user.hoTen} vào Kênh Người Bán!`,
+                  'Đăng nhập thành công'
+                );
+                this.router.navigateByUrl('/seller/don-hang');
+              },
+              error: () => {
+                this.router.navigateByUrl('/seller/don-hang');
+              }
+            });
+            return;
+          }
+
+          // 2b. Tài khoản Bưu cục ĐVVC (CarrierLead / CarrierShipper) -> Vào thẳng cổng ĐVVC
+          if (this.xacThucService.isCarrierLead()) {
+            this.thongBaoService.thanhCong(`Chào mừng Trưởng Bưu Cục ${user.hoTen}!`, 'Đăng nhập thành công');
+            this.router.navigateByUrl('/van-chuyen');
+            return;
+          }
+          if (this.xacThucService.isCarrierShipper()) {
+            this.thongBaoService.thanhCong(`Chào mừng Shipper ${user.hoTen}!`, 'Đăng nhập thành công');
+            this.router.navigateByUrl('/shipper');
+            return;
+          }
+
+          // 3. Người dùng thông thường (Khách hàng / Chủ shop)
           this.sellerState.taiThongTinShop().subscribe({
             next: (shop) => {
               if (shop && shop.trangThai === 'HoatDong' && (!returnUrl || returnUrl === '/seller')) {
