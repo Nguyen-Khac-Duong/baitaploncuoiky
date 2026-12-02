@@ -23,4 +23,5 @@ export const environment = {
       rootNamespace: 'testtttt88',
     },
   },
-} as Environment;
+  googleClientId: '643445399048-2r2qbikevgbs04ktd1ruc1fsfsc63ekm.apps.googleusercontent.com',
+} as Environment & { googleClientId?: string };

@@ -52,7 +52,11 @@ import {
   NhanVienVanChuyen,
   DangKyLeadVanChuyenInput,
   TaoShipperInput,
-  GanShipperDonHangInput
+  GanShipperDonHangInput,
+  NhatKyHoatDongShop,
+  GhiNhanXuatCsvDonHangInput,
+  LocNhatKyShopInput,
+  ThongKeNhanVien
 } from '../../shared/mo-hinh/du-lieu.model';
 import { environment } from '../../../environments/environment';
 
@@ -1008,6 +1012,28 @@ export class DuLieuService {
 
   xoaNhanVienCuaHang(id: string): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/${id}`);
+  }
+
+  getNhatKyDonHang(donHangId: string): Observable<NhatKyHoatDongShop[]> {
+    return this.http.get<NhatKyHoatDongShop[]>(`${this.apiUrl}/api/app/don-hang/nhat-ky-don-hang/${donHangId}`);
+  }
+
+  ghiNhanXuatCsv(input: GhiNhanXuatCsvDonHangInput): Observable<number> {
+    return this.http.post<number>(`${this.apiUrl}/api/app/don-hang/ghi-nhan-xuat-csv`, input);
+  }
+
+  getNhatKyHoatDongShop(input?: LocNhatKyShopInput): Observable<NhatKyHoatDongShop[]> {
+    const params: string[] = [];
+    if (input?.nguoiThucHienId) params.push(`NguoiThucHienId=${encodeURIComponent(input.nguoiThucHienId)}`);
+    if (input?.loaiDoiTuong && input.loaiDoiTuong !== 'all') params.push(`LoaiDoiTuong=${encodeURIComponent(input.loaiDoiTuong)}`);
+    if (input?.tuKhoa?.trim()) params.push(`TuKhoa=${encodeURIComponent(input.tuKhoa.trim())}`);
+    if (input?.maxResultCount) params.push(`MaxResultCount=${input.maxResultCount}`);
+    const query = params.length ? `?${params.join('&')}` : '';
+    return this.http.get<NhatKyHoatDongShop[]>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/nhat-ky-hoat-dong-shop${query}`);
+  }
+
+  getThongKeHieuSuatNhanVien(): Observable<ThongKeNhanVien[]> {
+    return this.http.get<ThongKeNhanVien[]>(`${this.apiUrl}/api/app/nhan-vien-cua-hang/thong-ke-hieu-suat-nhan-vien`);
   }
 
   // === ĐÁNH GIÁ SẢN PHẨM & PHẢN HỒI GIAN HÀNG ===

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
+using testtttt88.CuaHangs;
 using Volo.Abp;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Identity;
@@ -19,19 +20,22 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
     private readonly IdentityUserManager _userManager;
     private readonly IdentityRoleManager _roleManager;
     private readonly IStringEncryptionService _encryptionService;
+    private readonly NhatKyHoatDongShopManager _nhatKyManager;
 
     public NhanVienVanChuyenAppService(
         IRepository<NhanVienVanChuyen, Guid> carrierRepo,
         IRepository<DonHang, Guid> donHangRepo,
         IdentityUserManager userManager,
         IdentityRoleManager roleManager,
-        IStringEncryptionService encryptionService)
+        IStringEncryptionService encryptionService,
+        NhatKyHoatDongShopManager nhatKyManager)
     {
         _carrierRepo = carrierRepo;
         _donHangRepo = donHangRepo;
         _userManager = userManager;
         _roleManager = roleManager;
         _encryptionService = encryptionService;
+        _nhatKyManager = nhatKyManager;
     }
 
     private async Task EnsureRoleExistsAsync(string roleName)
@@ -289,6 +293,19 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
         }
 
         await _donHangRepo.UpdateAsync(donHang, autoSave: true);
+
+        await _nhatKyManager.GhiNhanAsync(
+            donHang.CuaHangId,
+            NhatKyHoatDongShop.DoiTuongDonHang,
+            input.ShipperNhanVienId.HasValue ? "PhanCongShipper" : "GoPhanCongShipper",
+            input.ShipperNhanVienId.HasValue ? $"Điều phối Shipper: {donHang.TenShipper}" : "Gỡ phân công Shipper",
+            input.ShipperNhanVienId.HasValue
+                ? $"Bưu cục đã phân công Shipper {donHang.TenShipper} phụ trách giao đơn #{donHang.MaDon} ({donHang.MaVanDon})."
+                : $"Bưu cục đã gỡ phân công Shipper cho đơn #{donHang.MaDon}.",
+            donHang.Id,
+            donHang.MaDon
+        );
+
         return new DonHangDto
         {
             Id = donHang.Id,

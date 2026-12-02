@@ -67,6 +67,7 @@ public class testtttt88DbContext :
     public DbSet<DanhMuc> DanhMucs { get; set; }
     public DbSet<CuaHang> CuaHangs { get; set; }
     public DbSet<NhanVienCuaHang> NhanVienCuaHangs { get; set; }
+    public DbSet<NhatKyHoatDongShop> NhatKyHoatDongShops { get; set; }
     public DbSet<SanPham> SanPhams { get; set; }
     public DbSet<DonHangTong> DonHangTongs { get; set; }
     public DbSet<DonHang> DonHangs { get; set; }
@@ -414,6 +415,25 @@ public class testtttt88DbContext :
             b.Property(x => x.MatKhauMaHoa).HasMaxLength(512);
             b.HasIndex(x => x.NguoiDungId);
             b.HasIndex(x => x.LeadId);
+        });
+
+        builder.Entity<NhatKyHoatDongShop>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "NhatKyHoatDongShops", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.MaDoiTuong).HasMaxLength(128);
+            b.Property(x => x.LoaiDoiTuong).IsRequired().HasMaxLength(32);
+            b.Property(x => x.HanhDong).IsRequired().HasMaxLength(64);
+            b.Property(x => x.TieuDe).IsRequired().HasMaxLength(256);
+            b.Property(x => x.MoTa).IsRequired().HasMaxLength(1024);
+            b.Property(x => x.TenNguoiThucHien).IsRequired().HasMaxLength(128);
+            b.Property(x => x.VaiTroNguoiThucHien).IsRequired().HasMaxLength(32);
+
+            b.HasIndex(x => x.CuaHangId);
+            b.HasIndex(x => x.DonHangId);
+            b.HasIndex(x => x.NguoiThucHienId);
+            b.HasIndex(x => x.LoaiDoiTuong);
+            b.HasIndex(x => x.CreationTime);
         });
     }
 }

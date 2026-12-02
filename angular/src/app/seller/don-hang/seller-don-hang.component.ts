@@ -14,7 +14,8 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { SellerStateService } from '../services/seller-state.service';
-import { DonHang, TrangThaiDonHang } from '../../shared/mo-hinh/du-lieu.model';
+import { layThongTinVaiTroLog } from '../services/nhat-ky-helper';
+import { DonHang, NhatKyHoatDongShop, TrangThaiDonHang } from '../../shared/mo-hinh/du-lieu.model';
 import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
 
 @Component({
@@ -97,15 +98,6 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
             (click)="taoVanDonHangLoat()"
           >
             📦 Tạo Vận Đơn Hàng Loạt ({{ soDonChoXuLyDaChon() }})
-          </button>
-          <button
-            nz-button
-            nzType="default"
-            nzSize="small"
-            [disabled]="selectedIds().size === 0"
-            (click)="moModalInHangLoat()"
-          >
-            🖨️ In Phiếu Hàng Loạt ({{ selectedIds().size }})
           </button>
           <button
             nz-button
@@ -301,10 +293,10 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
       <!-- MODAL CHI TIẾT ĐƠN HÀNG & IN PHIẾU GIAO HÀNG -->
       <nz-modal
         [(nzVisible)]="hienModalChiTiet"
-        nzTitle="📦 Chi Tiết Đơn Hàng & Phiếu Giao Hàng"
+        nzTitle="📦 Chi Tiết Đơn Hàng & Nhật Ký Xử Lý"
         (nzOnCancel)="hienModalChiTiet = false"
         [nzFooter]="null"
-        [nzWidth]="620"
+        [nzWidth]="740"
       >
         <ng-container *nzModalContent>
           @if (dhChiTiet) {
@@ -359,55 +351,56 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
                 </div>
               </div>
 
+              <!-- NHẬT KÝ ĐƠN HÀNG TỪ ĐẦU ĐẾN ĐUÔI -->
+              <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; background: #ffffff;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                  <div>
+                    <strong style="font-size: 14px; color: #0f172a;">📜 Nhật Ký Xử Lý Đơn Hàng (Từ Đầu Đến Đuôi)</strong>
+                    <div style="font-size: 12px; color: #64748b;">Ghi nhận bất biến toàn bộ thao tác của Khách, Nhân viên, Chủ shop & ĐVVC</div>
+                  </div>
+                  <button nz-button nzSize="small" nzType="default" [nzLoading]="dangTaiNhatKy()" (click)="taiNhatKyDonHang(dhChiTiet.id)">
+                    🔄 Tải lại
+                  </button>
+                </div>
+
+                @if (dangTaiNhatKy()) {
+                  <div style="padding: 14px; text-align: center; color: #64748b; font-size: 13px;">Đang tải nhật ký đơn hàng...</div>
+                } @else if (nhatKyDonHang().length === 0) {
+                  <div style="padding: 12px; text-align: center; color: #94a3b8; font-size: 13px;">Chưa có dữ liệu nhật ký.</div>
+                } @else {
+                  <div class="order-audit-timeline">
+                    @for (log of nhatKyDonHang(); track log.id + log.creationTime; let last = $last) {
+                      <div class="audit-step" [class.last-step]="last">
+                        <div class="audit-rail">
+                          <span class="audit-dot" [style.background]="layThongTinVaiTroLog(log.vaiTroNguoiThucHien).mauCham"></span>
+                          @if (!last) {
+                            <span class="audit-line"></span>
+                          }
+                        </div>
+                        <div class="audit-body">
+                          <div class="audit-head">
+                            <strong style="color: #0f172a; font-size: 13px;">{{ log.tieuDe }}</strong>
+                            <span style="font-size: 11.5px; color: #64748b;">{{ log.creationTime | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                          </div>
+                          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0;">
+                            <nz-tag [nzColor]="layThongTinVaiTroLog(log.vaiTroNguoiThucHien).mauTag" style="margin: 0; font-size: 11px;">
+                              {{ layThongTinVaiTroLog(log.vaiTroNguoiThucHien).nhan }}
+                            </nz-tag>
+                            <span style="font-size: 12.5px; font-weight: 600; color: #334155;">{{ log.tenNguoiThucHien }}</span>
+                          </div>
+                          <div style="font-size: 12.5px; color: #475569; line-height: 1.45;">{{ log.moTa }}</div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
               <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
                 <button nz-button nzType="default" (click)="hienModalChiTiet = false">Đóng</button>
-                <button nz-button nzType="primary" (click)="inPhieuGiaoHang()">🖨️ In Phiếu Giao Hàng</button>
               </div>
             </div>
           }
-        </ng-container>
-      </nz-modal>
-
-      <!-- MODAL IN PHIẾU GIAO HÀNG HÀNG LOẠT (RM-015) -->
-      <nz-modal
-        [(nzVisible)]="hienModalInHangLoat"
-        nzTitle="🖨️ In Phiếu Giao Hàng Hàng Loạt"
-        (nzOnCancel)="hienModalInHangLoat = false"
-        [nzFooter]="null"
-        [nzWidth]="760"
-      >
-        <ng-container *nzModalContent>
-          <div style="display: flex; flex-direction: column; gap: 16px; max-height: 65vh; overflow-y: auto;">
-            @for (dh of danhSachInHangLoat; track dh.id) {
-              <div style="border: 2px dashed #334155; border-radius: 8px; padding: 14px; background: #fff;">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; margin-bottom: 10px;">
-                  <div>
-                    <strong style="font-size: 16px;">{{ dh.donViVanChuyen || donViVanChuyenMacDinh }}</strong>
-                    <div style="font-size: 12px; color: #64748b;">Mã đơn: #{{ dh.maDon }}</div>
-                  </div>
-                  <div style="text-align: right;">
-                    <div style="font-family: monospace; font-size: 15px; font-weight: 700; letter-spacing: 1px; background: #f1f5f9; padding: 4px 10px; border-radius: 4px;">
-                      {{ dh.maVanDon || ('CHUA-CO-MVD-' + dh.maDon) }}
-                    </div>
-                  </div>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px;">
-                  <div>
-                    <div><strong>Người nhận:</strong> {{ dh.tenKhachHang }} ({{ dh.soDienThoai }})</div>
-                    <div><strong>Địa chỉ:</strong> {{ dh.diaChi }}</div>
-                  </div>
-                  <div style="text-align: right;">
-                    <div><strong>Thu hộ (COD):</strong> {{ dh.daThanhToan ? '0 ₫ (Đã TT)' : formatTien(dh.tongTien) }}</div>
-                    <div><strong>Tổng SL:</strong> {{ dh.chiTiet.length }} mặt hàng</div>
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-            <button nz-button nzType="default" (click)="hienModalInHangLoat = false">Đóng</button>
-            <button nz-button nzType="primary" (click)="inPhieuGiaoHang()">🖨️ Xác Nhận In ({{ danhSachInHangLoat.length }} phiếu)</button>
-          </div>
         </ng-container>
       </nz-modal>
     </div>
@@ -532,6 +525,56 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
         margin-top: 10px;
       }
     }
+    .order-audit-timeline {
+      display: flex;
+      flex-direction: column;
+      max-height: 300px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .audit-step {
+      display: flex;
+      gap: 12px;
+      min-height: 54px;
+    }
+    .audit-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 14px;
+      flex-shrink: 0;
+      padding-top: 4px;
+    }
+    .audit-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .audit-line {
+      width: 2px;
+      flex: 1;
+      background: #e2e8f0;
+      margin-top: 4px;
+    }
+    .audit-body {
+      flex: 1;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed #f1f5f9;
+      margin-bottom: 8px;
+    }
+    .audit-step.last-step .audit-body {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 2px;
+    }
+    .audit-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   `]
 })
 export class SellerDonHangComponent implements OnInit {
@@ -571,8 +614,6 @@ export class SellerDonHangComponent implements OnInit {
   donViVanChuyenMacDinh = 'J&T Express';
   dangTaoVanDon = false;
   dangGiaLapWebhook = false;
-  hienModalInHangLoat = false;
-  danhSachInHangLoat: DonHang[] = [];
 
   readonly soDonChoXuLyDaChon = computed(() => {
     const ids = this.selectedIds();
@@ -655,14 +696,6 @@ export class SellerDonHangComponent implements OnInit {
     });
   }
 
-  moModalInHangLoat(): void {
-    const ids = this.selectedIds();
-    this.danhSachInHangLoat = this.danhSach().filter(dh => ids.has(dh.id));
-    if (this.danhSachInHangLoat.length > 0) {
-      this.hienModalInHangLoat = true;
-    }
-  }
-
   xuatFileCsvDvvc(): void {
     const ids = this.selectedIds();
     const list = ids.size > 0
@@ -701,12 +734,27 @@ export class SellerDonHangComponent implements OnInit {
     const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
+    const fileName = `don-hang-gui-dvvc-${new Date().toISOString().slice(0, 10)}.csv`;
     const a = document.createElement('a');
     a.href = url;
-    a.download = `don-hang-gui-dvvc-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
-    this.message.success(`Đã xuất ${list.length} đơn ra file CSV! Hãy upload lên Web Bưu Cục ĐVVC (/van-chuyen).`);
+
+    this.duLieuService.ghiNhanXuatCsv({
+      donHangIds: list.map(dh => dh.id),
+      donViVanChuyen: this.donViVanChuyenMacDinh,
+      tenFile: fileName
+    }).subscribe({
+      next: () => {
+        this.taiDanhSach();
+      },
+      error: () => {
+        // Không chặn trải nghiệm tải CSV nếu ghi log tạm thời lỗi
+      }
+    });
+
+    this.message.success(`Đã xuất & ghi nhận chốt ${list.length} đơn ra file CSV! Hãy upload lên Web Bưu Cục ĐVVC (/van-chuyen).`);
   }
 
   giaLapWebhook(dh: DonHang, suKien: 'PICKED_UP' | 'DELIVERED' | 'DELIVERY_FAILED'): void {
@@ -746,17 +794,32 @@ export class SellerDonHangComponent implements OnInit {
     return this.danhSach().filter(x => x.trangThai === 'da_huy' || x.trangThai === 'tra_hang' || x.trangThai === 'tu_choi_tra_hang').length;
   }
 
-  // Chi tiết & In phiếu
+  // Chi tiết đơn hàng & Nhật ký xử lý
   hienModalChiTiet: boolean = false;
   dhChiTiet: DonHang | null = null;
+  readonly nhatKyDonHang = signal<NhatKyHoatDongShop[]>([]);
+  readonly dangTaiNhatKy = signal<boolean>(false);
+  readonly layThongTinVaiTroLog = layThongTinVaiTroLog;
 
   moModalChiTiet(dh: DonHang): void {
     this.dhChiTiet = dh;
     this.hienModalChiTiet = true;
+    this.taiNhatKyDonHang(dh.id);
   }
 
-  inPhieuGiaoHang(): void {
-    window.print();
+  taiNhatKyDonHang(donHangId: string): void {
+    this.dangTaiNhatKy.set(true);
+    this.nhatKyDonHang.set([]);
+    this.duLieuService.getNhatKyDonHang(donHangId).subscribe({
+      next: (logs) => {
+        this.nhatKyDonHang.set(logs);
+        this.dangTaiNhatKy.set(false);
+      },
+      error: (err) => {
+        this.dangTaiNhatKy.set(false);
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể tải nhật ký đơn hàng!'));
+      }
+    });
   }
 
   // Xử lý hoàn trả

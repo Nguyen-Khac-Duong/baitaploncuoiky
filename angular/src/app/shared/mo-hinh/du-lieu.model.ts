@@ -579,3 +579,43 @@ export interface KetQuaGuiOtp {
   emailNhan?: string;
   hetHanSauGiay: number;
 }
+
+export interface NhatKyHoatDongShop {
+  id: string;
+  creationTime: string;
+  creatorId?: string;
+  cuaHangId: string;
+  donHangId?: string;
+  maDoiTuong?: string;
+  loaiDoiTuong: 'DonHang' | 'SanPham' | 'Voucher' | 'NhanVien' | string;
+  hanhDong: string;
+  tieuDe: string;
+  moTa: string;
+  nguoiThucHienId?: string;
+  tenNguoiThucHien: string;
+  vaiTroNguoiThucHien: 'ChuShop' | 'NhanVien' | 'Admin' | 'KhachHang' | 'Dvvc' | 'Shipper' | 'HeThong' | string;
+}
+
+export interface GhiNhanXuatCsvDonHangInput {
+  donHangIds: string[];
+  donViVanChuyen?: string;
+  tenFile?: string;
+}
+
+export interface LocNhatKyShopInput {
+  nguoiThucHienId?: string;
+  loaiDoiTuong?: string;
+  tuKhoa?: string;
+  maxResultCount?: number;
+}
+
+export interface ThongKeNhanVien {
+  nguoiThucHienId?: string;
+  tenNguoiThucHien: string;
+  vaiTroNguoiThucHien: string;
+  soDonDaXuLy: number;
+  soVanDonDaTao: number;
+  soLuotXuatCsv: number;
+  soThaoTacKhac: number;
+  lanHoatDongCuoi?: string;
+}

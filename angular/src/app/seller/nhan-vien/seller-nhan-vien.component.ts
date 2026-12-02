@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTagModule } from 'ng-zorro-antd/tag';
@@ -8,15 +8,18 @@ import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { ThongBaoService } from '../../he-thong/dich-vu/thong-bao.service';
-import { NhanVienCuaHang } from '../../shared/mo-hinh/du-lieu.model';
+import { layThongTinVaiTroLog } from '../services/nhat-ky-helper';
+import { NhanVienCuaHang, NhatKyHoatDongShop, ThongKeNhanVien } from '../../shared/mo-hinh/du-lieu.model';
 
 @Component({
   selector: 'app-seller-nhan-vien',
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     ReactiveFormsModule,
     NzTableModule,
     NzButtonModule,
@@ -24,7 +27,8 @@ import { NhanVienCuaHang } from '../../shared/mo-hinh/du-lieu.model';
     NzModalModule,
     NzInputModule,
     NzIconModule,
-    NzPopconfirmModule
+    NzPopconfirmModule,
+    NzSelectModule
   ],
   template: `
     <div class="seller-page-container">
@@ -45,16 +49,26 @@ import { NhanVienCuaHang } from '../../shared/mo-hinh/du-lieu.model';
         <span class="banner-icon">🛡️</span>
         <div>
           <strong>Cơ chế Phân quyền 2 Tầng (Owner vs Staff):</strong>
-          Tài khoản Nhân viên khi đăng nhập vào <code>/seller</code> chỉ thấy Tổng quan, Sản phẩm (không được Xóa SP), Đơn hàng (có ghi nhận tên người xử lý) và Đánh giá.
+          Tài khoản Nhân viên khi đăng nhập vào <code>/seller</code> chỉ thấy Tổng quan, Sản phẩm (không được Xóa SP), Đơn hàng (có ghi nhận tên & nhật ký từng thao tác) và Khuyến mãi / Đánh giá.
         </div>
       </div>
 
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button nz-button [nzType]="tabHienTai() === 'tai-khoan' ? 'primary' : 'default'" (click)="tabHienTai.set('tai-khoan')">
+          👥 Tài Khoản Nhân Viên ({{ danhSach().length }})
+        </button>
+        <button nz-button [nzType]="tabHienTai() === 'nhat-ky' ? 'primary' : 'default'" (click)="moTabNhatKy()">
+          📜 Nhật Ký & Hiệu Suất Nhân Viên
+        </button>
+      </div>
+
+      @if (tabHienTai() === 'tai-khoan') {
       <div class="table-card">
         <nz-table #nvTable [nzData]="danhSach()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
           <thead>
             <tr>
               <th>Họ & Tên</th>
-              <th>Email Đăng Nhập</th>
+              <th>Tài Khoản Đăng Nhập</th>
               <th>Mật Khẩu</th>
               <th>Trạng Thái</th>
               <th>Ngày Cấp</th>
@@ -68,7 +82,7 @@ import { NhanVienCuaHang } from '../../shared/mo-hinh/du-lieu.model';
                 <td>
                   <div style="display: flex; align-items: center; gap: 6px;">
                     <code>{{ nv.email }}</code>
-                    <button nz-button nzType="text" nzSize="small" (click)="copyThongTin(nv.email, 'Đã copy email đăng nhập!')" title="Copy email">
+                    <button nz-button nzType="text" nzSize="small" (click)="copyThongTin(nv.email, 'Đã copy tài khoản đăng nhập!')" title="Copy tài khoản">
                       📋
                     </button>
                   </div>
@@ -139,6 +153,110 @@ import { NhanVienCuaHang } from '../../shared/mo-hinh/du-lieu.model';
           </tbody>
         </nz-table>
       </div>
+      } @else {
+        <!-- TAB 2: HIỆU SUẤT & NHẬT KÝ HOẠT ĐỘNG TOÀN SHOP (CHỈ CHỦ SHOP XEM) -->
+        <div class="table-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <strong style="font-size: 16px; color: #0f172a;">📊 Bảng Hiệu Suất Thao Tác Theo Nhân Sự</strong>
+              <div style="font-size: 12.5px; color: #64748b;">Bấm vào một dòng để lọc nhật ký chi tiết của nhân viên đó ở bảng bên dưới</div>
+            </div>
+            <button nz-button nzSize="small" nzType="default" (click)="taiDuLieuNhatKy()" [nzLoading]="dangTaiNhatKy()">
+              🔄 Làm mới số liệu
+            </button>
+          </div>
+
+          <nz-table #tkTable [nzData]="thongKeNhanVien()" [nzLoading]="dangTaiNhatKy()" [nzBordered]="true" [nzFrontPagination]="false" nzSize="small">
+            <thead>
+              <tr>
+                <th>Nhân Sự</th>
+                <th>Vai Trò</th>
+                <th style="text-align: center;">Đơn Đã Xử Lý</th>
+                <th style="text-align: center;">Vận Đơn Đã Tạo</th>
+                <th style="text-align: center;">Lượt Xuất CSV</th>
+                <th style="text-align: center;">Thao Tác SP / Voucher</th>
+                <th>Hoạt Động Gần Nhất</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tk of tkTable.data; track tk.tenNguoiThucHien + tk.vaiTroNguoiThucHien) {
+                <tr style="cursor: pointer;" (click)="locTheoNguoiThucHien(tk.nguoiThucHienId)">
+                  <td><strong>{{ tk.tenNguoiThucHien }}</strong></td>
+                  <td>
+                    <nz-tag [nzColor]="layThongTinVaiTroLog(tk.vaiTroNguoiThucHien).mauTag">
+                      {{ layThongTinVaiTroLog(tk.vaiTroNguoiThucHien).nhan }}
+                    </nz-tag>
+                  </td>
+                  <td style="text-align: center;"><strong>{{ tk.soDonDaXuLy }}</strong></td>
+                  <td style="text-align: center; color: #2563eb;"><strong>{{ tk.soVanDonDaTao }}</strong></td>
+                  <td style="text-align: center; color: #ea580c;"><strong>{{ tk.soLuotXuatCsv }}</strong></td>
+                  <td style="text-align: center;">{{ tk.soThaoTacKhac }}</td>
+                  <td>{{ tk.lanHoatDongCuoi ? (tk.lanHoatDongCuoi | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
+
+        <div class="table-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+            <strong style="font-size: 16px; color: #0f172a;">📜 Nhật Ký Thao Tác Chi Tiết Toàn Shop</strong>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <nz-select [(ngModel)]="locNguoiThucHienId" (ngModelChange)="taiNhatKyChiTiet()" nzAllowClear nzPlaceHolder="Tất cả nhân sự" style="width: 190px;">
+                @for (nv of danhSach(); track nv.id) {
+                  <nz-option [nzValue]="nv.nguoiDungId" [nzLabel]="nv.hoTen + ' (' + nv.email + ')'"></nz-option>
+                }
+              </nz-select>
+              <nz-select [(ngModel)]="locLoaiDoiTuong" (ngModelChange)="taiNhatKyChiTiet()" style="width: 150px;">
+                <nz-option nzValue="all" nzLabel="Tất cả phân hệ"></nz-option>
+                <nz-option nzValue="DonHang" nzLabel="📦 Đơn hàng"></nz-option>
+                <nz-option nzValue="SanPham" nzLabel="🏷️ Sản phẩm"></nz-option>
+                <nz-option nzValue="Voucher" nzLabel="🎫 Khuyến mãi"></nz-option>
+                <nz-option nzValue="NhanVien" nzLabel="👥 Nhân sự"></nz-option>
+              </nz-select>
+              <input
+                nz-input
+                [(ngModel)]="locTuKhoa"
+                (keyup.enter)="taiNhatKyChiTiet()"
+                placeholder="Tìm mã đơn, mã VĐ, SP..."
+                style="width: 210px;"
+              />
+              <button nz-button nzType="primary" (click)="taiNhatKyChiTiet()">Lọc</button>
+            </div>
+          </div>
+
+          <nz-table #logTable [nzData]="nhatKyShop()" [nzLoading]="dangTaiNhatKy()" [nzBordered]="true" [nzPageSize]="12" nzSize="small">
+            <thead>
+              <tr>
+                <th style="width: 145px;">Thời Gian</th>
+                <th style="width: 190px;">Người Thực Hiện</th>
+                <th style="width: 115px;">Phân Hệ</th>
+                <th style="width: 140px;">Đối Tượng</th>
+                <th>Chi Tiết Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (log of logTable.data; track log.id) {
+                <tr>
+                  <td style="font-size: 12px; color: #475569;">{{ log.creationTime | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td>
+                    <div style="font-weight: 600; font-size: 12.5px;">{{ log.tenNguoiThucHien }}</div>
+                    <nz-tag [nzColor]="layThongTinVaiTroLog(log.vaiTroNguoiThucHien).mauTag" style="margin-top: 2px; font-size: 11px;">
+                      {{ layThongTinVaiTroLog(log.vaiTroNguoiThucHien).nhan }}
+                    </nz-tag>
+                  </td>
+                  <td><code>{{ log.loaiDoiTuong }}</code></td>
+                  <td><code>{{ log.maDoiTuong || '—' }}</code></td>
+                  <td>
+                    <div style="font-weight: 600; color: #0f172a; font-size: 13px;">{{ log.tieuDe }}</div>
+                    <div style="font-size: 12.5px; color: #475569;">{{ log.moTa }}</div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
+      }
 
       <nz-modal
         [(nzVisible)]="hienModal"
@@ -160,10 +278,10 @@ import { NhanVienCuaHang } from '../../shared/mo-hinh/du-lieu.model';
             </div>
 
             <div class="form-group">
-              <label>Email Đăng Nhập *</label>
-              <input nz-input type="email" formControlName="email" placeholder="VD: nhanvien01@shop.vn" />
+              <label>Tài Khoản Đăng Nhập *</label>
+              <input nz-input type="text" formControlName="email" placeholder="VD: nv01 hoặc nv_kho1" />
               @if (form.get('email')?.touched && form.get('email')?.errors) {
-                <span class="err-msg">Email không đúng định dạng.</span>
+                <span class="err-msg">Tài khoản tối thiểu 3 ký tự, viết liền không dấu (chữ, số, ., _, -, @).</span>
               }
             </div>
 
@@ -296,13 +414,23 @@ export class SellerNhanVienComponent implements OnInit {
   readonly dangLuu = signal<boolean>(false);
   readonly matKhauHien = signal<Set<string>>(new Set());
 
+  readonly tabHienTai = signal<'tai-khoan' | 'nhat-ky'>('tai-khoan');
+  readonly nhatKyShop = signal<NhatKyHoatDongShop[]>([]);
+  readonly thongKeNhanVien = signal<ThongKeNhanVien[]>([]);
+  readonly dangTaiNhatKy = signal<boolean>(false);
+  readonly layThongTinVaiTroLog = layThongTinVaiTroLog;
+
+  locNguoiThucHienId: string | null = null;
+  locLoaiDoiTuong: string = 'all';
+  locTuKhoa: string = '';
+
   hienModal = false;
   hienModalDoiMk = false;
   nvDangDoiMk: NhanVienCuaHang | null = null;
 
   readonly form: FormGroup = this.fb.group({
     hoTen: ['', [Validators.required, Validators.minLength(2)]],
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._@-]{3,64}$/)]],
     matKhau: ['', [Validators.required, Validators.minLength(6)]]
   });
 
@@ -423,5 +551,45 @@ export class SellerNhanVienComponent implements OnInit {
         this.thongBaoService.thanhCong(msg);
       });
     }
+  }
+
+  moTabNhatKy(): void {
+    this.tabHienTai.set('nhat-ky');
+    if (this.nhatKyShop().length === 0 && this.thongKeNhanVien().length === 0) {
+      this.taiDuLieuNhatKy();
+    }
+  }
+
+  taiDuLieuNhatKy(): void {
+    this.dangTaiNhatKy.set(true);
+    this.duLieuService.getThongKeHieuSuatNhanVien().subscribe({
+      next: (stats) => this.thongKeNhanVien.set(stats),
+      error: () => {}
+    });
+    this.taiNhatKyChiTiet();
+  }
+
+  taiNhatKyChiTiet(): void {
+    this.dangTaiNhatKy.set(true);
+    this.duLieuService.getNhatKyHoatDongShop({
+      nguoiThucHienId: this.locNguoiThucHienId || undefined,
+      loaiDoiTuong: this.locLoaiDoiTuong,
+      tuKhoa: this.locTuKhoa,
+      maxResultCount: 200
+    }).subscribe({
+      next: (logs) => {
+        this.nhatKyShop.set(logs);
+        this.dangTaiNhatKy.set(false);
+      },
+      error: (err) => {
+        this.dangTaiNhatKy.set(false);
+        this.thongBaoService.thatBai(err?.error?.error?.message || 'Không thể tải nhật ký hoạt động của shop.');
+      }
+    });
+  }
+
+  locTheoNguoiThucHien(nguoiThucHienId?: string): void {
+    this.locNguoiThucHienId = nguoiThucHienId || null;
+    this.taiNhatKyChiTiet();
   }
 }

@@ -17,22 +17,28 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
 {
     private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
+    private readonly IRepository<NhatKyHoatDongShop, Guid> _nhatKyRepository;
     private readonly IdentityUserManager _userManager;
     private readonly IdentityRoleManager _roleManager;
     private readonly IStringEncryptionService _encryptionService;
+    private readonly NhatKyHoatDongShopManager _nhatKyManager;
 
     public NhanVienCuaHangAppService(
         IRepository<NhanVienCuaHang, Guid> nhanVienRepository,
         IRepository<CuaHang, Guid> cuaHangRepository,
+        IRepository<NhatKyHoatDongShop, Guid> nhatKyRepository,
         IdentityUserManager userManager,
         IdentityRoleManager roleManager,
-        IStringEncryptionService encryptionService)
+        IStringEncryptionService encryptionService,
+        NhatKyHoatDongShopManager nhatKyManager)
     {
         _nhanVienRepository = nhanVienRepository;
         _cuaHangRepository = cuaHangRepository;
+        _nhatKyRepository = nhatKyRepository;
         _userManager = userManager;
         _roleManager = roleManager;
         _encryptionService = encryptionService;
+        _nhatKyManager = nhatKyManager;
     }
 
     private async Task<CuaHang> GetOwnerShopAsync()
@@ -85,21 +91,29 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
     public async Task<NhanVienCuaHangDto> CreateAsync(TaoNhanVienCuaHangDto input)
     {
         var shop = await GetOwnerShopAsync();
-        var cleanEmail = input.Email.Trim().ToLowerInvariant();
+        var cleanLogin = input.Email.Trim().ToLowerInvariant();
+        var abpEmail = cleanLogin.Contains('@') ? cleanLogin : $"{cleanLogin}@staff.local";
         var cleanName = input.HoTen.Trim();
 
-        if (string.Equals(cleanEmail, shop.Email, StringComparison.OrdinalIgnoreCase))
+        var reservedNames = new[] { "admin", "administrator", "root", "system" };
+        if (reservedNames.Contains(cleanLogin))
+        {
+            throw new UserFriendlyException("Không thể đặt tên đăng nhập trùng với tài khoản hệ thống!");
+        }
+
+        if (string.Equals(cleanLogin, shop.Email, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(abpEmail, shop.Email, StringComparison.OrdinalIgnoreCase))
         {
             throw new UserFriendlyException("Không thể thêm chính tài khoản Chủ gian hàng làm nhân viên!");
         }
 
-        var user = await _userManager.FindByEmailAsync(cleanEmail);
+        var user = await _userManager.FindByNameAsync(cleanLogin) ?? await _userManager.FindByEmailAsync(abpEmail);
         if (user == null)
         {
             user = new Volo.Abp.Identity.IdentityUser(
                 GuidGenerator.Create(),
-                cleanEmail,
-                cleanEmail,
+                cleanLogin,
+                abpEmail,
                 CurrentTenant.Id
             )
             {
@@ -125,7 +139,7 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
             }
             if (!await _userManager.IsInRoleAsync(user, "ShopStaff"))
             {
-                throw new UserFriendlyException("Email này đã được đăng ký làm tài khoản Khách hàng trên sàn! Vui lòng dùng một Email công việc riêng cho Nhân viên.");
+                throw new UserFriendlyException("Tài khoản hoặc Email này đã được đăng ký trên sàn! Vui lòng chọn tên đăng nhập khác cho Nhân viên.");
             }
 
             // Nếu là tài khoản ShopStaff cũ (đã từng bị xóa khỏi shop rồi tạo lại), cập nhật lại mật khẩu mới & mở khóa
@@ -165,7 +179,7 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
             shop.Id,
             user.Id,
             cleanName,
-            cleanEmail,
+            cleanLogin,
             NhanVienCuaHang.VaiTroStaff,
             true
         )
@@ -173,6 +187,14 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
             MatKhauMaHoa = _encryptionService.Encrypt(input.MatKhau)
         };
         await _nhanVienRepository.InsertAsync(staff, autoSave: true);
+        await _nhatKyManager.GhiNhanAsync(
+            shop.Id,
+            NhatKyHoatDongShop.DoiTuongNhanVien,
+            "ThemNhanVien",
+            $"Cấp tài khoản nhân viên: {staff.HoTen}",
+            $"Đã cấp tài khoản [{staff.Email}] cho nhân viên '{staff.HoTen}'.",
+            maDoiTuong: staff.Email
+        );
         return MapToDto(staff);
     }
 
@@ -194,6 +216,15 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
             await _userManager.SetLockoutEnabledAsync(user, true);
             await _userManager.SetLockoutEndDateAsync(user, staff.DangHoatDong ? null : DateTimeOffset.MaxValue);
         }
+
+        await _nhatKyManager.GhiNhanAsync(
+            shop.Id,
+            NhatKyHoatDongShop.DoiTuongNhanVien,
+            "KhoaMoNhanVien",
+            $"{(staff.DangHoatDong ? "Mở khóa" : "Tạm khóa")} nhân viên: {staff.HoTen}",
+            $"Tài khoản [{staff.Email}] đã chuyển trạng thái sang {(staff.DangHoatDong ? "Đang hoạt động" : "Đã tạm khóa")}.",
+            maDoiTuong: staff.Email
+        );
 
         return MapToDto(staff);
     }
@@ -229,6 +260,15 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
         {
             await _userManager.SetLockoutEndDateAsync(user, null);
         }
+
+        await _nhatKyManager.GhiNhanAsync(
+            shop.Id,
+            NhatKyHoatDongShop.DoiTuongNhanVien,
+            "DoiMatKhauNhanVien",
+            $"Đặt lại mật khẩu nhân viên: {staff.HoTen}",
+            $"Chủ shop đã đặt lại mật khẩu cho tài khoản [{staff.Email}].",
+            maDoiTuong: staff.Email
+        );
     }
 
     public async Task ChangeMyPasswordAsync(TuDoiMatKhauDto input)
@@ -267,5 +307,93 @@ public class NhanVienCuaHangAppService : testtttt88AppService, INhanVienCuaHangA
         }
 
         await _nhanVienRepository.DeleteAsync(staff, autoSave: true);
+        await _nhatKyManager.GhiNhanAsync(
+            shop.Id,
+            NhatKyHoatDongShop.DoiTuongNhanVien,
+            "XoaNhanVien",
+            $"Gỡ nhân viên: {staff.HoTen}",
+            $"Đã gỡ tài khoản [{staff.Email}] khỏi danh sách nhân viên shop.",
+            maDoiTuong: staff.Email
+        );
+    }
+
+    public async Task<List<NhatKyHoatDongShopDto>> GetNhatKyHoatDongShopAsync(LocNhatKyShopInputDto input)
+    {
+        var shop = await GetOwnerShopAsync();
+        var query = await _nhatKyRepository.GetQueryableAsync();
+        var filtered = query.Where(x => x.CuaHangId == shop.Id);
+
+        if (input.NguoiThucHienId.HasValue && input.NguoiThucHienId.Value != Guid.Empty)
+        {
+            filtered = filtered.Where(x => x.NguoiThucHienId == input.NguoiThucHienId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(input.LoaiDoiTuong) && input.LoaiDoiTuong != "all")
+        {
+            filtered = filtered.Where(x => x.LoaiDoiTuong == input.LoaiDoiTuong);
+        }
+
+        if (!string.IsNullOrWhiteSpace(input.TuKhoa))
+        {
+            var kw = input.TuKhoa.Trim();
+            filtered = filtered.Where(x =>
+                (x.MaDoiTuong != null && x.MaDoiTuong.Contains(kw)) ||
+                x.TieuDe.Contains(kw) ||
+                x.MoTa.Contains(kw) ||
+                x.TenNguoiThucHien.Contains(kw));
+        }
+
+        var maxCount = input.MaxResultCount <= 0 ? 150 : Math.Min(input.MaxResultCount, 500);
+        var list = await AsyncExecuter.ToListAsync(
+            filtered.OrderByDescending(x => x.CreationTime).Take(maxCount)
+        );
+
+        return list.Select(x => new NhatKyHoatDongShopDto
+        {
+            Id = x.Id,
+            CreationTime = x.CreationTime,
+            CreatorId = x.CreatorId,
+            CuaHangId = x.CuaHangId,
+            DonHangId = x.DonHangId,
+            MaDoiTuong = x.MaDoiTuong,
+            LoaiDoiTuong = x.LoaiDoiTuong,
+            HanhDong = x.HanhDong,
+            TieuDe = x.TieuDe,
+            MoTa = x.MoTa,
+            NguoiThucHienId = x.NguoiThucHienId,
+            TenNguoiThucHien = x.TenNguoiThucHien,
+            VaiTroNguoiThucHien = x.VaiTroNguoiThucHien
+        }).ToList();
+    }
+
+    public async Task<List<ThongKeNhanVienDto>> GetThongKeHieuSuatNhanVienAsync()
+    {
+        var shop = await GetOwnerShopAsync();
+        var logs = await _nhatKyRepository.GetListAsync(x =>
+            x.CuaHangId == shop.Id &&
+            (x.VaiTroNguoiThucHien == NhatKyHoatDongShop.VaiTroChuShop ||
+             x.VaiTroNguoiThucHien == NhatKyHoatDongShop.VaiTroNhanVien));
+
+        var grouped = logs
+            .GroupBy(x => new { x.NguoiThucHienId, x.TenNguoiThucHien, x.VaiTroNguoiThucHien })
+            .Select(g => new ThongKeNhanVienDto
+            {
+                NguoiThucHienId = g.Key.NguoiThucHienId,
+                TenNguoiThucHien = g.Key.TenNguoiThucHien,
+                VaiTroNguoiThucHien = g.Key.VaiTroNguoiThucHien,
+                SoDonDaXuLy = g.Where(l => l.LoaiDoiTuong == NhatKyHoatDongShop.DoiTuongDonHang && l.HanhDong != "XuatCsvChotDon" && l.HanhDong != "TaoVanDon")
+                               .Select(l => l.DonHangId)
+                               .Where(id => id.HasValue)
+                               .Distinct()
+                               .Count(),
+                SoVanDonDaTao = g.Count(l => l.HanhDong == "TaoVanDon"),
+                SoLuotXuatCsv = g.Count(l => l.HanhDong == "XuatCsvChotDon"),
+                SoThaoTacKhac = g.Count(l => l.LoaiDoiTuong != NhatKyHoatDongShop.DoiTuongDonHang),
+                LanHoatDongCuoi = g.Max(l => l.CreationTime)
+            })
+            .OrderByDescending(x => x.SoDonDaXuLy + x.SoVanDonDaTao + x.SoLuotXuatCsv + x.SoThaoTacKhac)
+            .ToList();
+
+        return grouped;
     }
 }

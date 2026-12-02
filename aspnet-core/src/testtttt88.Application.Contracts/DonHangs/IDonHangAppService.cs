@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using testtttt88.CuaHangs;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
 
@@ -31,4 +32,6 @@ public interface IDonHangAppService : IApplicationService
     Task<DonHangDto> XuLyTraHangAsync(Guid id, XuLyTraHangDto input);
     Task<ThongKeDashboardDto> GetThongKeDashboardAsync();
     Task<ThongKeDashboardDto> GetThongKeMyStoreAsync();
+    Task<List<NhatKyHoatDongShopDto>> GetNhatKyDonHangAsync(Guid donHangId);
+    Task<int> GhiNhanXuatCsvAsync(GhiNhanXuatCsvDonHangDto input);
 }

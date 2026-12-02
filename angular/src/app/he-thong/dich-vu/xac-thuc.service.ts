@@ -98,38 +98,7 @@ export class XacThucService {
 
     return from(this.oAuthService.fetchTokenUsingPasswordFlow(username, matKhau)).pipe(
       switchMap(() => from(this.configStateService.refreshAppState())),
-      map(() => {
-        const currentUserDto = this.configStateService.getOne('currentUser') as CurrentUserDto;
-        if (currentUserDto && currentUserDto.isAuthenticated) {
-          const vaiTro: VaiTroNguoiDung = (currentUserDto.roles || []).includes('admin') ? 'admin' : 'khach_hang';
-          const userEmail = currentUserDto.email || username;
-          const saved = this.layThongTinGiaoHang(userEmail) || this.layThongTinGiaoHang(currentUserDto.id || '');
-
-          let hoTen = '';
-          if (currentUserDto.name || currentUserDto.surName) {
-            hoTen = `${currentUserDto.name || ''} ${currentUserDto.surName || ''}`.trim();
-          } else if (saved?.hoTen && (!saved.hoTen.includes('duongkhac') || (currentUserDto.userName && currentUserDto.userName.includes('duongkhac')))) {
-            hoTen = saved.hoTen;
-          } else {
-            hoTen = currentUserDto.userName || username;
-          }
-
-          const user: NguoiDung = {
-            id: currentUserDto.id || '',
-            email: userEmail,
-            tenDangNhap: currentUserDto.userName || username,
-            hoTen,
-            soDienThoai: currentUserDto.phoneNumber || saved?.soDienThoai || '',
-            diaChi: saved?.diaChi || '',
-            vaiTro,
-            avatar: (currentUserDto.userName || 'ND').slice(0, 2).toUpperCase()
-          };
-          this.currentUser.set(user);
-          this.luuNguoiDung(user);
-          return user;
-        }
-        return null;
-      }),
+      map(() => this.dongBoNguoiDungSauOAuth(username)),
       catchError(err => {
         console.warn('OAuth fetchToken error:', err?.message || err);
         return of(null);
@@ -138,16 +107,68 @@ export class XacThucService {
   }
 
   /**
+   * Đăng nhập / Đăng ký nhanh bằng Google ID Token qua OpenIddict custom grant 'google'
+   */
+  dangNhapGoogle(idToken: string): Observable<NguoiDung | null> {
+    return from(this.oAuthService.fetchTokenUsingGrant('google', { id_token: idToken })).pipe(
+      switchMap(() => from(this.configStateService.refreshAppState())),
+      map(() => this.dongBoNguoiDungSauOAuth('google_user')),
+      catchError(err => {
+        console.warn('Google OAuth error:', err?.message || err);
+        return of(null);
+      })
+    );
+  }
+
+  private dongBoNguoiDungSauOAuth(fallbackIdentifier: string): NguoiDung | null {
+    const currentUserDto = this.configStateService.getOne('currentUser') as CurrentUserDto;
+    if (!currentUserDto || !currentUserDto.isAuthenticated) {
+      return null;
+    }
+
+    const vaiTro: VaiTroNguoiDung = (currentUserDto.roles || []).includes('admin') ? 'admin' : 'khach_hang';
+    const userEmail = currentUserDto.email || fallbackIdentifier;
+    const saved = this.layThongTinGiaoHang(userEmail) || this.layThongTinGiaoHang(currentUserDto.id || '');
+
+    let hoTen = '';
+    if (currentUserDto.name || currentUserDto.surName) {
+      hoTen = `${currentUserDto.name || ''} ${currentUserDto.surName || ''}`.trim();
+    } else if (saved?.hoTen && (!saved.hoTen.includes('duongkhac') || (currentUserDto.userName && currentUserDto.userName.includes('duongkhac')))) {
+      hoTen = saved.hoTen;
+    } else {
+      hoTen = currentUserDto.userName || fallbackIdentifier;
+    }
+
+    const user: NguoiDung = {
+      id: currentUserDto.id || '',
+      email: userEmail,
+      tenDangNhap: currentUserDto.userName || fallbackIdentifier,
+      hoTen,
+      soDienThoai: currentUserDto.phoneNumber || saved?.soDienThoai || '',
+      diaChi: saved?.diaChi || '',
+      vaiTro,
+      avatar: (currentUserDto.userName || 'ND').slice(0, 2).toUpperCase()
+    };
+    this.currentUser.set(user);
+    this.luuNguoiDung(user);
+    return user;
+  }
+
+  /**
    * Đăng ký tài khoản khách hàng mới vào ABP Identity backend - 🔴 F1
    */
   dangKy(thongTin: {
     hoTen: string;
-    email: string;
+    tenDangNhap?: string;
+    email?: string;
     matKhau: string;
     soDienThoai: string;
     diaChi: string;
   }): Observable<{ thanhCong: boolean; thongBao: string }> {
-    const emailChuanHoa = thongTin.email.trim().toLowerCase();
+    const rawUserName = (thongTin.tenDangNhap || '').trim().toLowerCase();
+    const rawEmail = (thongTin.email || '').trim().toLowerCase();
+    const userName = rawUserName || (rawEmail.split('@')[0] + '_' + Math.floor(Math.random() * 10000));
+    const emailChuanHoa = rawEmail || `${userName}@user.local`;
 
     // Lưu thông tin họ tên, số điện thoại & địa chỉ vào bộ nhớ giao hàng của người dùng
     this.luuThongTinGiaoHang({
@@ -157,7 +178,7 @@ export class XacThucService {
     }, emailChuanHoa);
 
     const payload = {
-      userName: emailChuanHoa.split('@')[0] + '_' + Math.floor(Math.random() * 10000),
+      userName,
       emailAddress: emailChuanHoa,
       password: thongTin.matKhau,
       appName: 'testtttt88'

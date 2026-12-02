@@ -13,4 +13,6 @@ public interface INhanVienCuaHangAppService : IApplicationService
     Task ResetPasswordAsync(Guid id, ResetMatKhauNhanVienDto input);
     Task ChangeMyPasswordAsync(TuDoiMatKhauDto input);
     Task DeleteAsync(Guid id);
+    Task<List<NhatKyHoatDongShopDto>> GetNhatKyHoatDongShopAsync(LocNhatKyShopInputDto input);
+    Task<List<ThongKeNhanVienDto>> GetThongKeHieuSuatNhanVienAsync();
 }

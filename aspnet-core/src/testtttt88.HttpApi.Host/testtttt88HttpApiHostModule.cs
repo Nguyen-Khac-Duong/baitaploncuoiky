@@ -13,7 +13,12 @@ using testtttt88.MultiTenancy;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite;
 using Volo.Abp.AspNetCore.Mvc.UI.Theme.LeptonXLite.Bundling;
 using Microsoft.OpenApi;
+using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
+using testtttt88.Auth;
+using Volo.Abp.OpenIddict;
+using Volo.Abp.OpenIddict.ExtensionGrantTypes;
+using Volo.Abp.Threading;
 using Volo.Abp;
 using Volo.Abp.Account;
 using Volo.Abp.Account.Web;
@@ -56,6 +61,11 @@ public class testtttt88HttpApiHostModule : AbpModule
                 options.UseAspNetCore();
             });
         });
+
+        PreConfigure<OpenIddictServerBuilder>(serverBuilder =>
+        {
+            serverBuilder.AllowCustomFlow(GoogleTokenGrantHandler.ExtensionGrantName);
+        });
     }
 
     public override void ConfigureServices(ServiceConfigurationContext context)
@@ -64,6 +74,11 @@ public class testtttt88HttpApiHostModule : AbpModule
         var hostingEnvironment = context.Services.GetHostingEnvironment();
 
         ConfigureAuthentication(context);
+        context.Services.AddHttpClient();
+        Configure<AbpOpenIddictExtensionGrantsOptions>(options =>
+        {
+            options.Grants.Add(GoogleTokenGrantHandler.ExtensionGrantName, new GoogleTokenGrantHandler());
+        });
         ConfigureBundles();
         ConfigureUrls(configuration);
         ConfigureConventionalControllers();
@@ -221,5 +236,28 @@ public class testtttt88HttpApiHostModule : AbpModule
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
         app.UseConfiguredEndpoints();
+
+        EnsureGoogleGrantPermission(context.ServiceProvider);
+    }
+
+    private static void EnsureGoogleGrantPermission(IServiceProvider serviceProvider)
+    {
+        AsyncHelper.RunSync(async () =>
+        {
+            using var scope = serviceProvider.CreateScope();
+            var appManager = scope.ServiceProvider.GetRequiredService<IOpenIddictApplicationManager>();
+            var clientApp = await appManager.FindByClientIdAsync("testtttt88_App");
+            if (clientApp == null) return;
+
+            var googleGrantPermission = OpenIddictConstants.Permissions.Prefixes.GrantType + GoogleTokenGrantHandler.ExtensionGrantName;
+            var permissions = await appManager.GetPermissionsAsync(clientApp);
+            if (!permissions.Contains(googleGrantPermission))
+            {
+                var descriptor = new OpenIddictApplicationDescriptor();
+                await appManager.PopulateAsync(descriptor, clientApp);
+                descriptor.Permissions.Add(googleGrantPermission);
+                await appManager.UpdateAsync(clientApp, descriptor);
+            }
+        });
     }
 }

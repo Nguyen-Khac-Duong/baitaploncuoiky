@@ -21,8 +21,8 @@ public class TaoNhanVienCuaHangDto
     [MaxLength(128)]
     public string HoTen { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập email đăng nhập của nhân viên.")]
-    [EmailAddress(ErrorMessage = "Email không hợp lệ.")]
+    [Required(ErrorMessage = "Vui lòng nhập tài khoản đăng nhập của nhân viên.")]
+    [RegularExpression(@"^[a-zA-Z0-9._@-]{3,128}$", ErrorMessage = "Tài khoản từ 3 ký tự, viết liền không dấu (chữ, số, ., _, -, @).")]
     [MaxLength(128)]
     public string Email { get; set; } = string.Empty;
 

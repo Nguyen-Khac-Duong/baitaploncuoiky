@@ -15,16 +15,35 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
 {
     private readonly IRepository<Voucher, Guid> _voucherRepository;
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
+    private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
     private readonly VoucherManager _voucherManager;
+    private readonly NhatKyHoatDongShopManager _nhatKyManager;
 
     public VoucherAppService(
         IRepository<Voucher, Guid> voucherRepository,
         IRepository<CuaHang, Guid> cuaHangRepository,
-        VoucherManager voucherManager)
+        IRepository<NhanVienCuaHang, Guid> nhanVienRepository,
+        VoucherManager voucherManager,
+        NhatKyHoatDongShopManager nhatKyManager)
     {
         _voucherRepository = voucherRepository;
         _cuaHangRepository = cuaHangRepository;
+        _nhanVienRepository = nhanVienRepository;
         _voucherManager = voucherManager;
+        _nhatKyManager = nhatKyManager;
+    }
+
+    private async Task<CuaHang?> GetAuthorizedShopForCurrentUserAsync()
+    {
+        if (!CurrentUser.Id.HasValue) return null;
+        var userId = CurrentUser.GetId();
+        var ownShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        if (ownShop != null) return ownShop;
+
+        var staff = await _nhanVienRepository.FirstOrDefaultAsync(x => x.NguoiDungId == userId && x.DangHoatDong);
+        if (staff == null) return null;
+
+        return await _cuaHangRepository.FindAsync(staff.CuaHangId);
     }
 
     private static VoucherDto MapToDto(Voucher x, string? tenCuaHang = null)
@@ -148,7 +167,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         var query = await _voucherRepository.GetQueryableAsync();
         if (!CurrentUser.IsInRole("admin"))
         {
-            var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == CurrentUser.GetId());
+            var myShop = await GetAuthorizedShopForCurrentUserAsync();
             if (myShop == null)
             {
                 return new List<VoucherDto>();
@@ -174,13 +193,13 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
     [Authorize]
     public async Task<List<VoucherDto>> GetMyStoreVouchersAsync()
     {
-        var currentUserId = CurrentUser.Id;
-        if (!currentUserId.HasValue) return new List<VoucherDto>();
-
-        var shop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == currentUserId.Value);
+        var shop = await GetAuthorizedShopForCurrentUserAsync();
         if (shop == null) return new List<VoucherDto>();
 
-        return await GetDanhSachAsync(shop.Id);
+        var query = await _voucherRepository.GetQueryableAsync();
+        var list = await AsyncExecuter.ToListAsync(
+            query.Where(x => x.CuaHangId == shop.Id).OrderByDescending(x => x.CreationTime));
+        return list.Select(x => MapToDto(x, shop.Ten)).ToList();
     }
 
     /// <summary>
@@ -203,11 +222,10 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         }
         else
         {
-            var userId = CurrentUser.GetId();
-            var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+            var myShop = await GetAuthorizedShopForCurrentUserAsync();
             if (myShop == null)
             {
-                throw new UserFriendlyException("Chỉ Quản trị viên sàn hoặc Chủ gian hàng mới có quyền tạo Voucher!");
+                throw new UserFriendlyException("Chỉ Quản trị viên sàn, Chủ gian hàng hoặc Nhân viên Shop mới có quyền tạo Voucher!");
             }
             // Người dùng là Seller -> bắt buộc gán vào Shop của chính họ (chặn tạo voucher sàn hoặc tạo hộ shop khác)
             shopId = myShop.Id;
@@ -261,6 +279,17 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         );
 
         await _voucherRepository.InsertAsync(voucher);
+        if (voucher.CuaHangId.HasValue)
+        {
+            await _nhatKyManager.GhiNhanAsync(
+                voucher.CuaHangId.Value,
+                NhatKyHoatDongShop.DoiTuongVoucher,
+                "TaoVoucher",
+                $"Tạo Voucher: {voucher.MaVoucher}",
+                $"Tạo mã khuyến mãi [{voucher.MaVoucher}] '{voucher.TieuDe}' (Số lượng: {voucher.SoLuong}).",
+                maDoiTuong: voucher.MaVoucher
+            );
+        }
         return MapToDto(voucher, shop?.Ten);
     }
 
@@ -268,8 +297,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
     {
         if (CurrentUser.IsInRole("admin")) return;
 
-        var userId = CurrentUser.GetId();
-        var myShop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
+        var myShop = await GetAuthorizedShopForCurrentUserAsync();
         if (myShop == null || !voucher.CuaHangId.HasValue || voucher.CuaHangId.Value != myShop.Id)
         {
             throw new UserFriendlyException("Bạn không có quyền chỉnh sửa hoặc xóa Voucher này!");
@@ -299,6 +327,17 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         voucher.KichHoat = input.KichHoat;
 
         await _voucherRepository.UpdateAsync(voucher);
+        if (voucher.CuaHangId.HasValue)
+        {
+            await _nhatKyManager.GhiNhanAsync(
+                voucher.CuaHangId.Value,
+                NhatKyHoatDongShop.DoiTuongVoucher,
+                "SuaVoucher",
+                $"Cập nhật Voucher: {voucher.MaVoucher}",
+                $"Cập nhật mã [{voucher.MaVoucher}] '{voucher.TieuDe}' (Số lượng: {voucher.SoLuong}, Kích hoạt: {(voucher.KichHoat ? "Bật" : "Tắt")}).",
+                maDoiTuong: voucher.MaVoucher
+            );
+        }
         return MapToDto(voucher);
     }
 
@@ -315,6 +354,17 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
 
         voucher.KichHoat = !voucher.KichHoat;
         await _voucherRepository.UpdateAsync(voucher);
+        if (voucher.CuaHangId.HasValue)
+        {
+            await _nhatKyManager.GhiNhanAsync(
+                voucher.CuaHangId.Value,
+                NhatKyHoatDongShop.DoiTuongVoucher,
+                "SuaVoucher",
+                $"{(voucher.KichHoat ? "Bật" : "Tắt")} Voucher: {voucher.MaVoucher}",
+                $"Đã chuyển trạng thái mã [{voucher.MaVoucher}] sang {(voucher.KichHoat ? "Đang hoạt động" : "Tạm tắt")}.",
+                maDoiTuong: voucher.MaVoucher
+            );
+        }
         return MapToDto(voucher);
     }
 
@@ -329,5 +379,16 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
 
         await KiemTraQuyenSoHuuVoucherAsync(voucher);
         await _voucherRepository.DeleteAsync(id);
+        if (voucher.CuaHangId.HasValue)
+        {
+            await _nhatKyManager.GhiNhanAsync(
+                voucher.CuaHangId.Value,
+                NhatKyHoatDongShop.DoiTuongVoucher,
+                "XoaVoucher",
+                $"Xóa Voucher: {voucher.MaVoucher}",
+                $"Đã xóa mã khuyến mãi [{voucher.MaVoucher}] '{voucher.TieuDe}'.",
+                maDoiTuong: voucher.MaVoucher
+            );
+        }
     }
 }

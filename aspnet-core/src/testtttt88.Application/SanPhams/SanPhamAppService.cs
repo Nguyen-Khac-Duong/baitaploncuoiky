@@ -22,17 +22,20 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
     private readonly IRepository<NhanVienCuaHang, Guid> _nhanVienRepository;
     private readonly SanPhamManager _sanPhamManager;
+    private readonly NhatKyHoatDongShopManager _nhatKyManager;
 
     public SanPhamAppService(
         IRepository<SanPham, Guid> sanPhamRepository,
         IRepository<CuaHang, Guid> cuaHangRepository,
         IRepository<NhanVienCuaHang, Guid> nhanVienRepository,
-        SanPhamManager sanPhamManager)
+        SanPhamManager sanPhamManager,
+        NhatKyHoatDongShopManager nhatKyManager)
     {
         _sanPhamRepository = sanPhamRepository;
         _cuaHangRepository = cuaHangRepository;
         _nhanVienRepository = nhanVienRepository;
         _sanPhamManager = sanPhamManager;
+        _nhatKyManager = nhatKyManager;
     }
 
     private async Task<CuaHang?> GetAuthorizedShopAsync()
@@ -262,6 +265,15 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             var shop = await _cuaHangRepository.FindAsync(targetShopId);
             shopName = shop?.Ten;
             shopSlug = shop?.Slug;
+
+            await _nhatKyManager.GhiNhanAsync(
+                targetShopId,
+                NhatKyHoatDongShop.DoiTuongSanPham,
+                "ThemSanPham",
+                $"Thêm sản phẩm: {createdSanPham.Ten}",
+                $"Đăng mới sản phẩm [{createdSanPham.MaSp}] '{createdSanPham.Ten}' — Giá {createdSanPham.Gia:N0}đ, tồn kho {createdSanPham.SoLuongTon}.",
+                maDoiTuong: createdSanPham.MaSp
+            );
         }
 
         return MapToDto(createdSanPham, shopName, shopSlug);
@@ -314,6 +326,15 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             var shop = await _cuaHangRepository.FindAsync(updatedSanPham.CuaHangId);
             shopName = shop?.Ten;
             shopSlug = shop?.Slug;
+
+            await _nhatKyManager.GhiNhanAsync(
+                updatedSanPham.CuaHangId,
+                NhatKyHoatDongShop.DoiTuongSanPham,
+                "SuaSanPham",
+                $"Cập nhật sản phẩm: {updatedSanPham.Ten}",
+                $"Chỉnh sửa [{updatedSanPham.MaSp}] '{updatedSanPham.Ten}' — Giá {updatedSanPham.Gia:N0}đ, tồn kho {updatedSanPham.SoLuongTon}.",
+                maDoiTuong: updatedSanPham.MaSp
+            );
         }
 
         return MapToDto(updatedSanPham, shopName, shopSlug);
@@ -342,6 +363,15 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             var shop = await _cuaHangRepository.FindAsync(sp.CuaHangId);
             shopName = shop?.Ten;
             shopSlug = shop?.Slug;
+
+            await _nhatKyManager.GhiNhanAsync(
+                sp.CuaHangId,
+                NhatKyHoatDongShop.DoiTuongSanPham,
+                "CapNhatTonKho",
+                $"Cập nhật tồn kho: {sp.Ten}",
+                $"Điều chỉnh tồn kho [{sp.MaSp}] thành {sp.SoLuongTon} sản phẩm.",
+                maDoiTuong: sp.MaSp
+            );
         }
 
         return MapToDto(sp, shopName, shopSlug);
@@ -354,6 +384,18 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     public virtual async Task DeleteAsync(Guid id)
     {
         await KiemTraQuyenSoHuuSanPhamAsync(id, batBuocChuShop: true);
+        var sp = await _sanPhamRepository.FindAsync(id);
         await _sanPhamRepository.DeleteAsync(id);
+        if (sp != null && sp.CuaHangId != Guid.Empty)
+        {
+            await _nhatKyManager.GhiNhanAsync(
+                sp.CuaHangId,
+                NhatKyHoatDongShop.DoiTuongSanPham,
+                "XoaSanPham",
+                $"Xóa sản phẩm: {sp.Ten}",
+                $"Đã xóa sản phẩm [{sp.MaSp}] '{sp.Ten}' khỏi gian hàng.",
+                maDoiTuong: sp.MaSp
+            );
+        }
     }
 }

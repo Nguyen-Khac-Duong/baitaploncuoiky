@@ -32,20 +32,22 @@
         </nz-card>
       </div>
 
-      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
-        <nz-card [nzBordered]="false" class="kpi-card card-purple">
-          <nz-statistic
-            [nzValue]="formatTien(thongKe.tongDoanhThu)"
-            [nzTitle]="'Tổng Doanh Thu'"
-            [nzPrefix]="iconRevenue"
-            [nzValueStyle]="{ color: '#722ed1', fontWeight: '700' }"
-          ></nz-statistic>
-          <ng-template #iconRevenue>
-            <span nz-icon nzType="dollar" nzTheme="outline" class="kpi-icon"></span>
-          </ng-template>
-          <div class="kpi-extra">Thực nhận sau trừ hoa hồng sàn</div>
-        </nz-card>
-      </div>
+      @if (sellerState.laChuShop()) {
+        <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+          <nz-card [nzBordered]="false" class="kpi-card card-purple">
+            <nz-statistic
+              [nzValue]="formatTien(thongKe.tongDoanhThu)"
+              [nzTitle]="'Tổng Doanh Thu'"
+              [nzPrefix]="iconRevenue"
+              [nzValueStyle]="{ color: '#722ed1', fontWeight: '700' }"
+            ></nz-statistic>
+            <ng-template #iconRevenue>
+              <span nz-icon nzType="dollar" nzTheme="outline" class="kpi-icon"></span>
+            </ng-template>
+            <div class="kpi-extra">Thực nhận sau trừ hoa hồng sàn</div>
+          </nz-card>
+        </div>
+      }
 
       <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
         <nz-card [nzBordered]="false" class="kpi-card card-red">
