@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of } from 'rxjs';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
 import { SanPhamComponent } from './san-pham.component';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { SanPham } from '../../shared/mo-hinh/du-lieu.model';
@@ -8,7 +10,12 @@ import { SanPham } from '../../shared/mo-hinh/du-lieu.model';
 describe('SanPhamComponent', () => {
   let component: SanPhamComponent;
   let fixture: ComponentFixture<SanPhamComponent>;
-  let duLieuServiceMock: any;
+  let duLieuServiceMock: {
+    getDanhSachSanPham: ReturnType<typeof vi.fn>;
+    themSanPham: ReturnType<typeof vi.fn>;
+    capNhatThongTinSanPham: ReturnType<typeof vi.fn>;
+    xoaSanPham: ReturnType<typeof vi.fn>;
+  };
 
   const mockSanPhamList: SanPham[] = [
     {
@@ -24,15 +31,17 @@ describe('SanPhamComponent', () => {
 
   beforeEach(async () => {
     duLieuServiceMock = {
-      getDanhSachSanPham: () => of(mockSanPhamList),
-      themSanPham: vi.fn(),
-      capNhatThongTinSanPham: vi.fn(),
-      xoaSanPham: vi.fn()
+      getDanhSachSanPham: vi.fn(() => of(mockSanPhamList)),
+      themSanPham: vi.fn(() => of(mockSanPhamList[0])),
+      capNhatThongTinSanPham: vi.fn(() => of(mockSanPhamList[0])),
+      xoaSanPham: vi.fn(() => of(void 0))
     };
 
     await TestBed.configureTestingModule({
       imports: [SanPhamComponent],
       providers: [
+        provideNoopAnimations(),
+        provideNzIconsTesting(),
         { provide: DuLieuService, useValue: duLieuServiceMock }
       ]
     }).compileComponents();

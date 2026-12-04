@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { of } from 'rxjs';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
 import { DonHangComponent } from './don-hang.component';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { DonHang } from '../../shared/mo-hinh/du-lieu.model';
@@ -8,7 +10,10 @@ import { DonHang } from '../../shared/mo-hinh/du-lieu.model';
 describe('DonHangComponent', () => {
   let component: DonHangComponent;
   let fixture: ComponentFixture<DonHangComponent>;
-  let duLieuServiceMock: any;
+  let duLieuServiceMock: {
+    getDanhSachDonHang: ReturnType<typeof vi.fn>;
+    doiTrangThaiDonHang: ReturnType<typeof vi.fn>;
+  };
 
   const mockDonHangList: DonHang[] = [
     {
@@ -26,13 +31,15 @@ describe('DonHangComponent', () => {
 
   beforeEach(async () => {
     duLieuServiceMock = {
-      getDanhSachDonHang: () => of(mockDonHangList),
-      doiTrangThaiDonHang: vi.fn()
+      getDanhSachDonHang: vi.fn(() => of(mockDonHangList)),
+      doiTrangThaiDonHang: vi.fn(() => of({ ...mockDonHangList[0], trangThai: 'dang_giao' }))
     };
 
     await TestBed.configureTestingModule({
       imports: [DonHangComponent],
       providers: [
+        provideNoopAnimations(),
+        provideNzIconsTesting(),
         { provide: DuLieuService, useValue: duLieuServiceMock }
       ]
     }).compileComponents();

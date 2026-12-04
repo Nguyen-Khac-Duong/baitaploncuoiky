@@ -1,0 +1,330 @@
+<div class="admin-voucher-container">
+  <div class="page-header">
+    <div>
+      <h2>🎟️ Quản Lý Chương Trình Khuyến Mãi & Voucher Sàn</h2>
+      <p class="desc">Phát hành và quản lý các mã giảm giá toàn sàn (Sàn tài trợ ngân sách) và giám sát voucher của các gian hàng.</p>
+    </div>
+    <button nz-button nzType="primary" (click)="moModalThem()">
+      <span nz-icon nzType="plus"></span> + Phát Hành Voucher Sàn Mới
+    </button>
+  </div>
+
+  <!-- KPI METRICS -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon purple">🏛️</div>
+      <div class="stat-info">
+        <span class="stat-label">Voucher Toàn Sàn</span>
+        <span class="stat-val">{{ danhSachSan().length }}</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">⚡</div>
+      <div class="stat-info">
+        <span class="stat-label">Đang Hoạt Động</span>
+        <span class="stat-val">{{ tongDangHoatDong() }}</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">🛍️</div>
+      <div class="stat-info">
+        <span class="stat-label">Voucher Gian Hàng</span>
+        <span class="stat-val">{{ danhSachShop().length }}</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon orange">🔥</div>
+      <div class="stat-info">
+        <span class="stat-label">Tổng Lượt Sử Dụng</span>
+        <span class="stat-val">{{ tongLuotSuDung() }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB NAVIGATION -->
+  <div class="tab-pills-bar">
+    <button 
+      type="button" 
+      class="tab-pill" 
+      [class.active]="tabHienTai() === 'san'"
+      (click)="tabHienTai.set('san')"
+    >
+      🌐 Voucher Toàn Sàn (Sàn Tài Trợ)
+      <span class="count-badge">{{ danhSachSan().length }}</span>
+    </button>
+    <button 
+      type="button" 
+      class="tab-pill" 
+      [class.active]="tabHienTai() === 'shop'"
+      (click)="tabHienTai.set('shop')"
+    >
+      🏪 Voucher Gian Hàng (Seller Phát Hành)
+      <span class="count-badge">{{ danhSachShop().length }}</span>
+    </button>
+  </div>
+
+  <!-- TABS CONTENT -->
+  <div class="card-content">
+    @if (tabHienTai() === 'san') {
+      <nz-table #tableSan [nzData]="danhSachSan()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
+        <thead>
+          <tr>
+            <th>Mã Voucher</th>
+            <th>Chương Trình Khuyến Mãi</th>
+            <th>Mức Giảm</th>
+            <th>Đơn Tối Thiểu</th>
+            <th>Số Lượng / Đã Dùng</th>
+            <th>Hiệu Lực</th>
+            <th>Trạng Thái</th>
+            <th>Thao Tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of tableSan.data; track v.id) {
+            <tr>
+              <td>
+                <span class="voucher-code-badge san">{{ v.maVoucher }}</span>
+              </td>
+              <td>
+                <div class="voucher-title">{{ v.tieuDe }}</div>
+                @if (v.moTa) {
+                  <small class="voucher-desc">{{ v.moTa }}</small>
+                }
+              </td>
+              <td>
+                <strong class="discount-val">
+                  @if (v.loaiGiamGia === 'PhanTram') {
+                    Giảm {{ v.giaTriGiam }}%
+                    @if (v.giamToiDa) {
+                      <br><small class="text-muted">(tối đa {{ formatTien(v.giamToiDa) }})</small>
+                    }
+                  } @else {
+                    Giảm {{ formatTien(v.giaTriGiam) }}
+                  }
+                </strong>
+              </td>
+              <td>{{ v.giaTriDonToiThieu > 0 ? formatTien(v.giaTriDonToiThieu) : 'Không giới hạn' }}</td>
+              <td>
+                <div class="usage-col">
+                  <span><strong>{{ v.soLuongDaDung }}</strong> / {{ v.soLuong }}</span>
+                  <div class="progress-bar-wrap">
+                    <div class="progress-fill" [style.width.%]="tinhPhanTram(v.soLuongDaDung, v.soLuong)"></div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="date-col">
+                  <span>Từ: {{ v.ngayBatDau | date:'dd/MM/yyyy' }}</span>
+                  <span>Đến: {{ v.ngayKetThuc | date:'dd/MM/yyyy' }}</span>
+                </div>
+              </td>
+              <td>
+                <button 
+                  nz-button 
+                  [nzType]="v.kichHoat ? 'primary' : 'default'" 
+                  nzSize="small" 
+                  [class.btn-active-voucher]="v.kichHoat"
+                  (click)="doiTrangThai(v.id)"
+                >
+                  {{ v.kichHoat ? '✓ Hoạt Động' : 'Tạm Khóa' }}
+                </button>
+              </td>
+              <td>
+                <div class="action-btns">
+                  <button nz-button nzType="link" nzSize="small" (click)="moModalSua(v)">
+                    <span nz-icon nzType="edit"></span> Sửa
+                  </button>
+                  <button nz-button nzType="link" nzDanger nzSize="small" (click)="xoaVoucher(v.id, v.maVoucher)">
+                    <span nz-icon nzType="delete"></span> Xóa
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    } @else {
+      <nz-table #tableShop [nzData]="danhSachShop()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
+        <thead>
+          <tr>
+            <th>Gian Hàng</th>
+            <th>Mã Voucher</th>
+            <th>Chương Trình</th>
+            <th>Mức Giảm</th>
+            <th>Đơn Tối Thiểu</th>
+            <th>Đã Dùng / Tổng</th>
+            <th>Hiệu Lực</th>
+            <th>Trạng Thái</th>
+            <th>Thao Tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of tableShop.data; track v.id) {
+            <tr>
+              <td>
+                <strong class="shop-name-tag">🏪 {{ v.tenCuaHang || 'Shop Đối Tác' }}</strong>
+              </td>
+              <td>
+                <span class="voucher-code-badge shop">{{ v.maVoucher }}</span>
+              </td>
+              <td>
+                <div class="voucher-title">{{ v.tieuDe }}</div>
+                @if (v.moTa) {
+                  <small class="voucher-desc">{{ v.moTa }}</small>
+                }
+              </td>
+              <td>
+                <strong class="discount-val">
+                  @if (v.loaiGiamGia === 'PhanTram') {
+                    Giảm {{ v.giaTriGiam }}%
+                    @if (v.giamToiDa) {
+                      <br><small class="text-muted">(tối đa {{ formatTien(v.giamToiDa) }})</small>
+                    }
+                  } @else {
+                    Giảm {{ formatTien(v.giaTriGiam) }}
+                  }
+                </strong>
+              </td>
+              <td>{{ v.giaTriDonToiThieu > 0 ? formatTien(v.giaTriDonToiThieu) : 'Không giới hạn' }}</td>
+              <td>
+                <div class="usage-col">
+                  <span><strong>{{ v.soLuongDaDung }}</strong> / {{ v.soLuong }}</span>
+                  <div class="progress-bar-wrap">
+                    <div class="progress-fill shop" [style.width.%]="tinhPhanTram(v.soLuongDaDung, v.soLuong)"></div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="date-col">
+                  <span>Từ: {{ v.ngayBatDau | date:'dd/MM/yyyy' }}</span>
+                  <span>Đến: {{ v.ngayKetThuc | date:'dd/MM/yyyy' }}</span>
+                </div>
+              </td>
+              <td>
+                <button 
+                  nz-button 
+                  [nzType]="v.kichHoat ? 'primary' : 'default'" 
+                  nzSize="small" 
+                  [class.btn-active-voucher]="v.kichHoat"
+                  (click)="doiTrangThai(v.id)"
+                >
+                  {{ v.kichHoat ? '✓ Đang Bật' : 'Tạm Khóa' }}
+                </button>
+              </td>
+              <td>
+                <button nz-button nzType="link" nzDanger nzSize="small" (click)="xoaVoucher(v.id, v.maVoucher)">
+                  <span nz-icon nzType="delete"></span> Xóa
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    }
+  </div>
+
+  <!-- MODAL TẠO / SỬA VOUCHER TOÀN SÀN -->
+  <nz-modal
+    [(nzVisible)]="hienModal"
+    [nzTitle]="dangSua ? '✏️ Cập Nhật Voucher Toàn Sàn' : '➕ Phát Hành Voucher Toàn Sàn Mới'"
+    (nzOnCancel)="hienModal = false"
+    (nzOnOk)="luuVoucher()"
+    [nzOkLoading]="dangLuu"
+    nzOkText="Lưu & Phát Hành"
+    nzCancelText="Hủy Bỏ"
+    [nzWidth]="640"
+  >
+    <ng-container *nzModalContent>
+      <form [formGroup]="form" class="modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Mã Voucher Toàn Sàn *</label>
+            <input
+              nz-input
+              formControlName="maVoucher"
+              placeholder="VD: FREESHIP, SUPERMALL, GIAM50K..."
+              style="text-transform: uppercase; font-weight: 700; letter-spacing: 1px;"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Loại Giảm Giá *</label>
+            <nz-select formControlName="loaiGiamGia" style="width: 100%;">
+              <nz-option nzValue="SoTien" nzLabel="💵 Số tiền cố định (VNĐ)"></nz-option>
+              <nz-option nzValue="PhanTram" nzLabel="📊 Phần trăm (%) giá trị đơn"></nz-option>
+            </nz-select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Tên / Tiêu Đề Chương Trình *</label>
+          <input nz-input formControlName="tieuDe" placeholder="VD: Miễn phí vận chuyển toàn sàn 30.000đ" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>
+              Mức Giảm *
+              <span class="text-hint">({{ form.get('loaiGiamGia')?.value === 'PhanTram' ? '%' : 'VNĐ' }})</span>
+            </label>
+            <input
+              nz-input
+              type="text"
+              [value]="dinhDangSo(form.get('giaTriGiam')?.value)"
+              (input)="onTienInput($event, 'giaTriGiam')"
+              [placeholder]="form.get('loaiGiamGia')?.value === 'PhanTram' ? 'VD: 15' : 'VD: 30.000'"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Đơn Hàng Tối Thiểu (VNĐ)</label>
+            <input
+              nz-input
+              type="text"
+              [value]="dinhDangSo(form.get('giaTriDonToiThieu')?.value)"
+              (input)="onTienInput($event, 'giaTriDonToiThieu')"
+              placeholder="VD: 100.000 (0 = Không yêu cầu)"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          @if (form.get('loaiGiamGia')?.value === 'PhanTram') {
+            <div class="form-group">
+              <label>Giảm Tối Đa (VNĐ) <small>(cho mã %)</small></label>
+              <input
+                nz-input
+                type="text"
+                [value]="dinhDangSo(form.get('giamToiDa')?.value)"
+                (input)="onTienInput($event, 'giamToiDa')"
+                placeholder="VD: 100.000"
+              />
+            </div>
+          }
+
+          <div class="form-group">
+            <label>Tổng Số Lượng Mã Phát Hành *</label>
+            <input nz-input type="number" formControlName="soLuong" placeholder="VD: 500" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Ngày Bắt Đầu *</label>
+            <input nz-input type="date" formControlName="ngayBatDau" />
+          </div>
+
+          <div class="form-group">
+            <label>Ngày Hết Hạn *</label>
+            <input nz-input type="date" formControlName="ngayKetThuc" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Mô Tả / Điều Kiện Áp Dụng Toàn Sàn</label>
+          <textarea nz-input rows="2" formControlName="moTa" placeholder="VD: Áp dụng cho mọi đơn hàng từ 100.000đ đặt trên toàn hệ thống sàn..."></textarea>
+        </div>
+      </form>
+    </ng-container>
+  </nz-modal>
+</div>

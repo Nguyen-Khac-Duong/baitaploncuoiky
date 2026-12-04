@@ -1,0 +1,172 @@
+<div class="seller-page-container">
+  <div class="page-header">
+    <div>
+      <h2>📦 Quản Lý Kho Hàng & Sản Phẩm Của Shop</h2>
+      <p class="desc">Thêm mới, điều chỉnh giá bán và cập nhật số lượng tồn kho sản phẩm của gian hàng bạn.</p>
+    </div>
+    <button nz-button nzType="primary" (click)="moModalThem()" [disabled]="sellerState.cuaHang()?.trangThai !== 'HoatDong'">
+      <span nz-icon nzType="plus"></span> Thêm Sản Phẩm Mới
+    </button>
+  </div>
+
+  <!-- THANH LỌC & TÌM KIẾM KHO HÀNG -->
+  <div style="background: #fff; padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'all' ? 'primary' : 'default'" (click)="mucTonLoc.set('all')">
+        Tất cả ({{ danhSach().length }})
+      </button>
+      <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'in_stock' ? 'primary' : 'default'" (click)="mucTonLoc.set('in_stock')">
+        Còn hàng (&gt; 5)
+      </button>
+      <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'low_stock' ? 'primary' : 'default'" (click)="mucTonLoc.set('low_stock')">
+        ⚠️ Sắp hết (&le; 5) ({{ soSapHet() }})
+      </button>
+      <button nz-button nzSize="small" [nzType]="mucTonLoc() === 'out_of_stock' ? 'primary' : 'default'" nzDanger (click)="mucTonLoc.set('out_of_stock')">
+        🔴 Hết hàng ({{ soHetHang() }})
+      </button>
+    </div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <nz-select [ngModel]="danhMucLoc()" (ngModelChange)="danhMucLoc.set($event)" style="width: 170px;">
+        <nz-option nzValue="all" nzLabel="Tất cả danh mục"></nz-option>
+        @for (dm of cayDanhMuc(); track dm.id) {
+          <nz-option [nzValue]="dm.ten" [nzLabel]="dm.ten"></nz-option>
+        }
+      </nz-select>
+      <input nz-input [ngModel]="tuKhoa()" (ngModelChange)="tuKhoa.set($event)" placeholder="Tìm tên hoặc mã SP..." style="width: 220px;" />
+    </div>
+  </div>
+
+  <div class="table-card">
+    <nz-table #spTable [nzData]="danhSachLoc()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
+      <thead>
+        <tr>
+          <th>Hình Ảnh</th>
+          <th>Mã SP</th>
+          <th>Tên Sản Phẩm</th>
+          <th>Danh Mục</th>
+          <th>Giá Bán</th>
+          <th>Tồn Kho</th>
+          <th>Thao Tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sp of spTable.data; track sp.id) {
+          <tr>
+            <td>
+              <img [src]="sp.hinhAnh || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=60'" class="table-thumb" [alt]="sp.ten" />
+            </td>
+            <td><code>{{ sp.maSp }}</code></td>
+            <td><strong>{{ sp.ten }}</strong></td>
+            <td><nz-tag>{{ sp.danhMuc }}</nz-tag></td>
+            <td class="font-bold text-primary">{{ formatTien(sp.gia) }}</td>
+            <td>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <button nz-button nzSize="small" (click)="dieuChinhTonNhanh(sp, -1)" [disabled]="sp.soLuongTon <= 0">-</button>
+                <nz-tag [nzColor]="sp.soLuongTon <= 0 ? 'red' : (sp.soLuongTon <= 5 ? 'orange' : 'green')" style="margin: 0;">
+                  {{ sp.soLuongTon }} chiếc
+                </nz-tag>
+                <button nz-button nzSize="small" (click)="dieuChinhTonNhanh(sp, 1)">+</button>
+              </div>
+            </td>
+            <td>
+              <div class="action-btns">
+                <button nz-button nzSize="small" nzType="default" (click)="moModalSua(sp)">Sửa</button>
+                @if (sellerState.laChuShop()) {
+                  <button nz-button nzSize="small" nzDanger (click)="xoaSp(sp.id)">Xóa</button>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+  </div>
+
+  <!-- MODAL THÊM / SỬA SẢN PHẨM -->
+  <nz-modal
+    [(nzVisible)]="hienModal"
+    [nzTitle]="dangSua ? 'Cập Nhật Sản Phẩm' : 'Thêm Mới Sản Phẩm Vào Kho'"
+    (nzOnCancel)="hienModal = false"
+    (nzOnOk)="luuSanPham()"
+    [nzOkLoading]="dangLuu"
+  >
+    <ng-container *nzModalContent>
+      <form [formGroup]="form" class="modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Mã Sản Phẩm *</label>
+            <input nz-input formControlName="maSp" placeholder="SP001" [readonly]="!!dangSua" />
+          </div>
+          <div class="form-group">
+            <label>Ngành Hàng & Danh Mục *</label>
+            <nz-select formControlName="danhMuc" style="width: 100%;" nzShowSearch nzPlaceHolder="Chọn ngành hàng phù hợp...">
+              @for (cat of cayDanhMuc(); track cat.id) {
+                @if (cat.children && cat.children.length > 0) {
+                  <nz-option-group [nzLabel]="(cat.icon || '📦') + ' ' + cat.ten">
+                    @for (child of cat.children; track child.id) {
+                      <nz-option [nzValue]="child.ten" [nzLabel]="(child.icon || '🔹') + ' ' + child.ten"></nz-option>
+                    }
+                  </nz-option-group>
+                } @else {
+                  <nz-option [nzValue]="cat.ten" [nzLabel]="(cat.icon || '📦') + ' ' + cat.ten"></nz-option>
+                }
+              }
+            </nz-select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Tên Sản Phẩm *</label>
+          <input nz-input formControlName="ten" placeholder="Ví dụ: iPhone 15 Pro Max 256GB" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Giá Bán (VNĐ) *</label>
+            <input
+              nz-input
+              type="text"
+              [value]="dinhDangSo(form.get('gia')?.value)"
+              (input)="onTienInput($event, 'gia')"
+              placeholder="VD: 1.100.000"
+            />
+          </div>
+          <div class="form-group">
+            <label>Số Lượng Tồn Kho *</label>
+            <input
+              nz-input
+              type="text"
+              [value]="dinhDangSo(form.get('soLuongTon')?.value)"
+              (input)="onTienInput($event, 'soLuongTon')"
+              placeholder="VD: 10"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Hình Ảnh Sản Phẩm</label>
+          <div style="display: flex; gap: 8px;">
+            <input nz-input formControlName="hinhAnh" placeholder="Dán URL ảnh hoặc tải ảnh từ máy tính..." style="flex: 1;" />
+            <input type="file" #fileInput accept="image/*" (change)="onFileSelected($event)" style="display: none" />
+            <button nz-button type="button" [nzLoading]="dangUpload" (click)="fileInput.click()">
+              <span nz-icon nzType="upload"></span> Tải Ảnh Lên
+            </button>
+          </div>
+          @if (form.get('hinhAnh')?.value) {
+            <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 6px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
+              <img [src]="form.get('hinhAnh')?.value" alt="Preview" style="width: 48px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #cbd5e1;" />
+              <span style="font-size: 12px; color: #10b981; font-weight: 500;">✓ Đã chọn ảnh sản phẩm</span>
+              <button nz-button nzType="text" nzDanger (click)="form.patchValue({ hinhAnh: '' })" style="margin-left: auto;">✕ Xóa</button>
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label>Mô Tả Sản Phẩm</label>
+          <textarea nz-input rows="3" formControlName="moTa" placeholder="Thông số kỹ thuật, bảo hành..."></textarea>
+        </div>
+      </form>
+    </ng-container>
+  </nz-modal>
+</div>

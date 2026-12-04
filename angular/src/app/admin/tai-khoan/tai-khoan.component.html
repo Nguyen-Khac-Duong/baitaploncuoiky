@@ -1,0 +1,50 @@
+<div class="admin-page-container">
+  <div class="page-header">
+    <div>
+      <h2>👥 Quản Lý Tài Khoản & Người Dùng Toàn Sàn</h2>
+      <p class="desc">Kiểm soát danh sách người dùng đăng ký, trạng thái kích hoạt và phân quyền tài khoản.</p>
+    </div>
+    <button nz-button nzType="primary" (click)="taiDanhSach()">
+      <span nz-icon nzType="reload"></span> Làm mới
+    </button>
+  </div>
+
+  <div class="table-card">
+    <nz-table #userTable [nzData]="danhSach()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
+      <thead>
+        <tr>
+          <th>Người Dùng</th>
+          <th>Tên Đăng Nhập</th>
+          <th>Email</th>
+          <th>Số Điện Thoại</th>
+          <th>Trạng Thái</th>
+          <th>Ngày Đăng Ký</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of userTable.data; track user.id) {
+          <tr>
+            <td>
+              <div class="user-cell">
+                <span class="user-icon">👤</span>
+                <div>
+                  <strong>{{ user.name ? (user.name + ' ' + (user.surname || '')) : user.userName }}</strong>
+                  <div><small class="text-muted">ID: {{ user.id.substring(0, 8) }}...</small></div>
+                </div>
+              </div>
+            </td>
+            <td><code>{{ user.userName }}</code></td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.phoneNumber || 'Chưa cập nhật' }}</td>
+            <td>
+              <nz-tag [nzColor]="user.isActive ? 'success' : 'error'">
+                {{ user.isActive ? 'Đang Hoạt Động' : 'Đã Khóa' }}
+              </nz-tag>
+            </td>
+            <td>{{ user.creationTime | date:'dd/MM/yyyy HH:mm' }}</td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+  </div>
+</div>

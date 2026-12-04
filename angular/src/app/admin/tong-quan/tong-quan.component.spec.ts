@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { provideRouter } from '@angular/router';
+import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
 import { of } from 'rxjs';
 import { TongQuanComponent } from './tong-quan.component';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
@@ -19,14 +20,15 @@ describe('TongQuanComponent', () => {
   beforeEach(async () => {
     const duLieuServiceMock = {
       getThongKeDashboard: () => of(mockThongKe),
-      getDanhSachDonHang: () => of([]),
-      getDanhSachSanPham: () => of([])
+      getDanhSachCuaHang: () => of({ items: [], totalCount: 0 }),
+      getAdminPayoutRequests: () => of({ items: [], totalCount: 0 })
     };
 
     await TestBed.configureTestingModule({
       imports: [TongQuanComponent],
       providers: [
         provideRouter([]),
+        provideNzIconsTesting(),
         { provide: DuLieuService, useValue: duLieuServiceMock }
       ]
     }).compileComponents();
@@ -45,9 +47,14 @@ describe('TongQuanComponent', () => {
     expect(formatted).toContain('100.000');
   });
 
-  it('nên chuyển đổi tên trạng thái đơn hàng chính xác', () => {
-    expect(component.layTenTrangThai('cho_xu_ly')).toBe('Chờ xử lý');
-    expect(component.layTenTrangThai('dang_giao')).toBe('Đang giao hàng');
-    expect(component.layTenTrangThai('hoan_thanh')).toBe('Hoàn thành');
+  it('nên đếm chính xác số shop và yêu cầu rút tiền chờ duyệt', () => {
+    expect(component.demShopChoDuyet([
+      { id: '1', ten: 'Shop A', slug: 'shop-a', soDienThoai: '0901', email: 'a@b.c', diaChi: 'HN', trangThai: 'ChoDuyet', chuSoHuuId: 'u1', phanTramHoaHong: 5 },
+      { id: '2', ten: 'Shop B', slug: 'shop-b', soDienThoai: '0902', email: 'b@b.c', diaChi: 'HN', trangThai: 'HoatDong', chuSoHuuId: 'u2', phanTramHoaHong: 5 }
+    ])).toBe(1);
+    expect(component.demRutChoDuyet([
+      { id: 'p1', cuaHangId: '1', soTien: 100000, soTaiKhoan: '123', tenNganHang: 'VCB', tenChuTaiKhoan: 'A', trangThai: 'ChoDuyet', creationTime: '' },
+      { id: 'p2', cuaHangId: '1', soTien: 200000, soTaiKhoan: '123', tenNganHang: 'VCB', tenChuTaiKhoan: 'A', trangThai: 'DaChuyenTien', creationTime: '' }
+    ])).toBe(1);
   });
 });
