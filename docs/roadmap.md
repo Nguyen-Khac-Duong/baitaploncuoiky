@@ -2,12 +2,12 @@
 # Roadmap Build — Hệ thống Quản lý Cửa hàng & Bán hàng trực tuyến Đa Gian Hàng (testtttt88)
 
 **Mục tiêu**: Thứ tự build, chuẩn hóa kiến trúc và hoàn thiện toàn bộ phân hệ của sàn thương mại điện tử đa gian hàng (Multi-vendor Marketplace) tích hợp Cổng Ví Điện Tử KDpay.  
-**Cập nhật**: 2026-11-26  
+**Cập nhật**: 2026-12-08  
 **Trạng thái item**: `chưa` (mặc định) / `đang` / `xong`.
 
 > **Nguồn liệt-kê-được**: [`angular/src/app/app.routes.ts`](../angular/src/app/app.routes.ts).  
-> Đơn vị "màn/chức năng" = 1 route leaf hoặc phân hệ tương ứng với 1 view/màn hình người dùng, người bán hoặc admin. Luật gộp: các dialog modal/form tạo-sửa gộp chung vào màn quản lý danh sách của thực thể; route chuyển hướng dedup vào item cha.  
-> Tổng 14 item cốt lõi (**RM-001 đến RM-014**); các route khung (`/`, `/seller`, `/admin`) đóng vai trò container/layout gộp vào shared; `/vi-kdpay` là Cổng Ví Điện Tử độc lập cấp root.  
+> Đơn vị "màn/chức năng" = 1 route leaf hoặc phân hệ tương ứng với 1 view/màn hình người dùng, người bán, đối tác vận chuyển hoặc admin. Luật gộp: các dialog modal/form tạo-sửa gộp chung vào màn quản lý danh sách của thực thể; route chuyển hướng dedup vào item cha.  
+> Tổng **18 phân hệ (RM-001 đến RM-018)**; các route khung (`/`, `/seller`, `/admin`) đóng vai trò container/layout gộp vào shared; `/vi-kdpay`, `/van-chuyen`, `/shipper` là các cổng độc lập cấp root.  
 >  
 > **Chiến lược đã chốt**:  
 > 1. **Granularity**: Chia theo từng màn hình tương tác người dùng (Khách mua, Người bán, Admin sàn, Auth, Cổng Ví KDpay, Trợ lý ảo AI). Form tạo/sửa tích hợp trực tiếp trong màn danh sách hoặc modal.  
@@ -19,7 +19,7 @@
 > **Hạng mục NGOÀI nguồn** (tồn tại trong code ABP nhưng **không tạo item riêng**, parked):  
 > - Các route phụ trợ ABP tích hợp sẵn: `/account`, `/identity`, `/tenant-management`, `/setting-management`, `/abp-home` — quản trị nền tảng của ABP Framework.  
 >  
-> **Cột `Spec`** = file đặc tả SỞ HỮU item trong `specs/`. Hiện **14/14 item có spec đầy đủ chuẩn RM-001**.  
+> **Cột `Spec`** = file đặc tả SỞ HỮU item trong `specs/`. Hiện **18/18 item có bộ tài liệu Spec-Kit đầy đủ**.  
 > Tên thư mục quy chuẩn: `NNN-rm-NNN-<slug>`, `NNN` = mã RM của roadmap NÀY.
 
 ## Bảng tổng (thứ tự build)
@@ -43,6 +43,7 @@
 | RM-015 | Vận Đơn J&T & Xử Lý Đơn Hàng Loạt | don-hang | 3 | RM-006, RM-008 | [015-rm-015-van-don-hang-loat](../specs/015-rm-015-van-don-hang-loat/spec.md) | xong |
 | RM-016 | Phân Quyền Nhân Viên Shop (Owner & Staff) | seller | 3 | RM-008, RM-009 | [016-rm-016-nhan-vien-shop](../specs/016-rm-016-nhan-vien-shop/spec.md) | xong |
 | RM-017 | App Shipper ĐVVC (Mobile Simulator) | shipper | 3 | RM-015 | [017-rm-017-app-shipper](../specs/017-rm-017-app-shipper/spec.md) | xong |
+| RM-018 | Phân Quyền 7 Vai Trò RBAC, Giám Sát Sàn & ĐVVC | shared | 3 | RM-013, RM-016, RM-017 | [018-rm-018-phan-quyen-giam-sat-san](../specs/018-rm-018-phan-quyen-giam-sat-san/spec.md) | xong |
 
 ---
 
@@ -245,3 +246,51 @@
 - **Trạng thái**: xong
 - **Nợ phát sinh**:
   - (trống)
+
+---
+
+### RM-015 — Vận Đơn & Xử Lý Đơn Hàng Loạt (don-hang, Wave 3)
+
+- **Mô tả**: Kết nối cấp mã vận đơn (`J&T Express`, `GHN`, `Viettel Post`), xử lý đơn hàng loạt ở Kênh Người Bán (`/seller/don-hang`), xuất file CSV gửi ĐVVC và in tem phiếu giao hàng chuẩn `CODE128`.
+- **Nguồn**: `angular/src/app/seller/don-hang/seller-don-hang.component.ts`
+- **Thực thể/CRUD**: `DonHang` (`MaVanDon`, `DonViVanChuyen`, `ThoiGianLayHang`).
+- **Backend**: `DonHangAppService.TaoVanDonHangLoatAsync`, `TaoVanDonTuMaDonAsync`.
+- **Phụ thuộc**: RM-006, RM-008
+- **Spec**: `specs/015-rm-015-van-don-hang-loat/spec.md`
+- **Trạng thái**: xong
+
+---
+
+### RM-016 — Phân Quyền Nhân Viên Shop `Owner` & `Staff` (seller, Wave 3)
+
+- **Mô tả**: Tạo tài khoản phụ `ShopStaff` (`/seller/nhan-vien`), giới hạn phạm vi thao tác tại `/seller/*` qua `ownerGuard`, ghi nhận `NguoiXuLy` và nhật ký hoạt động `NhatKyHoatDongShop`, thống kê hiệu suất nhân viên.
+- **Nguồn**: `angular/src/app/seller/nhan-vien/seller-nhan-vien.component.ts`, `angular/src/app/he-thong/bao-ve/xac-thuc.guard.ts`
+- **Thực thể/CRUD**: `NhanVienCuaHang`, `NhatKyHoatDongShop`.
+- **Backend**: `NhanVienCuaHangAppService`, `NhatKyHoatDongShopManager`, `CuaHangAppService`.
+- **Phụ thuộc**: RM-008, RM-009
+- **Spec**: `specs/016-rm-016-nhan-vien-shop/spec.md`
+- **Trạng thái**: xong
+
+---
+
+### RM-017 — KDExpress Portal (`/van-chuyen`) & App Shipper Mobile (`/shipper`) (shipper, Wave 3)
+
+- **Mô tả**: Tách quyền ĐVVC 2 cấp (`CarrierLead` và `CarrierShipper`): Web Trưởng Bưu Cục import CSV cấp mã vận đơn, quản lý đội ngũ và điều phối Shipper, in tem `CODE128`; App Shipper Mobile 4 tab quét mã vạch `html5-qrcode`, chụp ảnh POD khi giao thành công, báo giao thất bại/hoàn hàng và nộp tiền mặt COD.
+- **Nguồn**: `angular/src/app/van-chuyen/van-chuyen-portal.component.ts`, `angular/src/app/van-chuyen/shipper-app.component.ts`
+- **Thực thể/CRUD**: `NhanVienVanChuyen`, `DonHang` (`ShipperId`, `TenShipper`, `AnhPOD`, `DaNopCod`, `GhiChuVanChuyen`).
+- **Backend**: `NhanVienVanChuyenAppService`, `DonHangAppService` (`GetShipperOrdersAsync`, `QuetLayHangAsync`, `XuLyWebhookVanChuyenAsync`, `NopTienCodAsync`).
+- **Phụ thuộc**: RM-015
+- **Spec**: `specs/017-rm-017-app-shipper/spec.md`
+- **Trạng thái**: xong
+
+---
+
+### RM-018 — Phân Quyền 7 Vai Trò RBAC, Giám Sát Sàn & Đối Tác ĐVVC (shared, Wave 3)
+
+- **Mô tả**: Chuẩn hóa tách quyền Platform Admin (chỉ duyệt/gỡ/khôi phục sản phẩm vi phạm thay vì sửa hàng của Shop, giám sát toàn bộ đơn hàng kèm Timeline `NhatKyHoatDongShop` và bộ lọc gian hàng, quản lý & khóa/mở tài khoản ĐVVC tại `/admin/van-chuyen`), đồng thời phủ **47/47 unit spec Angular** gồm đầy đủ ma trận kiểm thử 7 vai trò (`xac-thuc.guard.spec.ts`, `xac-thuc.service.spec.ts`, `seller-state.service.spec.ts`, `xac-thuc.interceptor.spec.ts`, `thong-bao.service.spec.ts`, `gemini.service.spec.ts`).
+- **Nguồn**: `angular/src/app/admin/van-chuyen/admin-van-chuyen.component.ts`, `angular/src/app/admin/san-pham/san-pham.component.ts`, `angular/src/app/admin/don-hang/don-hang.component.ts`, `angular/src/app/he-thong/bao-ve/xac-thuc.guard.spec.ts`, `angular/src/app/he-thong/dich-vu/xac-thuc.service.spec.ts`
+- **Thực thể/CRUD**: `NhatKyHoatDongShop`, `NhanVienVanChuyen`, `SanPham`, `DonHang`, `CuaHang`.
+- **Backend**: `SanPhamAppService` (`GetAdminAllListAsync`, `KhoiPhucSanPhamAsync`, chặn Admin `UpdateAsync`), `DonHangAppService` (`GetAdminFinancialSummaryAsync`, `GetNhatKyDonHangAsync`), `NhanVienVanChuyenAppService` (`GetAllCarriersForAdminAsync`, `AdminToggleCarrierStatusAsync`).
+- **Phụ thuộc**: RM-013, RM-016, RM-017
+- **Spec**: `specs/018-rm-018-phan-quyen-giam-sat-san/spec.md`
+- **Trạng thái**: xong

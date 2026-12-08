@@ -92,4 +92,15 @@ describe('KhungKhachHangComponent', () => {
     expect(duLieuMock.getDanhSachThongBao).toHaveBeenCalledWith('buyer');
     expect(duLieuMock.getViKDpay).toHaveBeenCalled();
   });
+
+  it('nên hiển thị banner Giám sát Admin khi Admin truy cập trang sàn và trả đúng icon loại thông báo', () => {
+    xacThucMock.laAdmin.mockReturnValue(true);
+    fixture.detectChanges();
+
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.textContent).toContain('Chế độ Giám Sát');
+    expect(component.layIconLoai('don_hang')).toBe('shopping-cart');
+    expect(component.layIconLoai('hoan_tien')).toBe('rollback');
+    expect(component.layIconLoai('vi_tien')).toBe('wallet');
+  });
 });

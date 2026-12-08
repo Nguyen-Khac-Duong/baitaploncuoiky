@@ -81,4 +81,39 @@ describe('VanChuyenPortalComponent', () => {
     expect(component.danhSach().length).toBe(1);
     expect(component.dangTai()).toBe(false);
   });
+
+  it('nên cho phép Trưởng Bưu Cục (CarrierLead) gán Shipper, khóa Shipper và đăng xuất tại chỗ', () => {
+    const shipper: NhanVienVanChuyen = {
+      id: 'nv-sp-1',
+      nguoiDungId: 'u-sp-1',
+      hoTen: 'Nguyễn Shipper',
+      email: 'shipper1@jt.vn',
+      donViVanChuyen: 'J&T Express',
+      vaiTro: 'CarrierShipper',
+      dangHoatDong: true,
+      creationTime: '2026-12-01T09:00:00Z'
+    };
+    duLieuMock.ganShipperChoDon.mockReturnValueOnce(
+      of({ ...mockOrders[0], shipperId: 'u-sp-1', tenShipper: 'Nguyễn Shipper' })
+    );
+    duLieuMock.doiTrangThaiShipper.mockReturnValueOnce(
+      of({ ...shipper, dangHoatDong: false })
+    );
+
+    component.danhSachShipper.set([shipper]);
+    component.ganShipper(mockOrders[0], 'nv-sp-1');
+    expect(duLieuMock.ganShipperChoDon).toHaveBeenCalledWith({
+      donHangId: 'dh-1',
+      shipperNhanVienId: 'nv-sp-1'
+    });
+    expect(component.danhSach()[0].tenShipper).toBe('Nguyễn Shipper');
+
+    component.doiTrangThaiShipper(shipper);
+    expect(duLieuMock.doiTrangThaiShipper).toHaveBeenCalledWith('nv-sp-1');
+    expect(component.danhSachShipper()[0].dangHoatDong).toBe(false);
+
+    component.dangXuat();
+    expect(xacThucMock.dangXuat).toHaveBeenCalledWith(true);
+    expect(component.danhSach()).toEqual([]);
+  });
 });

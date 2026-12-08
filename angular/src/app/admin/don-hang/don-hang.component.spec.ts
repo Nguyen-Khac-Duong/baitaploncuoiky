@@ -59,15 +59,27 @@ describe('DonHangComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('nên mở modal chi tiết đơn hàng', () => {
+  it('nên mở modal chi tiết đơn hàng và nạp Nhật ký audit trail cho Admin', () => {
     const dh = mockDonHangList[0];
     component.xemChiTiet(dh);
     expect(component.hienModalChiTiet).toBe(true);
     expect(component.donHangChiTiet).toEqual(dh);
+    expect(duLieuServiceMock.getNhatKyDonHang).toHaveBeenCalledWith(dh.id);
 
     component.dongModalChiTiet();
     expect(component.hienModalChiTiet).toBe(false);
     expect(component.donHangChiTiet).toBeNull();
+  });
+
+  it('nên lọc đơn hàng theo từng Gian hàng trên cổng giám sát Admin', async () => {
+    let latest: DonHang[] = [];
+    component.donHangHienThi$.subscribe(v => (latest = v));
+
+    component.shopFilterControl.setValue('shop-other');
+    expect(latest.length).toBe(0);
+
+    component.shopFilterControl.setValue('all');
+    expect(latest.length).toBe(1);
   });
 
   it('nên gọi service đổi trạng thái đơn hàng', () => {

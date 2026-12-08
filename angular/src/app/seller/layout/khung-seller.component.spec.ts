@@ -16,6 +16,14 @@ import { CuaHang, NguoiDung } from '../../shared/mo-hinh/du-lieu.model';
 describe('KhungSellerComponent', () => {
   let component: KhungSellerComponent;
   let fixture: ComponentFixture<KhungSellerComponent>;
+  let laChuShopSig: ReturnType<typeof signal<boolean>>;
+  let xacThucMock: {
+    daDangNhap: ReturnType<typeof vi.fn>;
+    laAdmin: ReturnType<typeof vi.fn>;
+    isShopStaff: ReturnType<typeof vi.fn>;
+    dangXuat: ReturnType<typeof vi.fn>;
+    currentUser: ReturnType<typeof signal<NguoiDung | null>>;
+  };
 
   const mockShop: CuaHang = {
     id: 'shop-1',
@@ -30,10 +38,11 @@ describe('KhungSellerComponent', () => {
   };
 
   beforeEach(async () => {
-    const xacThucMock = {
-      daDangNhap: () => true,
-      laAdmin: () => false,
-      isShopStaff: () => false,
+    laChuShopSig = signal(true);
+    xacThucMock = {
+      daDangNhap: vi.fn(() => true),
+      laAdmin: vi.fn(() => false),
+      isShopStaff: vi.fn(() => false),
       dangXuat: vi.fn(),
       currentUser: signal<NguoiDung | null>({
         id: 'u1',
@@ -61,7 +70,7 @@ describe('KhungSellerComponent', () => {
       chuyenDoiGiaoDien: vi.fn()
     };
     const sellerStateMock = {
-      laChuShop: signal(true),
+      laChuShop: laChuShopSig,
       cuaHang: signal<CuaHang | null>(mockShop),
       taiThongTinShop: vi.fn(() => of(mockShop))
     };
@@ -88,7 +97,27 @@ describe('KhungSellerComponent', () => {
   it('nên khởi tạo KhungSellerComponent và hiển thị đủ menu của Chủ Shop', () => {
     expect(component).toBeTruthy();
     expect(component.menuItems().some(m => m.route === '/seller/vi-tien')).toBe(true);
+    expect(component.menuItems().some(m => m.route === '/seller/nhan-vien')).toBe(true);
+    expect(component.menuItems().some(m => m.route === '/seller/cai-dat')).toBe(true);
     component.onToggleSidebar();
     expect(component.sidebarThuGon).toBe(true);
+  });
+
+  it('nên ẩn các menu tài chính/nhân sự/cài đặt khi là Nhân Viên Shop (ShopStaff)', () => {
+    laChuShopSig.set(false);
+    xacThucMock.isShopStaff.mockReturnValue(true);
+    fixture.detectChanges();
+
+    const routes = component.menuItems().map(m => m.route);
+    expect(routes).toContain('/seller/don-hang');
+    expect(routes).toContain('/seller/san-pham');
+    expect(routes).not.toContain('/seller/vi-tien');
+    expect(routes).not.toContain('/seller/nhan-vien');
+    expect(routes).not.toContain('/seller/cai-dat');
+  });
+
+  it('nên gọi xacThucService.dangXuat khi Chủ Shop hoặc Nhân viên đăng xuất', () => {
+    component.dangXuat();
+    expect(xacThucMock.dangXuat).toHaveBeenCalled();
   });
 });

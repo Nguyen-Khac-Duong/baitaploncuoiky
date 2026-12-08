@@ -77,4 +77,27 @@ describe('ShipperAppComponent', () => {
     expect(duLieuMock.getShipperOrders).toHaveBeenCalled();
     expect(component.donChoLay().length).toBe(1);
   });
+
+  it('nên tính tổng tiền thu hộ COD chưa nộp và nộp tiền COD về bưu cục cho CarrierShipper', () => {
+    component.danhSach.set([
+      {
+        ...mockOrders[0],
+        trangThai: 'hoan_thanh',
+        daThanhToan: false,
+        daNopCod: false
+      }
+    ]);
+    duLieuMock.nopTienCod.mockReturnValueOnce(of(1));
+
+    expect(component.tongCodChuaNop()).toBe(300000);
+    component.nopTienCodVeBuuCuc();
+    expect(duLieuMock.nopTienCod).toHaveBeenCalledWith({
+      donHangIds: ['dh-1'],
+      shipperId: undefined
+    });
+
+    component.dangXuat();
+    expect(xacThucMock.dangXuat).toHaveBeenCalledWith(true);
+    expect(component.danhSach()).toEqual([]);
+  });
 });
