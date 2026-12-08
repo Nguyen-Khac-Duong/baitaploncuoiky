@@ -1,8 +1,3 @@
-.seller-page-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -91,23 +86,63 @@
   border: 1px solid var(--border-color, #e2e8f0);
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  border-left: 5px solid transparent;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-left: 4px solid transparent;
 
   &:hover {
     transform: translateY(-3px);
     box-shadow: 0 12px 25px rgba(0, 0, 0, 0.08);
   }
 
-  &.card-green { border-left-color: #10b981; }
-  &.card-yellow { border-left-color: #f59e0b; }
-  &.card-orange { border-left-color: #ea580c; }
-  &.card-blue { border-left-color: #3b82f6; }
+  &.card-green {
+    border-color: rgba(16, 185, 129, 0.22);
+    border-left: 4px solid #10b981;
+    background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+  }
+  &.card-yellow {
+    border-color: rgba(245, 158, 11, 0.24);
+    border-left: 4px solid #f59e0b;
+    background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+  }
+  &.card-orange {
+    border-color: rgba(234, 88, 12, 0.22);
+    border-left: 4px solid #ea580c;
+    background: linear-gradient(135deg, #ffffff 0%, #fff7ed 100%);
+  }
+  &.card-blue {
+    border-color: rgba(59, 130, 246, 0.22);
+    border-left: 4px solid #3b82f6;
+    background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+  }
+
+  :host-context([data-theme='dark']) & {
+    &.card-green { background: linear-gradient(135deg, rgba(15, 23, 42, 0.82) 0%, rgba(6, 78, 59, 0.28) 100%); }
+    &.card-yellow { background: linear-gradient(135deg, rgba(15, 23, 42, 0.82) 0%, rgba(120, 53, 15, 0.28) 100%); }
+    &.card-orange { background: linear-gradient(135deg, rgba(15, 23, 42, 0.82) 0%, rgba(124, 45, 18, 0.28) 100%); }
+    &.card-blue { background: linear-gradient(135deg, rgba(15, 23, 42, 0.82) 0%, rgba(30, 58, 138, 0.28) 100%); }
+  }
 
   .kpi-card-header {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     margin-bottom: 8px;
+
+    .kpi-icon-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+
+      &.badge-green { background: #dcfce7; color: #059669; }
+      &.badge-yellow { background: #fef3c7; color: #d97706; }
+      &.badge-orange { background: #ffedd5; color: #ea580c; }
+      &.badge-blue { background: #dbeafe; color: #2563eb; }
+    }
 
     .kpi-card-title {
       font-size: 0.92rem;

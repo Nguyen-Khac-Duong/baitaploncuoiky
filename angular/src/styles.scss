@@ -535,15 +535,55 @@ input::placeholder {
   border-bottom: 1px solid var(--border-color) !important;
 }
 
-/* Glass Dropdown Menu */
+/* Solid Opaque Dropdown Menu & Notification Popovers (Legible Light & Dark) */
 .ant-dropdown-menu {
-  background-color: var(--bg-card) !important;
-  backdrop-filter: blur(20px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
-  border: var(--glass-border) !important;
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid #e2e8f0 !important;
   border-radius: 0.875rem !important;
-  box-shadow: var(--glass-card-shadow) !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
   padding: 0.5rem !important;
+}
+
+[data-theme='dark'] .ant-dropdown-menu,
+[data-theme='dark'] .notif-dropdown-box,
+[data-theme='dark'] .user-popover-card,
+[data-theme='dark'] .notify-dropdown-container,
+[data-theme='dark'] .user-dropdown-container {
+  background: #0f172a !important;
+  border-color: #1e293b !important;
+  color: #f8fafc !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-theme='dark'] .notif-dropdown-box {
+  .notif-header,
+  .notif-item-card,
+  .notif-empty-state {
+    background: #0f172a !important;
+    border-color: #1e293b !important;
+  }
+  .notif-filter-tabs,
+  .notif-dropdown-footer {
+    background: #0b1120 !important;
+    border-color: #1e293b !important;
+  }
+  .notif-item-card {
+    &:hover { background: #1e293b !important; }
+    &.is-unread { background: #172554 !important; }
+    .notif-card-title { color: #f8fafc !important; }
+    .notif-card-desc { color: #cbd5e1 !important; }
+  }
+}
+
+[data-theme='dark'] .notify-dropdown-container {
+  .dropdown-header { border-bottom-color: #1e293b !important; }
+  .notify-item {
+    border-bottom-color: #1e293b !important;
+    &.unread { background: #172554 !important; }
+  }
 }
 
 .ant-dropdown-menu-item {
@@ -791,6 +831,101 @@ body,
   color: var(--text-primary) !important;
   border-top: 1px solid var(--border-color) !important;
   border-bottom: 1px solid var(--border-color) !important;
+}
+
+/* ==================== SHARED ADMIN & SELLER LAYOUT UTILITIES ==================== */
+.admin-page-container,
+.seller-page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    h2 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .desc {
+      margin: 0;
+      color: var(--text-secondary, #64748b);
+    }
+  }
+}
+
+.table-card {
+  background: var(--bg-card, #ffffff);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+/* Shared Order Audit Timeline */
+.order-audit-timeline {
+  display: block;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.audit-step {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.audit-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 14px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+.audit-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.audit-line {
+  width: 2px;
+  flex: 1;
+  background: #e2e8f0;
+  margin-top: 4px;
+}
+
+.audit-body {
+  flex: 1;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #f1f5f9;
+  margin-bottom: 8px;
+}
+
+.audit-step.last-step .audit-body {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.audit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 

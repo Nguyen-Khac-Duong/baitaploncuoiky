@@ -21,7 +21,15 @@ describe('TongQuanComponent', () => {
     const duLieuServiceMock = {
       getThongKeDashboard: () => of(mockThongKe),
       getDanhSachCuaHang: () => of({ items: [], totalCount: 0 }),
-      getAdminPayoutRequests: () => of({ items: [], totalCount: 0 })
+      getAdminPayoutRequests: () => of({ items: [], totalCount: 0 }),
+      getAdminFinancialSummary: () => of({
+        tongDoanhThuSan: 50000000,
+        tongHoaHongSan: 2500000,
+        tongTienEscrowTamGiu: 1000000,
+        tongSoDuKhaDungShop: 4000000,
+        tongTienDaGiaiNgan: 42500000,
+        tongChoDuyetRut: 0
+      })
     };
 
     await TestBed.configureTestingModule({

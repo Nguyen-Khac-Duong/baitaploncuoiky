@@ -284,7 +284,7 @@ export class DonHangCuaToiComponent implements OnInit {
   xacNhanDaNhanHang(dh: DonHang): void {
     this.duLieuService.xacNhanDaNhanHang(dh.id).subscribe({
       next: (donCapNhat) => {
-        this.message.success('🎉 Cảm ơn bạn đã xác nhận nhận hàng thành công!');
+        this.message.success('Cảm ơn bạn đã xác nhận nhận hàng thành công!');
         this.taiDanhSachDonHang();
 
         // Tự động mở modal đánh giá cho sản phẩm đầu tiên trong đơn
@@ -517,13 +517,13 @@ export class DonHangCuaToiComponent implements OnInit {
   layTenTrangThai(trangThai: string): string {
     const mapTrangThai: Record<string, string> = {
       cho_xu_ly: 'Chờ xác nhận',
-      cho_lay_hang: '📦 Chờ ĐVVC lấy hàng',
+      cho_lay_hang: 'Chờ ĐVVC lấy hàng',
       dang_giao: 'Đang vận chuyển',
       hoan_thanh: 'Giao thành công',
       da_huy: 'Đã hủy',
-      yeu_cau_tra_hang: '⏳ Chờ duyệt trả hàng',
-      tra_hang: '↩️ Đã hoàn tiền & trả hàng',
-      tu_choi_tra_hang: '❌ Từ chối trả hàng'
+      yeu_cau_tra_hang: 'Chờ duyệt trả hàng',
+      tra_hang: 'Đã hoàn tiền & trả hàng',
+      tu_choi_tra_hang: 'Từ chối trả hàng'
     };
     return mapTrangThai[trangThai] || trangThai;
   }

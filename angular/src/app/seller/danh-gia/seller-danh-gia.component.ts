@@ -105,7 +105,7 @@ export class SellerDanhGiaComponent implements OnInit {
 
   dungMau(loai: number): void {
     if (loai === 1) {
-      this.noiDungPhanHoi = 'Dạ Shop chân thành cảm ơn bạn đã tin tưởng và đánh giá 5 sao cho sản phẩm! Chúc bạn luôn có những trải nghiệm tuyệt vời cùng Shop ạ ❤️';
+      this.noiDungPhanHoi = 'Dạ Shop chân thành cảm ơn bạn đã tin tưởng và đánh giá 5 sao cho sản phẩm! Chúc bạn luôn có những trải nghiệm tuyệt vời cùng Shop ạ';
     } else if (loai === 2) {
       this.noiDungPhanHoi = 'Dạ Shop thành thật xin lỗi bạn vì sự cố xảy ra với đơn hàng này. Shop đã tiếp nhận ý kiến đóng góp và luôn sẵn sàng hỗ trợ bạn đổi trả/bảo hành chu đáo nhất ạ!';
     } else if (loai === 3) {

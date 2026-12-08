@@ -1,6 +1,3 @@
-.admin-page-container {
-  padding: 24px;
-}
 .page-header {
   margin-bottom: 24px;
   h2 {
@@ -13,18 +10,12 @@
     font-size: 14px;
   }
 }
-.table-card {
-  background: white;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
+
 .shop-name-col {
   display: flex;
   align-items: center;
   gap: 10px;
-  .shop-icon { font-size: 24px; }
+
 }
 .slug-link {
   color: #2563eb;

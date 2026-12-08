@@ -370,13 +370,13 @@ export class SellerDonHangComponent implements OnInit {
   layTenTrangThai(trangThai: string): string {
     const map: Record<string, string> = {
       cho_xu_ly: 'Chờ xử lý',
-      cho_lay_hang: '📦 Chờ ĐVVC lấy hàng',
+      cho_lay_hang: 'Chờ ĐVVC lấy hàng',
       dang_giao: 'Đang giao hàng',
       hoan_thanh: 'Hoàn thành',
       da_huy: 'Đã hủy',
-      yeu_cau_tra_hang: '⏳ Chờ Duyệt Trả Hàng',
-      tra_hang: '↩️ Đã Hoàn Tiền',
-      tu_choi_tra_hang: '❌ Từ Chối Trả Hàng'
+      yeu_cau_tra_hang: 'Chờ Duyệt Trả Hàng',
+      tra_hang: 'Đã Hoàn Tiền',
+      tu_choi_tra_hang: 'Từ Chối Trả Hàng'
     };
     return map[trangThai] || trangThai;
   }

@@ -57,3 +57,13 @@ public class XuLyRutTienDto
     public string? LyDoTuChoi { get; set; }
 }
 
+public class AdminFinancialSummaryDto
+{
+    public decimal TongDoanhThuSan { get; set; }
+    public decimal TongHoaHongSan { get; set; }
+    public decimal TongTienEscrowTamGiu { get; set; }
+    public decimal TongSoDuKhaDungShop { get; set; }
+    public decimal TongTienDaGiaiNgan { get; set; }
+    public decimal TongChoDuyetRut { get; set; }
+}
+

@@ -217,12 +217,12 @@ export class KhungSellerComponent implements OnInit {
 
   layIconLoai(loai: string): string {
     switch (loai) {
-      case 'don_hang': return '📦';
-      case 'hoan_tien': return '↩️';
-      case 'danh_gia': return '⭐';
-      case 'vi_tien': return '💰';
-      case 'kho_hang': return '⚠️';
-      default: return '🔔';
+      case 'don_hang': return 'shopping-cart';
+      case 'hoan_tien': return 'rollback';
+      case 'danh_gia': return 'star';
+      case 'vi_tien': return 'wallet';
+      case 'kho_hang': return 'inbox';
+      default: return 'bell';
     }
   }
 

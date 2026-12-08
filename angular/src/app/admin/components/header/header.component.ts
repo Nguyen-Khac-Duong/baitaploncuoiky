@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, Output, EventEmitter, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, Output, EventEmitter, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, NavigationEnd } from '@angular/router';
@@ -54,11 +54,14 @@ export class HeaderComponent implements OnInit {
 
   @Output() readonly toggleSidebar = new EventEmitter<void>();
 
-  tieuDeTrangHienTai: string = '📊 Bảng Điều Khiển Tổng Quan';
+  tieuDeTrangHienTai = signal<string>('Bảng Điều Khiển Tổng Quan');
   thongBaoList: ThongBaoItem[] = [];
 
-  ngOnInit(): void {
+  constructor() {
     this.theoDoiRoute();
+  }
+
+  ngOnInit(): void {
     this.khoiTaoThongBao();
   }
 
@@ -77,7 +80,13 @@ export class HeaderComponent implements OnInit {
   }
 
   private theoDoiRoute(): void {
-    this.capNhatTieuDe(this.router.url);
+    const initialUrl =
+      this.router.url && this.router.url !== '/'
+        ? this.router.url
+        : typeof window !== 'undefined'
+          ? window.location.pathname
+          : '';
+    this.capNhatTieuDe(initialUrl);
 
     this.router.events
       .pipe(
@@ -91,13 +100,23 @@ export class HeaderComponent implements OnInit {
 
   private capNhatTieuDe(url: string): void {
     if (url.includes('san-pham')) {
-      this.tieuDeTrangHienTai = '📦 Quản Lý Danh Mục Sản Phẩm';
+      this.tieuDeTrangHienTai.set('Kiểm Duyệt Sản Phẩm Toàn Sàn');
     } else if (url.includes('don-hang')) {
-      this.tieuDeTrangHienTai = '🛒 Quản Lý Tiến Trình Đơn Hàng';
-    } else if (url.includes('tong-quan')) {
-      this.tieuDeTrangHienTai = '📊 Bảng Điều Khiển Tổng Quan';
+      this.tieuDeTrangHienTai.set('Giám Sát Đơn Hàng & Nhật Ký');
+    } else if (url.includes('danh-muc')) {
+      this.tieuDeTrangHienTai.set('Quản Lý Danh Mục Sàn');
+    } else if (url.includes('gian-hang')) {
+      this.tieuDeTrangHienTai.set('Duyệt & Hoa Hồng Gian Hàng');
+    } else if (url.includes('van-chuyen')) {
+      this.tieuDeTrangHienTai.set('Quản Lý Đối Tác Vận Chuyển');
+    } else if (url.includes('voucher')) {
+      this.tieuDeTrangHienTai.set('Quản Lý Voucher Toàn Sàn');
+    } else if (url.includes('rut-tien')) {
+      this.tieuDeTrangHienTai.set('Phê Duyệt Rút Tiền Shop');
+    } else if (url.includes('tai-khoan')) {
+      this.tieuDeTrangHienTai.set('Quản Lý Tài Khoản Hệ Thống');
     } else {
-      this.tieuDeTrangHienTai = '📊 Bảng Điều Khiển Tổng Quan';
+      this.tieuDeTrangHienTai.set('Bảng Điều Khiển Tổng Quan');
     }
   }
 

@@ -108,7 +108,7 @@ export class AdminDanhMucComponent implements OnInit {
   });
 
   // Gợi ý emoji nhanh
-  readonly emojiGoiY: string[] = ['📱', '💻', '👕', '👗', '👟', '🏠', '🍳', '🛋️', '💄', '💊', '🍎', '🍪', '⚽', '🎒', '🧸', '📚', '🎮', '🚗', '✈️', '🎁', '📦'];
+  readonly emojiGoiY: string[] = ['', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''];
 
   // Modal State
   hienModal: boolean = false;
@@ -125,7 +125,7 @@ export class AdminDanhMucComponent implements OnInit {
     this.form = this.fb.group({
       ten: ['', [Validators.required, Validators.maxLength(256)]],
       slug: [''],
-      icon: ['📦', [Validators.maxLength(128)]],
+      icon: ['', [Validators.maxLength(128)]],
       parentId: [null],
       thuTu: [1, [Validators.min(0)]],
       moTa: [''],
@@ -152,7 +152,7 @@ export class AdminDanhMucComponent implements OnInit {
     this.form.reset({
       ten: '',
       slug: '',
-      icon: '📦',
+      icon: '',
       parentId: parentId || null,
       thuTu: 1,
       moTa: '',
@@ -166,7 +166,7 @@ export class AdminDanhMucComponent implements OnInit {
     this.form.patchValue({
       ten: item.ten,
       slug: item.slug,
-      icon: item.icon || '📦',
+      icon: item.icon || '',
       parentId: item.parentId || null,
       thuTu: item.thuTu,
       moTa: item.moTa || '',
@@ -213,7 +213,7 @@ export class AdminDanhMucComponent implements OnInit {
     const payload = {
       ten: formVal.ten.trim(),
       slug: formVal.slug?.trim() || undefined,
-      icon: formVal.icon?.trim() || '📦',
+      icon: formVal.icon?.trim() || '',
       parentId: formVal.parentId || null,
       thuTu: Number(formVal.thuTu) || 0,
       moTa: formVal.moTa?.trim() || undefined,

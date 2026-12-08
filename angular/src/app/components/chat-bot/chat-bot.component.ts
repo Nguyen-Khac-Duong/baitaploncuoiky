@@ -25,7 +25,7 @@ export class ChatBotComponent implements AfterViewChecked {
   readonly messages = signal<ChatMessage[]>([
     {
       role: 'model',
-      text: 'Xin chào! Em là Trợ lý AI ShopTech 🛍️.\nEm đã được đồng bộ trực tiếp với toàn bộ kho sản phẩm của cửa hàng để tư vấn cấu hình, giá bán và tình trạng tồn kho theo thời gian thực. Quý khách đang quan tâm đến dòng sản phẩm nào ạ?',
+      text: 'Xin chào! Em là Trợ lý AI ShopTech.\nEm đã được đồng bộ trực tiếp với toàn bộ kho sản phẩm của cửa hàng để tư vấn cấu hình, giá bán và tình trạng tồn kho theo thời gian thực. Quý khách đang quan tâm đến dòng sản phẩm nào ạ?',
       timestamp: new Date(),
       sanPhamGoiY: this.duLieuService.sanPhamListSignal().slice(0, 2) // Lấy trực tiếp từ kho dữ liệu thật
     }
@@ -108,7 +108,7 @@ export class ChatBotComponent implements AfterViewChecked {
     if (thanhCong) {
       this.thongBaoService.thanhCong(
         `${sp.ten} đã được thêm vào giỏ hàng thành công!`,
-        'Đã thêm vào giỏ 🛒'
+        'Đã thêm vào giỏ'
       );
     } else {
       this.thongBaoService.canhBao(

@@ -10,6 +10,7 @@ import { ThongBaoItem } from '../../shared/mo-hinh/du-lieu.model';
 // NG-ZORRO Modules
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
 import { NzBadgeModule } from 'ng-zorro-antd/badge';
+import { NzIconModule } from 'ng-zorro-antd/icon';
 
 @Component({
   selector: 'app-khung-khach-hang',
@@ -21,7 +22,8 @@ import { NzBadgeModule } from 'ng-zorro-antd/badge';
     RouterLinkActive,
     ChatBotComponent,
     NzDropdownModule,
-    NzBadgeModule
+    NzBadgeModule,
+    NzIconModule
   ],
   templateUrl: './khung-khach-hang.component.html',
   styleUrl: './khung-khach-hang.component.scss'
@@ -106,12 +108,12 @@ export class KhungKhachHangComponent implements OnInit {
 
   layIconLoai(loai: string): string {
     switch (loai) {
-      case 'don_hang': return '📦';
-      case 'hoan_tien': return '↩️';
-      case 'danh_gia': return '⭐';
-      case 'vi_tien': return '💰';
-      case 'kho_hang': return '⚠️';
-      default: return '🔔';
+      case 'don_hang': return 'shopping-cart';
+      case 'hoan_tien': return 'rollback';
+      case 'danh_gia': return 'star';
+      case 'vi_tien': return 'wallet';
+      case 'kho_hang': return 'inbox';
+      default: return 'bell';
     }
   }
 

@@ -56,7 +56,7 @@ export class DangNhapComponent implements OnInit, AfterViewInit {
 
   tabHienTai: 'dang-nhap' | 'dang-ky' = 'dang-nhap';
 
-  // Form Đăng Nhập (Hỗ trợ cả Username 'admin' và Email - 🔴 F1)
+  // Form Đăng Nhập (Hỗ trợ cả Username 'admin' và Email - F1)
   readonly formDangNhap: FormGroup = this.fb.group({
     email: ['', [Validators.required]],
     matKhau: ['', [Validators.required, Validators.minLength(6)]]

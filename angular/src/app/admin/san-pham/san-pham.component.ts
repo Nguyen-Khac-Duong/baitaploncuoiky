@@ -1,10 +1,10 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormControl } from '@angular/forms';
-import { Observable, Subject, combineLatest } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, combineLatest } from 'rxjs';
 import { map, startWith, debounceTime } from 'rxjs/operators';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
-import { SanPham } from '../../shared/mo-hinh/du-lieu.model';
+import { CuaHang, SanPham } from '../../shared/mo-hinh/du-lieu.model';
 import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
 
 // NG-ZORRO Modules
@@ -59,6 +59,10 @@ export class SanPhamComponent implements OnInit, OnDestroy {
   // Form & Search
   readonly searchControl = new FormControl<string>('', { nonNullable: true });
   readonly categoryFilterControl = new FormControl<string>('all', { nonNullable: true });
+  readonly shopFilterControl = new FormControl<string>('all', { nonNullable: true });
+  readonly statusFilterControl = new FormControl<'all' | 'active' | 'hidden'>('all', { nonNullable: true });
+  readonly danhSachShop = signal<CuaHang[]>([]);
+  private readonly adminProducts$ = new BehaviorSubject<SanPham[]>([]);
   formSanPham!: FormGroup;
 
   // Modals & UI States
@@ -99,6 +103,13 @@ export class SanPhamComponent implements OnInit, OnDestroy {
   }
 
   private khoiTaoStreamSanPham(): void {
+    this.duLieuService.getDanhSachCuaHang().subscribe({
+      next: (res) => this.danhSachShop.set(res?.items || []),
+      error: () => {}
+    });
+
+    this.taiDanhSachSanPham();
+
     const search$ = this.searchControl.valueChanges.pipe(
       startWith(''),
       debounceTime(250)
@@ -108,21 +119,57 @@ export class SanPhamComponent implements OnInit, OnDestroy {
       startWith('all')
     );
 
+    const shop$ = this.shopFilterControl.valueChanges.pipe(
+      startWith('all')
+    );
+
+    const status$ = this.statusFilterControl.valueChanges.pipe(
+      startWith<'all' | 'active' | 'hidden'>('all')
+    );
+
     this.sanPhamHienThi$ = combineLatest([
-      this.duLieuService.getDanhSachSanPham(),
+      this.adminProducts$.asObservable(),
       search$,
-      filter$
+      filter$,
+      shop$,
+      status$
     ]).pipe(
-      map(([danhSach, tuKhoa, danhMuc]) => {
+      map(([danhSach, tuKhoa, danhMuc, shopId, status]) => {
+        const kw = tuKhoa.trim().toLowerCase();
         return danhSach.filter(sp => {
-          const matchTuKhoa = !tuKhoa || 
-            sp.ten.toLowerCase().includes(tuKhoa.toLowerCase()) || 
-            sp.maSp.toLowerCase().includes(tuKhoa.toLowerCase());
+          const matchTuKhoa = !kw ||
+            sp.ten.toLowerCase().includes(kw) ||
+            sp.maSp.toLowerCase().includes(kw) ||
+            (sp.tenCuaHang || '').toLowerCase().includes(kw);
           const matchDanhMuc = danhMuc === 'all' || danhMuc === 'Tất cả' || sp.danhMuc === danhMuc;
-          return matchTuKhoa && matchDanhMuc;
+          const matchShop = shopId === 'all' || sp.cuaHangId === shopId;
+          const matchStatus =
+            status === 'all' ||
+            (status === 'active' && !sp.isDeleted) ||
+            (status === 'hidden' && !!sp.isDeleted);
+          return matchTuKhoa && matchDanhMuc && matchShop && matchStatus;
         });
       })
     );
+  }
+
+  taiDanhSachSanPham(): void {
+    this.duLieuService.getAdminAllSanPhams().subscribe({
+      next: (list) => this.adminProducts$.next(list || []),
+      error: () => {
+        this.duLieuService.getDanhSachSanPham().subscribe(list => this.adminProducts$.next(list || []));
+      }
+    });
+  }
+
+  khoiPhucSanPham(sp: SanPham): void {
+    this.duLieuService.khoiPhucSanPham(sp.id).subscribe({
+      next: () => {
+        this.msg.success(`Đã khôi phục sản phẩm "${sp.ten}"!`);
+        this.taiDanhSachSanPham();
+      },
+      error: (err) => this.msg.error(trichXuatThongBaoLoi(err, 'Không thể khôi phục sản phẩm!'))
+    });
   }
 
   // === MODAL FORM HANDLERS ===
@@ -225,9 +272,10 @@ export class SanPhamComponent implements OnInit, OnDestroy {
       this.duLieuService.xoaSanPham(spXoa.id).subscribe({
         next: () => {
           this.dangXuLy = false;
-          this.msg.success(`Đã xóa sản phẩm "${spXoa.ten}" (${spXoa.maSp})!`);
+          this.msg.success(`Đã gỡ/ẩn sản phẩm "${spXoa.ten}" (${spXoa.maSp})!`);
           this.sanPhamDangXoa = null;
           this.hienModalXacNhanXoa = false;
+          this.taiDanhSachSanPham();
         },
         error: (err) => {
           this.dangXuLy = false;

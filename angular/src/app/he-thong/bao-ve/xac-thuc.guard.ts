@@ -132,13 +132,6 @@ export const khachHangGuard: CanActivateFn = (_route, state) => {
     return false;
   }
 
-  // Chặn tài khoản ĐVVC vào Kênh Người Bán
-  if (xacThucService.isCarrier()) {
-    thongBaoService.canhBao('Tài khoản ĐVVC không có quyền truy cập Kênh Người Bán!', 'Chặn truy cập');
-    router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
-    return false;
-  }
-
   return true;
 };
 
@@ -168,13 +161,6 @@ export const buyerPortalGuard: CanActivateFn = () => {
 
   if (xacThucService.daDangNhap() && xacThucService.isCarrier()) {
     thongBaoService.canhBao('Tài khoản ĐVVC chỉ hoạt động trong Cổng Vận Chuyển!', 'Chặn truy cập');
-    router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
-    return false;
-  }
-
-  // Chặn tài khoản ĐVVC vào Kênh Người Bán
-  if (xacThucService.isCarrier()) {
-    thongBaoService.canhBao('Tài khoản ĐVVC không có quyền truy cập Kênh Người Bán!', 'Chặn truy cập');
     router.navigate([xacThucService.isCarrierLead() ? '/van-chuyen' : '/shipper']);
     return false;
   }

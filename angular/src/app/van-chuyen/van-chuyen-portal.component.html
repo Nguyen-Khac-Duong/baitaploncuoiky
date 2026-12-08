@@ -6,84 +6,63 @@
           <div class="carrier-logo">KDE</div>
           <div>
             <h2>KDExpress • Cổng Trưởng Bưu Cục</h2>
-            <p>Đăng nhập hoặc đăng ký tài khoản Lead quản lý bưu cục & đội Shipper</p>
-          </div>
+            <p>Đăng nhập hoặc đăng ký tài khoản Lead quản lý bưu cục & đội Shipper</p></div>
         </div>
 
         @if (xacThucService.daDangNhap() && !xacThucService.isCarrierLead()) {
-          <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px; border-radius: 10px; font-size: 13px;">
-            Tài khoản hiện tại không phải là <strong>Trưởng Bưu Cục (CarrierLead)</strong>. Vui lòng đăng xuất để đăng nhập bằng tài khoản Bưu cục.
+          <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px; border-radius: 10px; font-size: 13px;">Tài khoản hiện tại không phải là <strong>Trưởng Bưu Cục (CarrierLead)</strong>. Vui lòng đăng xuất để đăng nhập bằng tài khoản Bưu cục.
             <div style="margin-top: 8px; display: flex; gap: 8px;">
-              <button nz-button nzDanger nzSize="small" (click)="dangXuat()">Đăng Xuất Tài Khoản Hiện Tại</button>
-              <a routerLink="/cua-hang" nz-button nzSize="small">Về Sàn</a>
-            </div>
+              <button nz-button nzDanger nzSize="small" (click)="dangXuat()">Đăng Xuất Tài Khoản Hiện Tại</button></div>
           </div>
         } @else {
           <div class="auth-tabs">
-            <button type="button" [class.active]="authTab() === 'login'" (click)="authTab.set('login')">
-              Đăng Nhập Lead
-            </button>
-            <button type="button" [class.active]="authTab() === 'register'" (click)="authTab.set('register')">
-              Đăng Ký Bưu Cục Mới
-            </button>
+            <button type="button" [class.active]="authTab() === 'login'" (click)="authTab.set('login')">Đăng Nhập Lead</button>
+            <button type="button" [class.active]="authTab() === 'register'" (click)="authTab.set('register')">Đăng Ký Bưu Cục Mới</button>
           </div>
 
           @if (authTab() === 'login') {
             <form [formGroup]="formLogin" (ngSubmit)="dangNhapLead()" class="manual-login">
               <div class="fg">
                 <label>Email Trưởng Bưu Cục *</label>
-                <input nz-input type="email" formControlName="email" placeholder="lead_jnt@kdexpress.vn" />
-              </div>
+                <input nz-input type="email" formControlName="email" placeholder="lead_jnt@kdexpress.vn" /></div>
               <div class="fg">
                 <label>Mật Khẩu *</label>
-                <input nz-input type="password" formControlName="matKhau" placeholder="Nhập mật khẩu..." />
-              </div>
-              <button nz-button nzType="primary" nzBlock [nzLoading]="dangAuth()" style="background: #e11d48; border-color: #e11d48;">
-                Đăng Nhập Bưu Cục
-              </button>
+                <input nz-input type="password" formControlName="matKhau" placeholder="Nhập mật khẩu..." /></div>
+              <button nz-button nzType="primary" nzBlock [nzLoading]="dangAuth()" style="background: #e11d48; border-color: #e11d48;">Đăng Nhập Bưu Cục</button>
             </form>
           } @else {
             <form [formGroup]="formRegister" (ngSubmit)="dangKyLead()" class="manual-login">
               <div class="fg">
                 <label>Họ & Tên Trưởng Bưu Cục *</label>
-                <input nz-input formControlName="hoTen" placeholder="VD: Nguyễn Văn Lead" />
-              </div>
+                <input nz-input formControlName="hoTen" placeholder="VD: Nguyễn Văn Lead" /></div>
               <div class="fg">
                 <label>Đơn Vị Vận Chuyển Quản Lý *</label>
                 <nz-select formControlName="donViVanChuyen" style="width: 100%;">
-                  <nz-option nzValue="J&T Express" nzLabel="🚚 J&T Express"></nz-option>
-                  <nz-option nzValue="Giao Hàng Nhanh (GHN)" nzLabel="📦 Giao Hàng Nhanh (GHN)"></nz-option>
-                  <nz-option nzValue="Viettel Post" nzLabel="📮 Viettel Post"></nz-option>
-                </nz-select>
-              </div>
+                  <nz-option nzValue="J&T Express" nzLabel="J&T Express"></nz-option>
+                  <nz-option nzValue="Giao Hàng Nhanh (GHN)" nzLabel="Giao Hàng Nhanh (GHN)"></nz-option>
+                  <nz-option nzValue="Viettel Post" nzLabel="Viettel Post"></nz-option>
+                </nz-select></div>
               <div class="fg">
                 <label>Email Đăng Nhập *</label>
-                <input nz-input type="email" formControlName="email" placeholder="VD: lead_hadong@jtexpress.vn" />
-              </div>
+                <input nz-input type="email" formControlName="email" placeholder="VD: lead_hadong@jtexpress.vn" /></div>
               <div class="fg">
                 <label>Mật Khẩu Khởi Tạo *</label>
-                <input nz-input type="password" formControlName="matKhau" placeholder="Tối thiểu 6 ký tự (có chữ hoa, số, ký tự đặc biệt)" />
-              </div>
-              <button nz-button nzType="primary" nzBlock [nzLoading]="dangAuth()" style="background: #e11d48; border-color: #e11d48;">
-                Đăng Ký & Vào Bưu Cục
-              </button>
+                <input nz-input type="password" formControlName="matKhau" placeholder="Tối thiểu 6 ký tự (có chữ hoa, số, ký tự đặc biệt)" /></div>
+              <button nz-button nzType="primary" nzBlock [nzLoading]="dangAuth()" style="background: #e11d48; border-color: #e11d48;">Đăng Ký & Vào Bưu Cục</button>
             </form>
           }
         }
 
         <a routerLink="/dang-nhap" style="text-align: center; color: #64748b; font-size: 12.5px;">
-          ← Quay lại Cổng Đăng Nhập Chung
-        </a>
-      </div>
-    </div>
+          ← Quay lại Cổng Đăng Nhập Chung</a>
+      </div></div>
   } @else {
     <header class="carrier-header">
       <div class="brand-group">
         <div class="carrier-logo">KDE</div>
         <div>
           <h1>KDEXPRESS • {{ profile()?.donViVanChuyen?.toUpperCase() || 'BƯU CỤC' }}</h1>
-          <p>Trưởng Bưu Cục: <strong>{{ profile()?.hoTen }}</strong> ({{ profile()?.email }})</p>
-        </div>
+          <p>Trưởng Bưu Cục: <strong>{{ profile()?.hoTen }}</strong>({{ profile()?.email }})</p></div>
       </div>
       <div class="header-actions">
         <button
@@ -91,23 +70,15 @@
           class="btn-tab-head"
           [class.active]="activeTab() === 'orders'"
           (click)="activeTab.set('orders')"
-        >
-          📋 Vận Đơn ({{ danhSach().length }})
-        </button>
+        >Vận Đơn ({{ danhSach().length }})</button>
         <button
           type="button"
           class="btn-tab-head"
           [class.active]="activeTab() === 'shippers'"
           (click)="activeTab.set('shippers')"
-        >
-          👥 Shipper Bưu Cục ({{ danhSachShipper().length }})
-        </button>
-        <a routerLink="/shipper" target="_blank" class="btn-shipper-link">
-          📱 App Shipper
-        </a>
-        <button type="button" class="btn-back-seller" style="border: none; cursor: pointer;" (click)="dangXuat()">
-          🚪 Đăng Xuất
-        </button>
+        >Shipper Bưu Cục ({{ danhSachShipper().length }})</button>
+        <a routerLink="/shipper" target="_blank" class="btn-shipper-link">App Shipper</a>
+        <button type="button" class="btn-back-seller" style="border: none; cursor: pointer;" (click)="dangXuat()">Đăng Xuất</button>
       </div>
     </header>
 
@@ -117,21 +88,18 @@
         <section class="card-box">
           <div class="card-head">
             <div>
-              <h2>📤 Nhập Danh Sách Đơn Hàng Từ Shop (File CSV)</h2>
-              <p>Upload file <code>.csv</code> từ Shop để cấp Mã Vận Đơn <strong>{{ profile()?.donViVanChuyen }}</strong> hàng loạt.</p>
-            </div>
+              <h2>Nhập Danh Sách Đơn Hàng Từ Shop (File CSV)</h2>
+              <p>Upload file <code>.csv</code>từ Shop để cấp Mã Vận Đơn <strong>{{ profile()?.donViVanChuyen }}</strong>hàng loạt.</p></div>
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <input type="file" #csvInput accept=".csv" (change)="onCsvSelected($event)" style="display: none;" />
               <button nz-button nzType="default" (click)="csvInput.click()">
-                <span nz-icon nzType="upload"></span> Chọn File CSV Từ Shop
-              </button>
-            </div>
-          </div>
+                <span nz-icon nzType="upload"></span>Chọn File CSV Từ Shop</button>
+            </div></div>
 
-          @if (csvRows().length > 0) {
+          @if (csvRows().length >0) {
             <div class="csv-preview">
               <div class="csv-bar">
-                <span>Đã đọc <strong>{{ csvRows().length }}</strong> đơn hàng từ file <code>{{ tenFileCsv() }}</code></span>
+                <span>Đã đọc <strong>{{ csvRows().length }}</strong>đơn hàng từ file <code>{{ tenFileCsv() }}</code></span>
                 <div style="display: flex; gap: 8px;">
                   <button nz-button nzType="default" nzSize="small" (click)="xoaFileCsv()">Xóa file</button>
                   <button
@@ -141,11 +109,8 @@
                     style="background: #e11d48; border-color: #e11d48;"
                     [nzLoading]="dangTaoVanDon()"
                     (click)="taoVanDonTuCsv()"
-                  >
-                    🚀 Tạo Đơn & Cấp Mã ({{ csvRows().length }})
-                  </button>
-                </div>
-              </div>
+                  >Tạo Đơn & Cấp Mã ({{ csvRows().length }})</button>
+                </div></div>
               <table class="mini-table">
                 <thead>
                   <tr>
@@ -167,8 +132,7 @@
                     </tr>
                   }
                 </tbody>
-              </table>
-            </div>
+              </table></div>
           }
         </section>
 
@@ -176,16 +140,13 @@
         <section class="card-box">
           <div class="card-head">
             <div>
-              <h2>📋 Điều Phối Vận Đơn Bưu Cục ({{ danhSachLoc().length }})</h2>
-              <p>Gán Shipper phụ trách, in tem CODE128 và theo dõi đối soát COD.</p>
-            </div>
+              <h2>Điều Phối Vận Đơn Bưu Cục ({{ danhSachLoc().length }})</h2>
+              <p>Gán Shipper phụ trách, in tem CODE128 và theo dõi đối soát COD.</p></div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
               <input nz-input [ngModel]="tuKhoa()" (ngModelChange)="tuKhoa.set($event)" placeholder="Tìm mã vận đơn, mã đơn, SĐT..." style="width: 240px;" />
               <button nz-button nzType="default" (click)="taiDuLieu()">
-                <span nz-icon nzType="reload"></span> Làm mới
-              </button>
-            </div>
-          </div>
+                <span nz-icon nzType="reload"></span>Làm mới</button>
+            </div></div>
 
           <nz-table #carrierTable [nzData]="danhSachLoc()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
             <thead>
@@ -203,23 +164,20 @@
               @for (dh of carrierTable.data; track dh.id) {
                 <tr>
                   <td>
-                    <code style="font-size: 13.5px; font-weight: 700; color: #be123c;">{{ dh.maVanDon }}</code>
-                  </td>
+                    <code style="font-size: 13.5px; font-weight: 700; color: #be123c;">{{ dh.maVanDon }}</code></td>
                   <td>#{{ dh.maDon }}</td>
                   <td>
                     <div><strong>{{ dh.tenCuaHang || 'Shop' }}</strong></div>
-                    <small style="color: #64748b;">📍 {{ dh.diaChiShop || 'Kho gian hàng' }}</small>
-                  </td>
+                    <small style="color: #64748b;">{{ dh.diaChiShop || 'Kho gian hàng' }}</small></td>
                   <td>
                     <div><strong>{{ dh.tenKhachHang }}</strong> • {{ dh.soDienThoai }}</div>
-                    <small style="color: #64748b;">📍 {{ dh.diaChi }}</small>
+                    <small style="color: #64748b;">{{ dh.diaChi }}</small>
                     <div style="margin-top: 4px;">
                       @if (dh.daThanhToan) {
                         <nz-tag nzColor="green">COD: 0 ₫ (Đã thanh toán)</nz-tag>
                       } @else {
                         <nz-tag nzColor="orange">Thu hộ COD: {{ formatTien(dh.tongTien) }}</nz-tag>
-                      }
-                    </div>
+                      }</div>
                   </td>
                   <td>
                     <nz-select
@@ -234,8 +192,7 @@
                       @for (sp of danhSachShipperHoatDong(); track sp.id) {
                         <nz-option [nzValue]="sp.id" [nzLabel]="sp.hoTen"></nz-option>
                       }
-                    </nz-select>
-                  </td>
+                    </nz-select></td>
                   <td>
                     <nz-tag [nzColor]="layMauTrangThai(dh.trangThai)">{{ layTenTrangThai(dh.trangThai) }}</nz-tag>
                     @if (dh.thoiGianLayHang) {
@@ -243,12 +200,9 @@
                     }
                     @if (dh.ghiChuVanChuyen) {
                       <div><small style="color: #b45309;">{{ dh.ghiChuVanChuyen }}</small></div>
-                    }
-                  </td>
+                    }</td>
                   <td>
-                    <button nz-button nzSize="small" nzType="default" (click)="moModalTem(dh)">
-                      🏷️ Xem tem
-                    </button>
+                    <button nz-button nzSize="small" nzType="default" (click)="moModalTem(dh)">Xem tem</button>
                   </td>
                 </tr>
               }
@@ -260,12 +214,10 @@
         <section class="card-box">
           <div class="card-head">
             <div>
-              <h2>👥 Đội Ngũ Shipper ({{ profile()?.donViVanChuyen }})</h2>
-              <p>Lead tạo tài khoản cho Shipper để đăng nhập App Mobile (<code>/shipper</code>), khóa quyền hoặc đặt lại mật khẩu.</p>
-            </div>
+              <h2>Đội Ngũ Shipper ({{ profile()?.donViVanChuyen }})</h2>
+              <p>Lead tạo tài khoản cho Shipper để đăng nhập App Mobile (<code>/shipper</code>), khóa quyền hoặc đặt lại mật khẩu.</p></div>
             <button nz-button nzType="primary" style="background: #e11d48; border-color: #e11d48;" (click)="moModalThemShipper()">
-              <span nz-icon nzType="user-add"></span> Thêm Shipper Mới
-            </button>
+              <span nz-icon nzType="user-add"></span>Thêm Shipper Mới</button>
           </div>
 
           <nz-table #spTable [nzData]="danhSachShipper()" [nzBordered]="true" [nzPageSize]="10">
@@ -284,36 +236,26 @@
                   <td><strong>{{ sp.hoTen }}</strong></td>
                   <td>
                     <code>{{ sp.email }}</code>
-                    <button nz-button nzType="text" nzSize="small" (click)="copyText(sp.email, 'Đã copy email Shipper!')">📋</button>
-                  </td>
+                    <button nz-button nzType="text" nzSize="small" (click)="copyText(sp.email, 'Đã copy email Shipper!')">Copy</button></td>
                   <td>
                     @if (sp.matKhau) {
                       <div style="display: flex; align-items: center; gap: 6px;">
                         <code>{{ matKhauHien().has(sp.id) ? sp.matKhau : '••••••••' }}</code>
                         <button nz-button nzType="text" nzSize="small" (click)="toggleHienMk(sp.id)">
-                          <span nz-icon [nzType]="matKhauHien().has(sp.id) ? 'eye-invisible' : 'eye'"></span>
-                        </button>
+                          <span nz-icon [nzType]="matKhauHien().has(sp.id) ? 'eye-invisible' : 'eye'"></span></button>
                       </div>
                     } @else {
                       <small style="color: #94a3b8;">(Chưa lưu)</small>
-                    }
-                  </td>
+                    }</td>
                   <td>
-                    <nz-tag [nzColor]="sp.dangHoatDong ? 'success' : 'error'">
-                      {{ sp.dangHoatDong ? 'Đang Hoạt Động' : 'Đã Khóa' }}
-                    </nz-tag>
-                  </td>
+                    <nz-tag [nzColor]="sp.dangHoatDong ? 'success' : 'error'">{{ sp.dangHoatDong ? 'Đang Hoạt Động' : 'Đã Khóa' }}
+                    </nz-tag></td>
                   <td>
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                      <button nz-button nzSize="small" (click)="moModalDoiMkShipper(sp)">🔑 Đổi MK</button>
-                      <button nz-button nzSize="small" (click)="doiTrangThaiShipper(sp)">
-                        {{ sp.dangHoatDong ? '🔒 Khóa' : '🔓 Mở' }}
-                      </button>
-                      <button nz-button nzSize="small" nzDanger nz-popconfirm nzPopconfirmTitle="Xóa Shipper này?" (nzOnConfirm)="xoaShipper(sp.id)">
-                        Xóa
-                      </button>
-                    </div>
-                  </td>
+                      <button nz-button nzSize="small" (click)="moModalDoiMkShipper(sp)">Đổi MK</button>
+                      <button nz-button nzSize="small" (click)="doiTrangThaiShipper(sp)">{{ sp.dangHoatDong ? 'Khóa' : 'Mở' }}</button>
+                      <button nz-button nzSize="small" nzDanger nz-popconfirm nzPopconfirmTitle="Xóa Shipper này?" (nzOnConfirm)="xoaShipper(sp.id)">Xóa</button>
+                    </div></td>
                 </tr>
               }
             </tbody>
@@ -324,96 +266,77 @@
   }
 
   <!-- MODAL THÊM SHIPPER -->
-  <nz-modal [(nzVisible)]="hienModalThemShipper" nzTitle="➕ Cấp Tài Khoản Shipper Mới" (nzOnCancel)="hienModalThemShipper = false" (nzOnOk)="luuShipper()" [nzOkLoading]="dangLuuShipper()">
+  <nz-modal [(nzVisible)]="hienModalThemShipper" nzTitle="Cấp Tài Khoản Shipper Mới" (nzOnCancel)="hienModalThemShipper = false" (nzOnOk)="luuShipper()" [nzOkLoading]="dangLuuShipper()">
     <ng-container *nzModalContent>
       <form [formGroup]="formShipper" style="display: flex; flex-direction: column; gap: 12px;">
         <div class="fg">
           <label>Họ & Tên Shipper *</label>
-          <input nz-input formControlName="hoTen" placeholder="VD: Nguyễn Văn Tài" />
-        </div>
+          <input nz-input formControlName="hoTen" placeholder="VD: Nguyễn Văn Tài" /></div>
         <div class="fg">
           <label>Email Đăng Nhập *</label>
-          <input nz-input type="email" formControlName="email" placeholder="VD: shipper01@jtexpress.vn" />
-        </div>
+          <input nz-input type="email" formControlName="email" placeholder="VD: shipper01@jtexpress.vn" /></div>
         <div class="fg">
           <label>Mật Khẩu Khởi Tạo *</label>
-          <input nz-input type="password" formControlName="matKhau" placeholder="Tối thiểu 6 ký tự (có chữ hoa, số, ký tự đặc biệt)" />
-        </div>
+          <input nz-input type="password" formControlName="matKhau" placeholder="Tối thiểu 6 ký tự (có chữ hoa, số, ký tự đặc biệt)" /></div>
       </form>
     </ng-container>
   </nz-modal>
 
   <!-- MODAL ĐỔI MK SHIPPER -->
-  <nz-modal [(nzVisible)]="hienModalDoiMk" [nzTitle]="'🔑 Đổi Mật Khẩu: ' + (shipperDangSua?.hoTen || '')" (nzOnCancel)="hienModalDoiMk = false" (nzOnOk)="luuMkMoiShipper()" [nzOkLoading]="dangLuuShipper()">
+  <nz-modal [(nzVisible)]="hienModalDoiMk" [nzTitle]="'Đổi Mật Khẩu: ' + (shipperDangSua?.hoTen || '')" (nzOnCancel)="hienModalDoiMk = false" (nzOnOk)="luuMkMoiShipper()" [nzOkLoading]="dangLuuShipper()">
     <ng-container *nzModalContent>
       <form [formGroup]="formDoiMk" style="display: flex; flex-direction: column; gap: 12px;">
         <div class="fg">
           <label>Mật Khẩu Mới *</label>
-          <input nz-input type="password" formControlName="matKhauMoi" placeholder="Tối thiểu 6 ký tự" />
-        </div>
+          <input nz-input type="password" formControlName="matKhauMoi" placeholder="Tối thiểu 6 ký tự" /></div>
       </form>
     </ng-container>
   </nz-modal>
 
   <!-- MODAL XEM / IN TEM MÃ VẠCH CODE128 -->
-  <nz-modal [(nzVisible)]="hienModalTem" nzTitle="🏷️ Tem Vận Chuyển Chuẩn CODE128" (nzOnCancel)="hienModalTem = false" [nzFooter]="null" [nzWidth]="460">
+  <nz-modal [(nzVisible)]="hienModalTem" nzTitle="Tem Vận Chuyển Chuẩn CODE128" (nzOnCancel)="hienModalTem = false" [nzFooter]="null" [nzWidth]="460">
     <ng-container *nzModalContent>
       @if (donXemTem) {
         <div style="border: 2px solid #0f172a; border-radius: 8px; padding: 18px; background: #fff; display: flex; flex-direction: column; gap: 10px; color: #0f172a;">
           <div style="text-align: center; border-bottom: 1px dashed #cbd5e1; padding-bottom: 10px;">
-            <div style="font-size: 22px; font-weight: 900; color: #e11d48; letter-spacing: 0.5px;">
-              🚚 KDExpress
-            </div>
+            <div style="font-size: 22px; font-weight: 900; color: #e11d48; letter-spacing: 0.5px;">KDExpress</div>
             <div style="font-size: 11px; color: #64748b;">Nhanh chóng • An toàn • Đúng hẹn</div>
             <div style="margin-top: 6px;">
-              <canvas #barcodeCanvas style="max-width: 100%;"></canvas>
-            </div>
+              <canvas #barcodeCanvas style="max-width: 100%;"></canvas></div>
           </div>
 
-          <div style="font-size: 15px; font-weight: 800; color: #0f172a;">
-            Tổng thu:
-            <span style="color: #e11d48;">
-              {{ donXemTem.daThanhToan ? '0 Đ (Đã thanh toán)' : formatTien(donXemTem.tongTien) }}
-            </span>
+          <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Tổng thu:
+            <span style="color: #e11d48;">{{ donXemTem.daThanhToan ? '0 Đ (Đã thanh toán)' : formatTien(donXemTem.tongTien) }}</span>
           </div>
 
           <div style="font-size: 13px;">
-            <strong>Ghi chú:</strong> {{ donXemTem.ghiChu || 'Không có' }}
-          </div>
+            <strong>Ghi chú:</strong>{{ donXemTem.ghiChu || 'Không có' }}</div>
 
           <div style="font-size: 13px; line-height: 1.45;">
-            <strong>Người gửi:</strong> {{ donXemTem.tenCuaHang || 'Shop' }}
+            <strong>Người gửi:</strong>{{ donXemTem.tenCuaHang || 'Shop' }}
             @if (donXemTem.soDienThoaiShop) { - {{ donXemTem.soDienThoaiShop }} }
-            - {{ donXemTem.diaChiShop || 'Kho Shop' }}
-          </div>
+            - {{ donXemTem.diaChiShop || 'Kho Shop' }}</div>
 
           <div style="font-size: 13px; line-height: 1.45;">
-            <strong>Người nhận:</strong> {{ donXemTem.tenKhachHang }} - {{ donXemTem.soDienThoai }} - {{ donXemTem.diaChi }}
-          </div>
+            <strong>Người nhận:</strong>{{ donXemTem.tenKhachHang }} - {{ donXemTem.soDienThoai }} - {{ donXemTem.diaChi }}</div>
 
           <div style="font-size: 13px;">
-            <strong>Hàng hóa (Số lượng: {{ tinhTongSoLuong(donXemTem) }})</strong>
-          </div>
+            <strong>Hàng hóa (Số lượng: {{ tinhTongSoLuong(donXemTem) }})</strong></div>
           <div style="font-size: 13px;">
-            <strong>Khối lượng:</strong> {{ tinhTongSoLuong(donXemTem) * 600 }} (gram)
-          </div>
+            <strong>Khối lượng:</strong>{{ tinhTongSoLuong(donXemTem) * 600 }} (gram)</div>
           <div style="font-size: 13px; line-height: 1.45;">
             <strong>Sản phẩm:</strong>
             @for (ct of donXemTem.chiTiet; track ct.sanPhamId; let last = $last) {
               {{ ct.tenSanPham }} (x{{ ct.soLuong }}){{ last ? '' : ', ' }}
-            }
-          </div>
+            }</div>
 
           <div style="text-align: center; font-weight: 800; font-size: 13px; padding-top: 8px; border-top: 1px dashed #cbd5e1; letter-spacing: 0.5px;">
             _CHO XEM, KHÔNG THỬ HÀNG_
-          </div>
-        </div>
+          </div></div>
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
           <button nz-button nzType="default" (click)="hienModalTem = false">Đóng</button>
-          <button nz-button nzType="default" (click)="taiAnhTem()">⬇️ Tải ảnh tem</button>
-          <button nz-button nzType="primary" style="background: #e11d48; border-color: #e11d48;" (click)="inTem()">🖨️ In tem</button>
-        </div>
+          <button nz-button nzType="default" (click)="taiAnhTem()">Tải ảnh tem</button>
+          <button nz-button nzType="primary" style="background: #e11d48; border-color: #e11d48;" (click)="inTem()">In tem</button></div>
       }
     </ng-container>
-  </nz-modal>
-</div>
+  </nz-modal></div>

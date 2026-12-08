@@ -3,33 +3,34 @@
   <div class="page-header">
     <div class="header-titles">
       <h1 class="page-title">
-        <span nz-icon nzType="appstore" nzTheme="outline" class="title-icon"></span>
-        Quản Lý Sản Phẩm
-      </h1>
-      <p class="page-subtitle">Thêm mới, tìm kiếm, chỉnh sửa và quản lý kho hàng với chuẩn Ant Design</p>
-    </div>
-    <button nz-button nzType="primary" nzSize="large" (click)="moModalThem()" class="btn-create">
-      <span nz-icon nzType="plus" nzTheme="outline"></span>
-      Thêm Sản Phẩm Mới
-    </button>
+        <span nz-icon nzType="appstore" nzTheme="outline" class="title-icon"></span>Kiểm Duyệt Sản Phẩm Toàn Sàn</h1>
+      <p class="page-subtitle">Tìm kiếm, lọc theo từng Gian hàng và kiểm duyệt/ẩn sản phẩm vi phạm</p></div>
   </div>
 
   <!-- Search & Filter Bar -->
   <nz-card [nzBordered]="false" class="filter-card">
-    <div class="filter-wrapper">
+    <div class="filter-wrapper" style="flex-wrap: wrap; gap: 12px;">
       <div class="search-input-box">
         <nz-input-group [nzPrefix]="prefixSearch" nzSize="large">
           <input 
             type="text" 
             nz-input 
             [formControl]="searchControl" 
-            placeholder="Tìm theo tên sản phẩm hoặc mã SP (VD: SP001, iPhone, Macbook)..." 
+            placeholder="Tìm theo tên SP, mã SP hoặc tên Shop..." 
           />
         </nz-input-group>
         <ng-template #prefixSearch>
           <span nz-icon nzType="search" class="text-muted"></span>
-        </ng-template>
-      </div>
+        </ng-template></div>
+
+      <div class="category-select-box">
+        <span class="filter-label">Gian hàng:</span>
+        <nz-select [formControl]="shopFilterControl" nzSize="large" nzShowSearch style="min-width: 200px;">
+          <nz-option nzValue="all" nzLabel="Tất cả gian hàng"></nz-option>
+          @for (shop of danhSachShop(); track shop.id) {
+            <nz-option [nzValue]="shop.id" [nzLabel]="shop.ten"></nz-option>
+          }
+        </nz-select></div>
 
       <div class="category-select-box">
         <span class="filter-label">Danh mục:</span>
@@ -37,8 +38,15 @@
           @for (dm of danhMucList; track dm) {
             <nz-option [nzValue]="dm === 'Tất cả' ? 'all' : dm" [nzLabel]="dm"></nz-option>
           }
-        </nz-select>
-      </div>
+        </nz-select></div>
+
+      <div class="category-select-box">
+        <span class="filter-label">Kiểm duyệt:</span>
+        <nz-select [formControl]="statusFilterControl" nzSize="large" style="min-width: 160px;">
+          <nz-option nzValue="all" nzLabel="Tất cả"></nz-option>
+          <nz-option nzValue="active" nzLabel="Đang bán"></nz-option>
+          <nz-option nzValue="hidden" nzLabel="Đã gỡ vi phạm"></nz-option>
+        </nz-select></div>
     </div>
   </nz-card>
 
@@ -57,33 +65,31 @@
       >
         <thead>
           <tr>
-            <th nzWidth="120px">Mã SP</th>
-            <th nzWidth="300px">Tên sản phẩm</th>
-            <th nzWidth="140px">Danh mục</th>
-            <th nzWidth="160px" [nzSortFn]="compareGia">Giá bán</th>
-            <th nzWidth="140px" [nzSortFn]="compareTon">Tồn kho</th>
-            <th nzWidth="130px">Ngày tạo</th>
-            <th nzWidth="120px" nzAlign="center">Thao tác</th>
+            <th nzWidth="115px">Mã SP</th>
+            <th nzWidth="240px">Tên sản phẩm</th>
+            <th nzWidth="165px">Gian hàng</th>
+            <th nzWidth="125px">Danh mục</th>
+            <th nzWidth="135px" [nzSortFn]="compareGia">Giá bán</th>
+            <th nzWidth="115px" [nzSortFn]="compareTon">Tồn kho</th>
+            <th nzWidth="125px">Trạng thái</th>
+            <th nzWidth="130px" nzAlign="center">Kiểm duyệt</th>
           </tr>
         </thead>
         <tbody>
           @for (sp of productTable.data; track sp.id) {
             <tr>
               <td>
-                <span class="sku-tag">{{ sp.maSp }}</span>
-              </td>
+                <span class="sku-tag">{{ sp.maSp }}</span></td>
               <td>
                 <div class="product-title">{{ sp.ten }}</div>
                 @if (sp.moTa) {
                   <div class="product-desc" [title]="sp.moTa">{{ sp.moTa }}</div>
-                }
-              </td>
+                }</td>
               <td>
-                <nz-tag [nzColor]="getDanhMucColor(sp.danhMuc)">{{ sp.danhMuc }}</nz-tag>
-              </td>
-              <td class="price-cell">
-                {{ formatTien(sp.gia) }}
-              </td>
+                <strong>{{ sp.tenCuaHang || 'Sàn KD' }}</strong></td>
+              <td>
+                <nz-tag [nzColor]="getDanhMucColor(sp.danhMuc)">{{ sp.danhMuc }}</nz-tag></td>
+              <td class="price-cell">{{ formatTien(sp.gia) }}</td>
               <td class="stock-cell">
                 @if (sp.soLuongTon === 0) {
                   <nz-badge nzStatus="error" nzText="Hết hàng" class="stock-badge stock-error"></nz-badge>
@@ -91,139 +97,42 @@
                   <nz-badge nzStatus="warning" [nzText]="'Còn ' + sp.soLuongTon" class="stock-badge stock-warning"></nz-badge>
                 } @else {
                   <nz-badge nzStatus="success" [nzText]="'Còn ' + sp.soLuongTon" class="stock-badge stock-success"></nz-badge>
-                }
-              </td>
-              <td class="text-muted">{{ sp.ngayTao }}</td>
+                }</td>
+              <td>
+                @if (sp.isDeleted) {
+                  <nz-tag nzColor="error">Đã gỡ vi phạm</nz-tag>
+                } @else {
+                  <nz-tag nzColor="success">Đang bán</nz-tag>
+                }</td>
               <td nzAlign="center">
-                <nz-space>
-                  <button 
-                    *nzSpaceItem
-                    nz-button 
-                    nzType="text" 
-                    nzShape="circle" 
-                    (click)="moModalSua(sp)" 
-                    nz-tooltip="Chỉnh sửa sản phẩm"
-                    class="action-btn edit-btn"
-                  >
-                    <span nz-icon nzType="edit" nzTheme="outline"></span>
-                  </button>
-
-                  <button 
-                    *nzSpaceItem
-                    nz-button 
-                    nzType="text" 
-                    nzDanger 
-                    nzShape="circle" 
+                @if (sp.isDeleted) {
+                  <button
+                    nz-button
+                    nzSize="small"
+                    nzType="primary"
                     nz-popconfirm
-                    [nzPopconfirmTitle]="'Bạn có chắc chắn muốn xóa sản phẩm ' + sp.ten + ' (' + sp.maSp + ')?'"
-                    nzOkText="Xóa"
+                    [nzPopconfirmTitle]="'Khôi phục bán lại sản phẩm ' + sp.ten + '?'"
+                    nzOkText="Khôi phục"
+                    nzCancelText="Hủy"
+                    (nzOnConfirm)="khoiPhucSanPham(sp)"
+                  >Khôi phục</button>
+                } @else {
+                  <button 
+                    nz-button 
+                    nzSize="small"
+                    nzDanger 
+                    nz-popconfirm
+                    [nzPopconfirmTitle]="'Gỡ/ẩn sản phẩm vi phạm ' + sp.ten + ' (' + sp.maSp + ')?'"
+                    nzOkText="Gỡ vi phạm"
                     nzCancelText="Hủy"
                     [nzOkDanger]="true"
                     (nzOnConfirm)="xacNhanXoa(sp)"
-                    nz-tooltip="Xóa sản phẩm"
-                    class="action-btn delete-btn"
                   >
-                    <span nz-icon nzType="delete" nzTheme="outline"></span>
-                  </button>
-                </nz-space>
-              </td>
+                    <span nz-icon nzType="stop" nzTheme="outline"></span>Gỡ vi phạm</button>
+                }</td>
             </tr>
           }
         </tbody>
       </nz-table>
     }
-  </nz-card>
-
-  <!-- Modal Thêm / Chỉnh Sửa Sản Phẩm (Ant Design Modal & Form) -->
-  <nz-modal
-    [(nzVisible)]="hienModal"
-    [nzTitle]="modalTitleTemplate"
-    [nzContent]="modalContentTemplate"
-    [nzFooter]="modalFooterTemplate"
-    (nzOnCancel)="dongModal()"
-    [nzWidth]="620"
-  >
-    <ng-template #modalTitleTemplate>
-      <div class="modal-title-custom">
-        <span nz-icon [nzType]="dangChinhSua ? 'edit' : 'plus-circle'" nzTheme="outline" class="modal-icon"></span>
-        <span>{{ dangChinhSua ? 'Chỉnh Sửa Sản Phẩm' : 'Thêm Sản Phẩm Mới Vào Kho' }}</span>
-      </div>
-    </ng-template>
-
-    <ng-template #modalContentTemplate>
-      <form nz-form [formGroup]="formSanPham" nzLayout="vertical" class="zorro-modal-form">
-        <div class="form-row">
-          <nz-form-item class="form-col">
-            <nz-form-label nzRequired>Mã sản phẩm</nz-form-label>
-            <nz-form-control nzErrorTip="Mã SP là bắt buộc (chữ hoa/số)">
-              <input nz-input formControlName="maSp" placeholder="VD: SP001" />
-            </nz-form-control>
-          </nz-form-item>
-
-          <nz-form-item class="form-col">
-            <nz-form-label nzRequired>Danh mục</nz-form-label>
-            <nz-form-control nzErrorTip="Vui lòng chọn danh mục">
-              <nz-select formControlName="danhMuc">
-                <nz-option nzValue="Điện thoại" nzLabel="Điện thoại"></nz-option>
-                <nz-option nzValue="Laptop" nzLabel="Laptop"></nz-option>
-                <nz-option nzValue="Phụ kiện" nzLabel="Phụ kiện"></nz-option>
-                <nz-option nzValue="Âm thanh" nzLabel="Âm thanh"></nz-option>
-                <nz-option nzValue="Màn hình" nzLabel="Màn hình"></nz-option>
-              </nz-select>
-            </nz-form-control>
-          </nz-form-item>
-        </div>
-
-        <nz-form-item>
-          <nz-form-label nzRequired>Tên sản phẩm</nz-form-label>
-          <nz-form-control nzErrorTip="Tên sản phẩm tối thiểu 3 ký tự">
-            <input nz-input formControlName="ten" placeholder="Nhập tên sản phẩm (VD: iPhone 16 Pro Max)..." />
-          </nz-form-control>
-        </nz-form-item>
-
-        <div class="form-row">
-          <nz-form-item class="form-col">
-            <nz-form-label nzRequired>Giá bán (VNĐ)</nz-form-label>
-            <nz-form-control nzErrorTip="Giá bán phải lớn hơn 1,000 VNĐ">
-              <input
-                nz-input
-                type="text"
-                [value]="dinhDangSo(formSanPham.get('gia')?.value)"
-                (input)="onTienInput($event, 'gia')"
-                placeholder="VD: 25.000.000"
-              />
-            </nz-form-control>
-          </nz-form-item>
-
-          <nz-form-item class="form-col">
-            <nz-form-label nzRequired>Số lượng tồn kho</nz-form-label>
-            <nz-form-control nzErrorTip="Số lượng tồn kho không được âm">
-              <input
-                nz-input
-                type="text"
-                [value]="dinhDangSo(formSanPham.get('soLuongTon')?.value)"
-                (input)="onTienInput($event, 'soLuongTon')"
-                placeholder="VD: 15"
-              />
-            </nz-form-control>
-          </nz-form-item>
-        </div>
-
-        <nz-form-item>
-          <nz-form-label>Mô tả chi tiết</nz-form-label>
-          <nz-form-control>
-            <textarea nz-input rows="3" formControlName="moTa" placeholder="Nhập thông tin giới thiệu, cấu hình, bảo hành..."></textarea>
-          </nz-form-control>
-        </nz-form-item>
-      </form>
-    </ng-template>
-
-    <ng-template #modalFooterTemplate>
-      <button nz-button nzType="default" (click)="dongModal()" [disabled]="dangXuLy">Hủy bỏ</button>
-      <button nz-button nzType="primary" (click)="luuSanPham()" [nzLoading]="dangXuLy" [disabled]="formSanPham.invalid || dangXuLy">
-        <span nz-icon [nzType]="dangChinhSua ? 'check' : 'save'"></span>
-        {{ dangChinhSua ? 'Cập Nhật Thay Đổi' : 'Xác Nhận Tạo' }}
-      </button>
-    </ng-template>
-  </nz-modal>
-</div>
+  </nz-card></div>

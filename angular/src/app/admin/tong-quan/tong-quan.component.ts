@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Observable, map } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
-import { ThongKeDashboard, CuaHang, YeuCauRutTien } from '../../shared/mo-hinh/du-lieu.model';
+import { AdminFinancialSummary, ThongKeDashboard, CuaHang, YeuCauRutTien } from '../../shared/mo-hinh/du-lieu.model';
 
 // NG-ZORRO Modules
 import { NzStatisticModule } from 'ng-zorro-antd/statistic';
@@ -42,6 +42,16 @@ export class TongQuanComponent {
   );
   readonly danhSachRut$: Observable<YeuCauRutTien[]> = this.duLieuService.getAdminPayoutRequests().pipe(
     map(res => res.items || [])
+  );
+  readonly financial$: Observable<AdminFinancialSummary> = this.duLieuService.getAdminFinancialSummary().pipe(
+    catchError(() => of({
+      tongDoanhThuSan: 0,
+      tongHoaHongSan: 0,
+      tongTienEscrowTamGiu: 0,
+      tongSoDuKhaDungShop: 0,
+      tongTienDaGiaiNgan: 0,
+      tongChoDuyetRut: 0
+    }))
   );
 
   formatTien(gia: number | undefined | null): string {

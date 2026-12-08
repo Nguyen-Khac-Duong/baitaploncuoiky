@@ -2,22 +2,20 @@
   <!-- Hero Banner -->
   <div class="hero-banner">
     <div class="hero-content">
-      <h1>🚀 Sàn Thương Mại Điện Tử Đa Ngành Hàng</h1>
-      <p>Khám phá hàng triệu sản phẩm chính hãng, bảo hành toàn quốc, giao hàng nhanh chóng.</p>
-    </div>
+      <h1>Sàn Thương Mại Điện Tử Đa Ngành Hàng</h1>
+      <p>Khám phá hàng triệu sản phẩm chính hãng, bảo hành toàn quốc, giao hàng nhanh chóng.</p></div>
   </div>
 
   <!-- Search & Filter Controls -->
   <div class="store-filter-bar">
     <div class="search-input-wrap">
-      <span class="icon">🔍</span>
+      
       <input 
         type="text" 
         [ngModel]="tuKhoaSearch()"
         (ngModelChange)="onSearchChange($event)"
         placeholder="Tìm kiếm hàng triệu sản phẩm theo tên, ngành hàng, shop..." 
-      />
-    </div>
+      /></div>
 
     <!-- Category Filter Tabs - Level 1 (Ngành Hàng Lớn) -->
     <div class="category-tabs-wrapper">
@@ -28,8 +26,7 @@
           [class.active]="nganhHangChaDuocChon() === 'all'"
           (click)="chonNganhHangCha('all')"
         >
-          <span>⭐ Tất cả</span>
-        </button>
+          <span>Tất cả</span></button>
 
         @for (cat of cayDanhMuc(); track cat.id) {
           <button 
@@ -39,16 +36,14 @@
           >
             <span class="cat-icon">{{ cat.icon }}</span>
             <span class="cat-name">{{ cat.ten }}</span>
-            @if (cat.soLuongSanPham > 0) {
+            @if (cat.soLuongSanPham >0) {
               <span class="count-badge">{{ cat.soLuongSanPham }}</span>
-            }
-          </button>
-        }
-      </div>
+            }</button>
+        }</div>
     </div>
 
     <!-- Category Filter Tabs - Level 2 (Nhóm Con Khi Chọn Ngành Hàng Lớn) -->
-    @if (danhSachDanhMucCon().length > 0) {
+    @if (danhSachDanhMucCon().length >0) {
       <div class="sub-category-bar animate-fade-in">
         <span class="sub-label">Nhóm hàng:</span>
         <div class="sub-pills">
@@ -56,9 +51,7 @@
             class="sub-pill-btn" 
             [class.active]="danhMucConDuocChon() === 'all'"
             (click)="chonDanhMucCon('all')"
-          >
-            Tất cả {{ nganhHangChaHienTai()?.ten }}
-          </button>
+          >Tất cả {{ nganhHangChaHienTai()?.ten }}</button>
           @for (child of danhSachDanhMucCon(); track child.id) {
             <button 
               class="sub-pill-btn" 
@@ -67,18 +60,15 @@
             >
               <span>{{ child.icon }}</span>
               <span>{{ child.ten }}</span>
-              @if (child.soLuongSanPham > 0) {
+              @if (child.soLuongSanPham >0) {
                 <span class="child-count">({{ child.soLuongSanPham }})</span>
-              }
-            </button>
-          }
-        </div>
+              }</button>
+          }</div>
       </div>
-    }
-  </div>
+    }</div>
 
   <!-- Product Grid Content -->
-  @if (danhSachSanPhamHienThi().length > 0) {
+  @if (danhSachSanPhamHienThi().length >0) {
     <div class="product-grid animate-fade-in">
       @for (sp of danhSachSanPhamHienThi(); track sp.id) {
         <div class="product-card clickable-card" (click)="moChiTiet(sp)">
@@ -88,8 +78,7 @@
             <span class="sku-tag">Mã: {{ sp.maSp }}</span>
             @if (sp.soLuongTon === 0) {
               <span class="out-of-stock-overlay">Hết Hàng</span>
-            }
-          </div>
+            }</div>
 
           <div class="card-details">
             @if (sp.tenCuaHang) {
@@ -98,50 +87,37 @@
                 (click)="diDenShop(sp, $event)" 
                 title="Bấm để vào trang gian hàng"
               >
-                <span>🏪 {{ sp.tenCuaHang }}</span>
-                <span class="shop-link-icon">↗</span>
-              </div>
+                <span>{{ sp.tenCuaHang }}</span></div>
             }
             <h3 class="name">{{ sp.ten }}</h3>
             <p class="description">{{ sp.moTa || 'Sản phẩm chính hãng chất lượng cao.' }}</p>
             
             <div class="stock-info">
-              @if (sp.soLuongTon > 0) {
-                <span class="in-stock">🟢 Còn lại: {{ sp.soLuongTon }}</span>
+              @if (sp.soLuongTon >0) {
+                <span class="in-stock">Còn lại: {{ sp.soLuongTon }}</span>
               } @else {
-                <span class="out-stock">🔴 Tạm hết hàng</span>
-              }
-            </div>
+                <span class="out-stock">Tạm hết hàng</span>
+              }</div>
 
             <div class="card-footer">
               <span class="price">{{ formatTien(sp.gia) }}</span>
               @if (duLieuService.laSanPhamCuaShopToi(sp)) {
-                <span class="badge-my-shop" style="font-size: 11px; font-weight: 700; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; padding: 6px 10px; border-radius: 8px;">
-                  🏪 Shop của bạn
-                </span>
+                <span class="badge-my-shop" style="font-size: 11px; font-weight: 700; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; padding: 6px 10px; border-radius: 8px;">Shop của bạn</span>
               } @else {
                 <button 
                   class="btn-add-cart" 
                   [disabled]="sp.soLuongTon === 0"
                   (click)="themVaoGio(sp, $event)"
-                >
-                  🛒 Thêm Giỏ
-                </button>
-              }
-            </div>
-          </div>
-        </div>
-      }
-    </div>
+                >Thêm Giỏ</button>
+              }</div>
+          </div></div>
+      }</div>
   } @else {
     <!-- Empty State -->
     <div class="empty-state-card animate-fade-in">
-      <div class="empty-illustration">🔍</div>
+      <div class="empty-illustration"></div>
       <h3>Không tìm thấy sản phẩm nào!</h3>
       <p>Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc danh mục.</p>
-      <button class="btn-clear-filter" (click)="datLaiBoLoc()">
-        🔄 Đặt Lại Bộ Lọc
-      </button>
+      <button class="btn-clear-filter" (click)="datLaiBoLoc()">Đặt Lại Bộ Lọc</button>
     </div>
-  }
-</div>
+  }</div>

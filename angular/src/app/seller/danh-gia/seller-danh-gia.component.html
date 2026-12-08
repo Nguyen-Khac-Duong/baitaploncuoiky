@@ -1,9 +1,8 @@
 <div class="seller-page-container">
   <div class="page-header">
     <div>
-      <h2>⭐ Quản Lý Đánh Giá & Chăm Sóc Khách Hàng</h2>
-      <p class="desc">Kiểm soát trải nghiệm khách hàng, phản hồi thắc mắc và xử lý kịp thời các đơn hàng phát sinh đổi trả/hoàn tiền.</p>
-    </div>
+      <h2>Quản Lý Đánh Giá & Chăm Sóc Khách Hàng</h2>
+      <p class="desc">Kiểm soát trải nghiệm khách hàng, phản hồi thắc mắc và xử lý kịp thời các đơn hàng phát sinh đổi trả/hoàn tiền.</p></div>
   </div>
 
   <!-- 3 KPI CARDS BẸT CHUẨN ADMIN -->
@@ -16,10 +15,11 @@
           [nzPrefix]="iconStar"
           [nzValueStyle]="{ color: '#ea580c', fontWeight: '800', fontSize: '1.4rem' }"
         ></nz-statistic>
-        <ng-template #iconStar><span class="kpi-emoji">⭐</span></ng-template>
+        <ng-template #iconStar>
+          <span nz-icon nzType="star" nzTheme="outline" class="kpi-icon"></span>
+        </ng-template>
         <div class="kpi-extra">Dựa trên {{ danhSach().length }} đánh giá</div>
-      </nz-card>
-    </div>
+      </nz-card></div>
 
     <div nz-col [nzXs]="24" [nzSm]="8">
       <nz-card [nzBordered]="false" class="kpi-card card-green">
@@ -29,10 +29,11 @@
           [nzPrefix]="iconReply"
           [nzValueStyle]="{ color: '#10b981', fontWeight: '800', fontSize: '1.4rem' }"
         ></nz-statistic>
-        <ng-template #iconReply><span class="kpi-emoji">💬</span></ng-template>
+        <ng-template #iconReply>
+          <span nz-icon nzType="message" nzTheme="outline" class="kpi-icon"></span>
+        </ng-template>
         <div class="kpi-extra">Khách hàng đang chờ lời phản hồi</div>
-      </nz-card>
-    </div>
+      </nz-card></div>
 
     <div nz-col [nzXs]="24" [nzSm]="8">
       <nz-card [nzBordered]="false" class="kpi-card card-yellow">
@@ -42,10 +43,11 @@
           [nzPrefix]="iconRefund"
           [nzValueStyle]="{ color: '#f59e0b', fontWeight: '800', fontSize: '1.4rem' }"
         ></nz-statistic>
-        <ng-template #iconRefund><span class="kpi-emoji">⚠️</span></ng-template>
+        <ng-template #iconRefund>
+          <span nz-icon nzType="rollback" nzTheme="outline" class="kpi-icon"></span>
+        </ng-template>
         <div class="kpi-extra">Đánh giá từ đơn có sự cố hoàn hàng</div>
-      </nz-card>
-    </div>
+      </nz-card></div>
   </div>
 
   <!-- THANH LỌC ĐA CHIỀU -->
@@ -55,32 +57,23 @@
         class="pill-btn"
         [class.active]="locTab() === 'all'"
         (click)="locTab.set('all')"
-      >
-        Tất Cả ({{ danhSach().length }})
-      </button>
+      >Tất Cả ({{ danhSach().length }})</button>
       <button
         class="pill-btn"
         [class.active]="locTab() === 'chua_tl'"
         (click)="locTab.set('chua_tl')"
-      >
-        Chưa Phản Hồi ({{ soChuaPhanHoi() }})
-      </button>
+      >Chưa Phản Hồi ({{ soChuaPhanHoi() }})</button>
       <button
         class="pill-btn"
         [class.active]="locTab() === 'hoan_tra'"
         (click)="locTab.set('hoan_tra')"
-      >
-        ⚠️ Đơn Hoàn Trả ({{ soDonHoanTra() }})
-      </button>
+      >Đơn Hoàn Trả ({{ soDonHoanTra() }})</button>
       <button
         class="pill-btn"
         [class.active]="locTab() === 'tieu_cuc'"
         (click)="locTab.set('tieu_cuc')"
-      >
-        1-2 Sao ({{ soTieuCuc() }})
-      </button>
-    </div>
-  </div>
+      >1-2 Sao ({{ soTieuCuc() }})</button>
+    </div></div>
 
   <!-- DANH SÁCH ĐÁNH GIÁ -->
   <div class="table-card">
@@ -103,57 +96,48 @@
                 <strong>{{ dg.tenSanPham }}</strong>
                 <small class="text-muted">Đơn #{{ dg.maDonHang }}</small>
                 @if (dg.donHangCoHoanTra) {
-                  <nz-tag nzColor="orange" style="margin-top: 4px;">⚠️ Đơn hoàn/trả</nz-tag>
-                }
-              </div>
+                  <nz-tag nzColor="orange" style="margin-top: 4px;">Đơn hoàn/trả</nz-tag>
+                }</div>
             </td>
             <td>
               <div><strong>{{ dg.tenNguoiDung }}</strong></div>
-              <small class="text-muted">{{ dg.creationTime | date:'dd/MM/yyyy' }}</small>
-            </td>
+              <small class="text-muted">{{ dg.creationTime | date:'dd/MM/yyyy' }}</small></td>
             <td>
               <div class="stars-val">
                 @for (i of [1,2,3,4,5]; track i) {
                   <span [style.color]="i <= dg.soSao ? '#f59e0b' : '#cbd5e1'">★</span>
-                }
-              </div>
+                }</div>
             </td>
             <td>
               <p class="review-text-cell">{{ dg.noiDung }}</p>
               @if (dg.hinhAnh) {
                 <img [src]="dg.hinhAnh" class="table-img-preview" alt="review" />
-              }
-            </td>
+              }</td>
             <td>
               @if (dg.phanHoiShop) {
                 <div class="shop-reply-cell">
-                  <p class="reply-text">💬 {{ dg.phanHoiShop }}</p>
-                  <small class="text-muted">{{ dg.thoiGianPhanHoi | date:'dd/MM/yyyy HH:mm' }}</small>
-                </div>
+                  <p class="reply-text">{{ dg.phanHoiShop }}</p>
+                  <small class="text-muted">{{ dg.thoiGianPhanHoi | date:'dd/MM/yyyy HH:mm' }}</small></div>
               } @else {
                 <span class="text-muted" style="font-style: italic;">Chưa có phản hồi</span>
-              }
-            </td>
+              }</td>
             <td>
               <button
                 nz-button
                 nzSize="small"
                 [nzType]="dg.phanHoiShop ? 'default' : 'primary'"
                 (click)="moModalPhanHoi(dg)"
-              >
-                {{ dg.phanHoiShop ? 'Sửa' : '💬 Trả lời' }}
-              </button>
+              >{{ dg.phanHoiShop ? 'Sửa' : 'Trả lời' }}</button>
             </td>
           </tr>
         }
       </tbody>
-    </nz-table>
-  </div>
+    </nz-table></div>
 
   <!-- MODAL TRẢ LỜI ĐÁNH GIÁ -->
   <nz-modal
     [(nzVisible)]="hienModalPhanHoi"
-    nzTitle="💬 Phản Hồi Đánh Giá Của Khách Hàng"
+    nzTitle="Phản Hồi Đánh Giá Của Khách Hàng"
     (nzOnCancel)="hienModalPhanHoi = false"
     (nzOnOk)="guiPhanHoi()"
     [nzOkLoading]="dangLuuPhanHoi"
@@ -164,14 +148,12 @@
       @if (danhGiaDangChon) {
         <div class="reply-modal-box">
           <div class="review-summary">
-            <div><strong>{{ danhGiaDangChon.tenNguoiDung }}</strong> đã chấm:</div>
+            <div><strong>{{ danhGiaDangChon.tenNguoiDung }}</strong>đã chấm:</div>
             <div class="stars-preview">
               @for (i of [1,2,3,4,5]; track i) {
                 <span [style.color]="i <= danhGiaDangChon.soSao ? '#f59e0b' : '#cbd5e1'">★</span>
-              }
-            </div>
-            <blockquote class="customer-quote">"{{ danhGiaDangChon.noiDung }}"</blockquote>
-          </div>
+              }</div>
+            <blockquote class="customer-quote">"{{ danhGiaDangChon.noiDung }}"</blockquote></div>
 
           <!-- Gợi ý phản hồi nhanh -->
           <div class="quick-templates">
@@ -179,8 +161,7 @@
             <div class="template-btns">
               <button type="button" class="tmpl-chip" (click)="dungMau(1)">Cảm ơn khen ngợi</button>
               <button type="button" class="tmpl-chip" (click)="dungMau(2)">Xin lỗi đơn hoàn hàng</button>
-              <button type="button" class="tmpl-chip" (click)="dungMau(3)">Hỗ trợ kỹ thuật/bảo hành</button>
-            </div>
+              <button type="button" class="tmpl-chip" (click)="dungMau(3)">Hỗ trợ kỹ thuật/bảo hành</button></div>
           </div>
 
           <div class="form-group">
@@ -190,10 +171,8 @@
               rows="4"
               [(ngModel)]="noiDungPhanHoi"
               placeholder="Nhập lời cảm ơn hoặc giải đáp của shop gửi đến khách hàng..."
-            ></textarea>
-          </div>
+            ></textarea></div>
         </div>
       }
     </ng-container>
-  </nz-modal>
-</div>
+  </nz-modal></div>

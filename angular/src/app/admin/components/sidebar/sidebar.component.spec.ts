@@ -42,8 +42,8 @@ describe('SidebarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('nên có đủ 6 mục menu quản trị', () => {
-    expect(component.menuItems.length).toBe(6);
+  it('nên có đủ 9 mục menu quản trị', () => {
+    expect(component.menuItems.length).toBe(9);
   });
 
   it('nên có class collapsed khi set input thuGon', async () => {

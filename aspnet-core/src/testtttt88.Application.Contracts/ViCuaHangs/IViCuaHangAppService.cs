@@ -13,5 +13,6 @@ public interface IViCuaHangAppService : IApplicationService
     Task<PagedResultDto<YeuCauRutTienDto>> GetMyPayoutRequestsAsync(PagedAndSortedResultRequestDto input);
     Task<PagedResultDto<YeuCauRutTienDto>> GetAdminPayoutRequestsAsync(PagedAndSortedResultRequestDto input);
     Task<YeuCauRutTienDto> XuLyRutTienAsync(Guid id, XuLyRutTienDto input);
+    Task<AdminFinancialSummaryDto> GetAdminFinancialSummaryAsync();
 }
 

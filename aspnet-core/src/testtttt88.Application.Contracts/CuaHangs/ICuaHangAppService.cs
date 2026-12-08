@@ -17,5 +17,6 @@ public interface ICuaHangAppService : IApplicationService
     Task<CuaHangDto> DuyetShopAsync(Guid id);
     Task<CuaHangDto> KhoaShopAsync(Guid id);
     Task<CuaHangDto> MoKhoaShopAsync(Guid id);
+    Task<CuaHangDto> CapNhatHoaHongAsync(Guid id, decimal phanTramHoaHong);
 }
 

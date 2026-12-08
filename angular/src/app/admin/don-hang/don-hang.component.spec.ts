@@ -11,7 +11,10 @@ describe('DonHangComponent', () => {
   let component: DonHangComponent;
   let fixture: ComponentFixture<DonHangComponent>;
   let duLieuServiceMock: {
+    taiLaiDonHangAdmin: ReturnType<typeof vi.fn>;
     getDanhSachDonHang: ReturnType<typeof vi.fn>;
+    getDanhSachCuaHang: ReturnType<typeof vi.fn>;
+    getNhatKyDonHang: ReturnType<typeof vi.fn>;
     doiTrangThaiDonHang: ReturnType<typeof vi.fn>;
   };
 
@@ -31,7 +34,10 @@ describe('DonHangComponent', () => {
 
   beforeEach(async () => {
     duLieuServiceMock = {
+      taiLaiDonHangAdmin: vi.fn(),
       getDanhSachDonHang: vi.fn(() => of(mockDonHangList)),
+      getDanhSachCuaHang: vi.fn(() => of({ items: [], totalCount: 0 })),
+      getNhatKyDonHang: vi.fn(() => of([])),
       doiTrangThaiDonHang: vi.fn(() => of({ ...mockDonHangList[0], trangThai: 'dang_giao' }))
     };
 

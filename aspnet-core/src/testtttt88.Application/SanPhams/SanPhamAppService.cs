@@ -66,7 +66,8 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             DanhMucId = x.DanhMucId,
             HinhAnh = x.HinhAnh,
             MoTa = x.MoTa,
-            NgayTao = x.CreationTime
+            NgayTao = x.CreationTime,
+            IsDeleted = x.IsDeleted
         };
     }
 
@@ -228,6 +229,67 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     }
 
     /// <summary>
+    /// Lấy toàn bộ sản phẩm (bao gồm sản phẩm bị Admin ẩn/gỡ vi phạm) để Admin kiểm duyệt
+    /// </summary>
+    [Authorize]
+    public virtual async Task<List<SanPhamDto>> GetAdminAllListAsync()
+    {
+        if (!CurrentUser.IsInRole("admin"))
+        {
+            throw new UserFriendlyException("Chỉ Quản trị viên sàn (Admin) mới có quyền truy cập danh sách kiểm duyệt!");
+        }
+
+        using (DataFilter.Disable<ISoftDelete>())
+        {
+            var entities = await _sanPhamRepository.GetListAsync();
+            var storeDict = await GetStoresAsync(entities.Select(x => x.CuaHangId));
+
+            return entities
+                .OrderByDescending(x => x.CreationTime)
+                .Select(x => {
+                    storeDict.TryGetValue(x.CuaHangId, out var shop);
+                    return MapToDto(x, shop?.Ten, shop?.Slug);
+                }).ToList();
+        }
+    }
+
+    /// <summary>
+    /// Khôi phục sản phẩm đã bị Admin ẩn/gỡ vi phạm
+    /// </summary>
+    [Authorize]
+    public virtual async Task<SanPhamDto> KhoiPhucSanPhamAsync(Guid id)
+    {
+        if (!CurrentUser.IsInRole("admin"))
+        {
+            throw new UserFriendlyException("Chỉ Quản trị viên sàn (Admin) mới có quyền khôi phục sản phẩm!");
+        }
+
+        using (DataFilter.Disable<ISoftDelete>())
+        {
+            var sp = await _sanPhamRepository.FindAsync(id);
+            if (sp == null)
+            {
+                throw new EntityNotFoundException(typeof(SanPham), id);
+            }
+
+            sp.IsDeleted = false;
+            sp.DeleterId = null;
+            sp.DeletionTime = null;
+            await _sanPhamRepository.UpdateAsync(sp, autoSave: true);
+
+            string? shopName = null;
+            string? shopSlug = null;
+            if (sp.CuaHangId != Guid.Empty)
+            {
+                var shop = await _cuaHangRepository.FindAsync(sp.CuaHangId);
+                shopName = shop?.Ten;
+                shopSlug = shop?.Slug;
+            }
+            return MapToDto(sp, shopName, shopSlug);
+        }
+    }
+
+    /// <summary>
     /// Tạo mới một sản phẩm vào kho
     /// </summary>
     [Authorize]
@@ -305,6 +367,11 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
     [Authorize]
     public virtual async Task<SanPhamDto> UpdateAsync(Guid id, CreateUpdateSanPhamDto input)
     {
+        if (CurrentUser.IsInRole("admin"))
+        {
+            throw new UserFriendlyException("Quản trị viên sàn (Admin) không được phép chỉnh sửa thông tin sản phẩm của gian hàng!");
+        }
+
         await KiemTraQuyenSoHuuSanPhamAsync(id);
 
         var updatedSanPham = await _sanPhamManager.UpdateAsync(

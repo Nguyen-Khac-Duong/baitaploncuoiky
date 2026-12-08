@@ -53,6 +53,7 @@ import {
   DangKyLeadVanChuyenInput,
   TaoShipperInput,
   GanShipperDonHangInput,
+  AdminFinancialSummary,
   NhatKyHoatDongShop,
   GhiNhanXuatCsvDonHangInput,
   LocNhatKyShopInput,
@@ -77,6 +78,7 @@ interface SanPhamDtoResponse {
   moTa?: string;
   ngayTao?: string;
   creationTime?: string;
+  isDeleted?: boolean;
 }
 
 interface ChiTietDonHangDtoResponse {
@@ -242,6 +244,9 @@ export class DuLieuService {
       const user = this.xacThucService.currentUser();
       if (user) {
         this.taiThongTinShopCuaToi();
+        if (this.xacThucService.isAdmin()) {
+          this.taiLaiDonHangAdmin();
+        }
       } else {
         this.myStoreSignal.set(null);
         this.viKDpaySignal.set(null);
@@ -798,7 +803,8 @@ export class DuLieuService {
       danhMucId: dto.danhMucId,
       hinhAnh: dto.hinhAnh,
       moTa: dto.moTa,
-      ngayTao: dto.ngayTao || dto.creationTime || new Date().toISOString()
+      ngayTao: dto.ngayTao || dto.creationTime || new Date().toISOString(),
+      isDeleted: dto.isDeleted
     };
   }
 
@@ -1178,5 +1184,49 @@ export class DuLieuService {
       console.error('Lỗi khi đọc localStorage', e);
     }
     return null;
+  }
+
+  // === ADMIN SUPERVISION & MODERATION APIS ===
+  taiLaiDonHangAdmin(): void {
+    this.http.get<DonHangDtoResponse[]>(`${this.apiUrl}/api/app/don-hang`).subscribe({
+      next: (orders) => {
+        const danhSach: DonHang[] = (orders || []).map(item => this.mapDonHangDto(item));
+        this.donHang$.next(danhSach);
+      },
+      error: (err) => {
+        console.warn('Không thể tải danh sách đơn hàng Admin:', err?.message || err);
+      }
+    });
+  }
+
+  getAdminAllSanPhams(): Observable<SanPham[]> {
+    return this.http.get<SanPhamDtoResponse[]>(`${this.apiUrl}/api/app/san-pham/admin-all-list`).pipe(
+      map(items => (items || []).map(dto => this.mapSanPhamDto(dto)))
+    );
+  }
+
+  khoiPhucSanPham(id: string): Observable<SanPham> {
+    return this.http.post<SanPhamDtoResponse>(`${this.apiUrl}/api/app/san-pham/${id}/khoi-phuc-san-pham`, {}).pipe(
+      map(dto => this.mapSanPhamDto(dto))
+    );
+  }
+
+  capNhatHoaHongShop(id: string, phanTramHoaHong: number): Observable<CuaHang> {
+    return this.http.post<CuaHang>(
+      `${this.apiUrl}/api/app/cua-hang/${id}/cap-nhat-hoa-hong?phanTramHoaHong=${phanTramHoaHong}`,
+      {}
+    );
+  }
+
+  getAdminFinancialSummary(): Observable<AdminFinancialSummary> {
+    return this.http.get<AdminFinancialSummary>(`${this.apiUrl}/api/app/vi-cua-hang/admin-financial-summary`);
+  }
+
+  getAllCarriersForAdmin(): Observable<NhanVienVanChuyen[]> {
+    return this.http.get<NhanVienVanChuyen[]>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/carriers-for-admin`);
+  }
+
+  adminToggleCarrierStatus(id: string): Observable<NhanVienVanChuyen> {
+    return this.http.post<NhanVienVanChuyen>(`${this.apiUrl}/api/app/nhan-vien-van-chuyen/${id}/admin-toggle-status`, {});
   }
 }

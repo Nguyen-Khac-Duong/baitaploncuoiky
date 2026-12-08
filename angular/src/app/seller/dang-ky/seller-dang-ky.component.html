@@ -2,112 +2,87 @@
   @if (sellerState.dangTai()) {
     <div class="loading-state">
       <div class="spinner"></div>
-      <p>Đang kiểm tra hồ sơ gian hàng...</p>
-    </div>
+      <p>Đang kiểm tra hồ sơ gian hàng...</p></div>
   } @else {
     <!-- TRƯỜNG HỢP 1: ĐÃ ĐĂNG KÝ VÀ ĐANG CHỜ DUYỆT -->
     @if (sellerState.cuaHang(); as shop) {
       @if (shop.trangThai === 'ChoDuyet') {
         <div class="pending-card">
-          <div class="pending-icon">⏳</div>
+          
           <div class="status-badge">
-            <nz-tag nzColor="warning">Hồ Sơ Đang Chờ Phê Duyệt</nz-tag>
-          </div>
+            <nz-tag nzColor="warning">Hồ Sơ Đang Chờ Phê Duyệt</nz-tag></div>
           <h2>Gian Hàng Của Bạn Đang Được Admin Xét Duyệt!</h2>
-          <p class="pending-desc">
-            Hồ sơ gian hàng <strong>{{ shop.ten }}</strong> của bạn đã được gửi thành công.
+          <p class="pending-desc">Hồ sơ gian hàng <strong>{{ shop.ten }}</strong>của bạn đã được gửi thành công.
             Đội ngũ Quản trị viên sàn đang kiểm tra thông tin eKYC và sẽ kích hoạt gian hàng của bạn trong thời gian sớm nhất.
           </p>
 
           <div class="shop-summary-box">
             <div class="summary-item">
               <span class="label">Tên gian hàng:</span>
-              <strong>{{ shop.ten }}</strong>
-            </div>
+              <strong>{{ shop.ten }}</strong></div>
             <div class="summary-item">
               <span class="label">Đường dẫn:</span>
-              <code>shoptech.vn/shop/{{ shop.slug }}</code>
-            </div>
+              <code>shoptech.vn/shop/{{ shop.slug }}</code></div>
             <div class="summary-item">
               <span class="label">Số điện thoại:</span>
-              <span>{{ shop.soDienThoai }}</span>
-            </div>
+              <span>{{ shop.soDienThoai }}</span></div>
             <div class="summary-item">
               <span class="label">Kho hàng:</span>
-              <span>{{ shop.diaChi }}</span>
-            </div>
+              <span>{{ shop.diaChi }}</span></div>
           </div>
 
           <div class="pending-actions">
-            <button nz-button nzType="primary" (click)="kiemTraTrangThai()">
-              🔄 Kiểm Tra Lại Trạng Thái
-            </button>
-            <a routerLink="/cua-hang" nz-button nzType="default">
-              🏠 Về Sàn Mua Sắm
-            </a>
-          </div>
-        </div>
+            <button nz-button nzType="primary" (click)="kiemTraTrangThai()">Kiểm Tra Lại Trạng Thái</button>
+            <a routerLink="/cua-hang" nz-button nzType="default">Về Sàn Mua Sắm</a>
+          </div></div>
       } @else if (shop.trangThai === 'TamKhoa') {
         <div class="pending-card error">
-          <div class="pending-icon">🔒</div>
+          
           <h2>Gian Hàng Của Bạn Đang Bị Tạm Khóa</h2>
           <p>Vui lòng liên hệ với Quản Trị Viên sàn để được hỗ trợ mở khóa gian hàng.</p>
-          <a routerLink="/cua-hang" nz-button nzType="primary">Về Trang Chủ</a>
-        </div>
+          <a routerLink="/cua-hang" nz-button nzType="primary">Về Trang Chủ</a></div>
       }
     } @else {
-      <!-- TRƯỜNG HỢP 2: CHƯA CÓ GIAN HÀNG -> FORM ĐĂNG KÝ EKYC -->
+      <!-- TRƯỜNG HỢP 2: CHƯA CÓ GIAN HÀNG ->FORM ĐĂNG KÝ EKYC -->
       <div class="register-card">
         <div class="register-header">
-          <div class="shop-badge">🏪 Kênh Người Bán (Seller Center)</div>
+          <div class="shop-badge">Kênh Người Bán (Seller Center)</div>
           <h1>Đăng Ký Mở Gian Hàng Bán Hàng Trực Tuyến</h1>
-          <p>Mở gian hàng riêng, tiếp cận hàng triệu khách hàng và quản lý doanh thu minh bạch với quỹ Escrow an toàn.</p>
-        </div>
+          <p>Mở gian hàng riêng, tiếp cận hàng triệu khách hàng và quản lý doanh thu minh bạch với quỹ Escrow an toàn.</p></div>
 
         <form [formGroup]="form" (ngSubmit)="xuLyDangKy()" class="form-layout">
           <div class="form-grid">
             <div class="form-group">
               <label>Tên Gian Hàng *</label>
-              <input type="text" formControlName="ten" placeholder="Ví dụ: TechZone Official Store" />
-            </div>
+              <input type="text" formControlName="ten" placeholder="Ví dụ: TechZone Official Store" /></div>
 
             <div class="form-group">
               <label>Đường Dẫn Shop (Slug duy nhất) *</label>
               <div class="slug-input-wrapper">
                 <span class="prefix">shoptech.vn/shop/</span>
-                <input type="text" formControlName="slug" placeholder="techzone-store" />
-              </div>
+                <input type="text" formControlName="slug" placeholder="techzone-store" /></div>
             </div>
 
             <div class="form-group">
               <label>Số Điện Thoại Liên Hệ *</label>
-              <input type="text" formControlName="soDienThoai" placeholder="0987654321" />
-            </div>
+              <input type="text" formControlName="soDienThoai" placeholder="0987654321" /></div>
 
             <div class="form-group">
               <label>Email Liên Hệ *</label>
-              <input type="email" formControlName="email" placeholder="contact@shop.com" />
-            </div>
+              <input type="email" formControlName="email" placeholder="contact@shop.com" /></div>
 
             <div class="form-group full-width">
               <label>Địa Chỉ Kho Hàng / Gửi Hàng *</label>
-              <input type="text" formControlName="diaChi" placeholder="Số nhà, đường, quận huyện, tỉnh thành..." />
-            </div>
+              <input type="text" formControlName="diaChi" placeholder="Số nhà, đường, quận huyện, tỉnh thành..." /></div>
 
             <div class="form-group full-width">
               <label>Mô Tả Ngắn Về Gian Hàng</label>
-              <textarea rows="3" formControlName="moTa" placeholder="Giới thiệu thương hiệu, uy tín và thế mạnh sản phẩm..."></textarea>
-            </div>
+              <textarea rows="3" formControlName="moTa" placeholder="Giới thiệu thương hiệu, uy tín và thế mạnh sản phẩm..."></textarea></div>
           </div>
 
           <div class="form-actions">
-            <button type="submit" class="btn btn-primary" [disabled]="dangXuLy">
-              {{ dangXuLy ? 'Đang Gửi Hồ Sơ...' : '🚀 Gửi Hồ Sơ Đăng Ký Gian Hàng' }}
-            </button>
-            <a routerLink="/cua-hang" class="btn btn-default">Quay Lại Mua Sắm</a>
-          </div>
-        </form>
-      </div>
+            <button type="submit" class="btn btn-primary" [disabled]="dangXuLy">{{ dangXuLy ? 'Đang Gửi Hồ Sơ...' : 'Gửi Hồ Sơ Đăng Ký Gian Hàng' }}</button>
+            <a routerLink="/cua-hang" class="btn btn-default">Quay Lại Mua Sắm</a></div>
+        </form></div>
     }
-  }
-</div>
+  }</div>

@@ -14,8 +14,7 @@
             <span nz-icon nzType="appstore" nzTheme="outline" class="kpi-icon"></span>
           </ng-template>
           <div class="kpi-extra">Đang quản lý trong kho shop</div>
-        </nz-card>
-      </div>
+        </nz-card></div>
 
       <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
         <nz-card [nzBordered]="false" class="kpi-card card-green">
@@ -29,8 +28,7 @@
             <span nz-icon nzType="shopping-cart" nzTheme="outline" class="kpi-icon"></span>
           </ng-template>
           <div class="kpi-extra">Đơn hàng con gửi đến shop</div>
-        </nz-card>
-      </div>
+        </nz-card></div>
 
       @if (sellerState.laChuShop()) {
         <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
@@ -45,8 +43,7 @@
               <span nz-icon nzType="dollar" nzTheme="outline" class="kpi-icon"></span>
             </ng-template>
             <div class="kpi-extra">Thực nhận sau trừ hoa hồng sàn</div>
-          </nz-card>
-        </div>
+          </nz-card></div>
       }
 
       <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
@@ -61,38 +58,32 @@
             <span nz-icon nzType="alert" nzTheme="outline" class="kpi-icon"></span>
           </ng-template>
           <div class="kpi-extra">Cần bổ sung nhập kho</div>
-        </nz-card>
-      </div>
+        </nz-card></div>
     </div>
 
     <!-- KHỐI VIỆC CẦN LÀM NGAY (ACTION CENTER) -->
     <div style="margin: 16px 0 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px;">
       <div style="font-weight: 700; font-size: 15px; color: #0f172a; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
-        <span>⚡</span> Việc Cần Làm Ngay (Action Center)
-      </div>
+        <span nz-icon nzType="thunderbolt" nzTheme="outline" style="color: #3b82f6;"></span>Việc Cần Làm Ngay (Action Center)</div>
       <div nz-row [nzGutter]="[12, 12]">
         <div nz-col [nzXs]="24" [nzSm]="8">
           <a routerLink="/seller/don-hang" [queryParams]="{ tab: 'cho_xu_ly' }"
              style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; text-decoration: none; color: #1e40af;">
-            <span style="font-weight: 600;">📦 Đơn chờ xác nhận</span>
-            <strong style="font-size: 18px;">{{ thongKe.donChoXacNhan ?? 0 }}</strong>
-          </a>
+            <span style="font-weight: 600;">Đơn chờ xác nhận</span>
+            <strong style="font-size: 18px;">{{ thongKe.donChoXacNhan ?? 0 }}</strong></a>
         </div>
         <div nz-col [nzXs]="24" [nzSm]="8">
           <a routerLink="/seller/don-hang" [queryParams]="{ tab: 'yeu_cau_tra_hang' }"
              style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; text-decoration: none; color: #92400e;">
-            <span style="font-weight: 600;">🔄 Chờ duyệt trả hàng</span>
-            <strong style="font-size: 18px;">{{ thongKe.donYeuCauTraHang ?? 0 }}</strong>
-          </a>
+            <span style="font-weight: 600;">Chờ duyệt trả hàng</span>
+            <strong style="font-size: 18px;">{{ thongKe.donYeuCauTraHang ?? 0 }}</strong></a>
         </div>
         <div nz-col [nzXs]="24" [nzSm]="8">
           <a routerLink="/seller/san-pham" [queryParams]="{ filter: 'low_stock' }"
              style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca; text-decoration: none; color: #991b1b;">
-            <span style="font-weight: 600;">⚠️ Sắp hết / Hết kho (&le; 5)</span>
-            <strong style="font-size: 18px;">{{ thongKe.sanPhamSapHet ?? thongKe.sanPhamHetHang }}</strong>
-          </a>
-        </div>
-      </div>
+            <span style="font-weight: 600;">Sắp hết / Hết kho (&le; 5)</span>
+            <strong style="font-size: 18px;">{{ thongKe.sanPhamSapHet ?? thongKe.sanPhamHetHang }}</strong></a>
+        </div></div>
     </div>
   }
 
@@ -110,14 +101,11 @@
           <div class="card-title-box">
             <span nz-icon nzType="shopping" nzTheme="outline" style="color: #1890ff;"></span>
             <span>Đơn Hàng Gần Đây Của Shop</span>
-            <nz-badge [nzCount]="donHangList().length" [nzStyle]="{ backgroundColor: '#1890ff' }"></nz-badge>
-          </div>
+            <nz-badge [nzCount]="donHangList().length" [nzStyle]="{ backgroundColor: '#1890ff' }"></nz-badge></div>
         </ng-template>
 
         <ng-template #orderHeaderExtra>
-          <a routerLink="/seller/don-hang" nz-button nzType="link">
-            Xem tất cả <span nz-icon nzType="arrow-right"></span>
-          </a>
+          <a routerLink="/seller/don-hang" nz-button nzType="link">Xem tất cả <span nz-icon nzType="arrow-right"></span></a>
         </ng-template>
 
         <nz-table 
@@ -140,27 +128,20 @@
             @for (dh of recentOrders.data.slice(0, 6); track dh.id) {
               <tr>
                 <td>
-                  <span class="sku-tag">#{{ dh.maDon }}</span>
-                </td>
+                  <span class="sku-tag">#{{ dh.maDon }}</span></td>
                 <td>
                   <div style="font-weight: 600; color: var(--text-primary);">{{ dh.tenKhachHang }}</div>
-                  <small class="text-muted">{{ dh.soDienThoai }}</small>
-                </td>
-                <td class="price-cell font-bold" style="color: #52c41a;">
-                  {{ formatTien(dh.thucNhanCuaShop || dh.tongTien) }}
-                </td>
+                  <small class="text-muted">{{ dh.soDienThoai }}</small></td>
+                <td class="price-cell font-bold" style="color: #52c41a;">{{ formatTien(dh.thucNhanCuaShop || dh.tongTien) }}</td>
                 <td>
-                  <nz-tag [nzColor]="getTrangThaiColor(dh.trangThai)">
-                    {{ layTenTrangThai(dh.trangThai) }}
-                  </nz-tag>
-                </td>
+                  <nz-tag [nzColor]="getTrangThaiColor(dh.trangThai)">{{ layTenTrangThai(dh.trangThai) }}
+                  </nz-tag></td>
                 <td class="text-muted">{{ dh.ngayTao | date:'dd/MM HH:mm' }}</td>
               </tr>
             }
           </tbody>
         </nz-table>
-      </nz-card>
-    </div>
+      </nz-card></div>
 
     <!-- Cảnh báo tồn kho -->
     <div nz-col [nzXs]="24" [nzLg]="9">
@@ -173,14 +154,11 @@
         <ng-template #stockHeaderTitle>
           <div class="card-title-box">
             <span nz-icon nzType="warning" nzTheme="outline" style="color: #faad14;"></span>
-            <span>Tồn Kho Cần Lưu Ý</span>
-          </div>
+            <span>Tồn Kho Cần Lưu Ý</span></div>
         </ng-template>
 
         <ng-template #stockHeaderExtra>
-          <a routerLink="/seller/san-pham" nz-button nzType="link">
-            Quản lý kho <span nz-icon nzType="arrow-right"></span>
-          </a>
+          <a routerLink="/seller/san-pham" nz-button nzType="link">Quản lý kho <span nz-icon nzType="arrow-right"></span></a>
         </ng-template>
 
         <div class="stock-list-container">
@@ -192,8 +170,7 @@
                   <span class="sku-tag">{{ sp.maSp }}</span>
                   <span>{{ sp.danhMuc }}</span>
                   <span>•</span>
-                  <span class="price-cell">{{ formatTien(sp.gia) }}</span>
-                </div>
+                  <span class="price-cell">{{ formatTien(sp.gia) }}</span></div>
               </div>
               <div class="stock-item-badge">
                 @if (sp.soLuongTon === 0) {
@@ -202,12 +179,8 @@
                   <nz-tag nzColor="warning">Còn {{ sp.soLuongTon }}</nz-tag>
                 } @else {
                   <nz-tag nzColor="success">Còn {{ sp.soLuongTon }}</nz-tag>
-                }
-              </div>
+                }</div>
             </div>
-          }
-        </div>
-      </nz-card>
-    </div>
-  </div>
-</div>
+          }</div>
+      </nz-card></div>
+  </div></div>

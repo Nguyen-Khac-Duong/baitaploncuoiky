@@ -1,9 +1,8 @@
 <div class="admin-page-container">
   <div class="page-header">
     <div>
-      <h2>💳 Duyệt Yêu Cầu Rút Tiền Từ Gian Hàng (Seller Payout)</h2>
-      <p class="desc">Kiểm tra thông tin số tài khoản ngân hàng và giải ngân doanh thu cho các chủ gian hàng.</p>
-    </div>
+      <h2>Duyệt Yêu Cầu Rút Tiền Từ Gian Hàng (Seller Payout)</h2>
+      <p class="desc">Kiểm tra thông tin số tài khoản ngân hàng và giải ngân doanh thu cho các chủ gian hàng.</p></div>
   </div>
 
   <div class="table-card">
@@ -24,44 +23,34 @@
           <tr>
             <td>{{ item.creationTime | date:'dd/MM/yyyy HH:mm' }}</td>
             <td>
-              <strong>🏪 {{ item.tenCuaHang }}</strong>
-            </td>
-            <td class="font-bold text-primary">
-              {{ formatTien(item.soTien) }}
-            </td>
+              <strong>{{ item.tenCuaHang }}</strong></td>
+            <td class="font-bold text-primary">{{ formatTien(item.soTien) }}</td>
             <td>
               <div>Ngân hàng: <strong>{{ item.tenNganHang }}</strong></div>
               <div>STK: <code>{{ item.soTaiKhoan }}</code></div>
-              <small>CTK: {{ item.tenChuTaiKhoan }}</small>
-            </td>
+              <small>CTK: {{ item.tenChuTaiKhoan }}</small></td>
             <td>{{ item.ghiChu || 'Không có' }}</td>
             <td>
-              <nz-tag [nzColor]="layMauTrangThai(item.trangThai)">
-                {{ layTenTrangThai(item.trangThai) }}
+              <nz-tag [nzColor]="layMauTrangThai(item.trangThai)">{{ layTenTrangThai(item.trangThai) }}
               </nz-tag>
               @if (item.lyDoTuChoi) {
                 <div class="text-danger small">Lý do: {{ item.lyDoTuChoi }}</div>
-              }
-            </td>
+              }</td>
             <td>
               @if (item.trangThai === 'ChoDuyet') {
                 <div class="action-buttons">
                   <button class="btn-action btn-approve" (click)="duyetChuyenTien(item)">
-                    ✓ Đã Chuyển Tiền
-                  </button>
+                    ✓ Đã Chuyển Tiền</button>
                   <button class="btn-action btn-reject" (click)="moModalTuChoi(item)">
-                    ✕ Từ Chối
-                  </button>
+                    ✕ Từ Chối</button>
                 </div>
               } @else {
                 <span class="text-muted">Đã xử lý ({{ item.ngayXuLy | date:'dd/MM HH:mm' }})</span>
-              }
-            </td>
+              }</td>
           </tr>
         }
       </tbody>
-    </nz-table>
-  </div>
+    </nz-table></div>
 
   <!-- MODAL TỪ CHỐI -->
   <nz-modal
@@ -72,9 +61,8 @@
     nzOkText="Xác Nhận Từ Chối & Hoàn Tiền"
   >
     <ng-container *nzModalContent>
-      <p>Hệ thống sẽ tự động hoàn lại <strong>{{ formatTien(yeuCauDangXuLy?.soTien) }}</strong> vào số dư khả dụng của shop.</p>
+      <p>Hệ thống sẽ tự động hoàn lại <strong>{{ formatTien(yeuCauDangXuLy?.soTien) }}</strong>vào số dư khả dụng của shop.</p>
       <label><strong>Lý do từ chối:</strong></label>
       <input type="text" [(ngModel)]="lyDoTuChoi" class="reject-input" placeholder="Ví dụ: Sai tên chủ tài khoản ngân hàng..." />
     </ng-container>
-  </nz-modal>
-</div>
+  </nz-modal></div>

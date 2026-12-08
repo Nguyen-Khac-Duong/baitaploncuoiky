@@ -1,6 +1,7 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, effect } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
+import { XacThucService } from '../../he-thong/dich-vu/xac-thuc.service';
 import { CuaHang, ViCuaHang, ThongKeDashboard } from '../../shared/mo-hinh/du-lieu.model';
 
 @Injectable({
@@ -8,6 +9,21 @@ import { CuaHang, ViCuaHang, ThongKeDashboard } from '../../shared/mo-hinh/du-li
 })
 export class SellerStateService {
   private readonly duLieuService = inject(DuLieuService);
+  private readonly xacThucService = inject(XacThucService);
+  private lastUserId: string | null = null;
+
+  constructor() {
+    effect(() => {
+      const user = this.xacThucService.currentUser();
+      const uid = user?.id || null;
+      if (uid !== this.lastUserId) {
+        this.lastUserId = uid;
+        this.cuaHang.set(null);
+        this.viCuaHang.set(null);
+        this.thongKe.set(null);
+      }
+    });
+  }
 
   readonly dangTai = signal<boolean>(true);
   readonly cuaHang = signal<CuaHang | null>(null);

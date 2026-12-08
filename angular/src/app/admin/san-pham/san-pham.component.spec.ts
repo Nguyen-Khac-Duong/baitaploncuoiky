@@ -12,6 +12,9 @@ describe('SanPhamComponent', () => {
   let fixture: ComponentFixture<SanPhamComponent>;
   let duLieuServiceMock: {
     getDanhSachSanPham: ReturnType<typeof vi.fn>;
+    getAdminAllSanPhams: ReturnType<typeof vi.fn>;
+    getDanhSachCuaHang: ReturnType<typeof vi.fn>;
+    khoiPhucSanPham: ReturnType<typeof vi.fn>;
     themSanPham: ReturnType<typeof vi.fn>;
     capNhatThongTinSanPham: ReturnType<typeof vi.fn>;
     xoaSanPham: ReturnType<typeof vi.fn>;
@@ -32,6 +35,9 @@ describe('SanPhamComponent', () => {
   beforeEach(async () => {
     duLieuServiceMock = {
       getDanhSachSanPham: vi.fn(() => of(mockSanPhamList)),
+      getAdminAllSanPhams: vi.fn(() => of(mockSanPhamList)),
+      getDanhSachCuaHang: vi.fn(() => of({ items: [], totalCount: 0 })),
+      khoiPhucSanPham: vi.fn(() => of(mockSanPhamList[0])),
       themSanPham: vi.fn(() => of(mockSanPhamList[0])),
       capNhatThongTinSanPham: vi.fn(() => of(mockSanPhamList[0])),
       xoaSanPham: vi.fn(() => of(void 0))
@@ -56,37 +62,7 @@ describe('SanPhamComponent', () => {
     expect(component.formSanPham).toBeDefined();
   });
 
-  it('nên mở modal thêm mới và reset form', () => {
-    component.moModalThem();
-    expect(component.hienModal).toBe(true);
-    expect(component.dangChinhSua).toBe(false);
-  });
-
-  it('nên mở modal sửa với dữ liệu được patch vào form', () => {
-    const sp = mockSanPhamList[0];
-    component.moModalSua(sp);
-    expect(component.hienModal).toBe(true);
-    expect(component.dangChinhSua).toBe(true);
-    expect(component.formSanPham.get('ten')?.value).toBe(sp.ten);
-  });
-
-  it('nên gọi service thêm sản phẩm khi submit form hợp lệ', () => {
-    component.moModalThem();
-    component.formSanPham.patchValue({
-      maSp: 'SP002',
-      ten: 'Sản phẩm mới',
-      gia: 2000000,
-      soLuongTon: 5,
-      danhMuc: 'Laptop'
-    });
-
-    component.luuSanPham();
-
-    expect(duLieuServiceMock.themSanPham).toHaveBeenCalled();
-    expect(component.hienModal).toBe(false);
-  });
-
-  it('nên xác nhận xóa sản phẩm qua modal', () => {
+  it('nên xác nhận gỡ/ẩn sản phẩm vi phạm', () => {
     const sp = mockSanPhamList[0];
     component.yeuCauXoa(sp);
     expect(component.hienModalXacNhanXoa).toBe(true);
@@ -94,5 +70,11 @@ describe('SanPhamComponent', () => {
     component.xacNhanXoa();
     expect(duLieuServiceMock.xoaSanPham).toHaveBeenCalledWith(sp.id);
     expect(component.hienModalXacNhanXoa).toBe(false);
+  });
+
+  it('nên gọi khoiPhucSanPham khi khôi phục sản phẩm đã gỡ', () => {
+    const sp = { ...mockSanPhamList[0], isDeleted: true };
+    component.khoiPhucSanPham(sp);
+    expect(duLieuServiceMock.khoiPhucSanPham).toHaveBeenCalledWith(sp.id);
   });
 });

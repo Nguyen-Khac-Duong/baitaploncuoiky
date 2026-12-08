@@ -132,6 +132,18 @@ export const appRoutes: Routes = [
         loadComponent: () => import('./admin/gian-hang/gian-hang.component').then(m => m.AdminGianHangComponent)
       },
       {
+        path: 'san-pham',
+        loadComponent: () => import('./admin/san-pham/san-pham.component').then(m => m.SanPhamComponent)
+      },
+      {
+        path: 'don-hang',
+        loadComponent: () => import('./admin/don-hang/don-hang.component').then(m => m.DonHangComponent)
+      },
+      {
+        path: 'van-chuyen',
+        loadComponent: () => import('./admin/van-chuyen/admin-van-chuyen.component').then(m => m.AdminVanChuyenComponent)
+      },
+      {
         path: 'voucher',
         loadComponent: () => import('./admin/voucher/admin-voucher.component').then(m => m.AdminVoucherComponent)
       },

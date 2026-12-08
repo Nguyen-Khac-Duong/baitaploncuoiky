@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using testtttt88.CuaHangs;
+using testtttt88.DonHangs;
 using testtttt88.Permissions;
 using testtttt88.ViKDpays;
 using Volo.Abp;
@@ -21,6 +22,7 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
     private readonly IRepository<ViKDpay, Guid> _viKDpayRepository;
     private readonly IRepository<GiaoDichKDpay, Guid> _giaoDichKDpayRepository;
+    private readonly IRepository<DonHang, Guid> _donHangRepository;
     private readonly ViCuaHangManager _viCuaHangManager;
     private readonly ViKDpayManager _viKDpayManager;
 
@@ -31,6 +33,7 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
         IRepository<CuaHang, Guid> cuaHangRepository,
         IRepository<ViKDpay, Guid> viKDpayRepository,
         IRepository<GiaoDichKDpay, Guid> giaoDichKDpayRepository,
+        IRepository<DonHang, Guid> donHangRepository,
         ViCuaHangManager viCuaHangManager,
         ViKDpayManager viKDpayManager)
     {
@@ -40,6 +43,7 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
         _cuaHangRepository = cuaHangRepository;
         _viKDpayRepository = viKDpayRepository;
         _giaoDichKDpayRepository = giaoDichKDpayRepository;
+        _donHangRepository = donHangRepository;
         _viCuaHangManager = viCuaHangManager;
         _viKDpayManager = viKDpayManager;
     }
@@ -393,6 +397,35 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
             LyDoTuChoi = yeuCau.LyDoTuChoi,
             NgayXuLy = yeuCau.NgayXuLy,
             CreationTime = yeuCau.CreationTime
+        };
+    }
+
+    [Authorize(testtttt88Permissions.CuaHangs.Manage)]
+    public virtual async Task<AdminFinancialSummaryDto> GetAdminFinancialSummaryAsync()
+    {
+        var donHangQuery = await _donHangRepository.GetQueryableAsync();
+        var completed = donHangQuery.Where(x => x.TrangThai == DonHang.TrangThaiHoanThanh);
+        var tongDoanhThu = await AsyncExecuter.SumAsync(completed, x => x.TongTien);
+        var tongHoaHong = await AsyncExecuter.SumAsync(completed, x => x.TienHoaHongSan);
+
+        var viQuery = await _viRepository.GetQueryableAsync();
+        var tongKhaDung = await AsyncExecuter.SumAsync(viQuery, x => x.SoDuKhaDung);
+        var tongTamGiuVi = await AsyncExecuter.SumAsync(viQuery, x => x.SoDuTamGiu);
+        var tongDaGiaiNgan = await AsyncExecuter.SumAsync(viQuery, x => x.TongTienDaRut);
+
+        var rutQuery = await _rutTienRepository.GetQueryableAsync();
+        var tongChoDuyet = await AsyncExecuter.SumAsync(
+            rutQuery.Where(x => x.TrangThai == YeuCauRutTien.TrangThaiChoDuyet),
+            x => x.SoTien);
+
+        return new AdminFinancialSummaryDto
+        {
+            TongDoanhThuSan = tongDoanhThu,
+            TongHoaHongSan = tongHoaHong,
+            TongTienEscrowTamGiu = tongTamGiuVi,
+            TongSoDuKhaDungShop = tongKhaDung,
+            TongTienDaGiaiNgan = tongDaGiaiNgan,
+            TongChoDuyetRut = tongChoDuyet
         };
     }
 }

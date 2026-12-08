@@ -1,10 +1,11 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { Observable, combineLatest } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
-import { DonHang, TrangThaiDonHang } from '../../shared/mo-hinh/du-lieu.model';
+import { CuaHang, DonHang, NhatKyHoatDongShop, TrangThaiDonHang } from '../../shared/mo-hinh/du-lieu.model';
+import { layThongTinVaiTroLog } from '../../seller/services/nhat-ky-helper';
 import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
 
 // NG-ZORRO Modules
@@ -51,6 +52,12 @@ export class DonHangComponent implements OnInit {
 
   readonly searchControl = new FormControl<string>('', { nonNullable: true });
   readonly statusFilterControl = new FormControl<string>('all', { nonNullable: true });
+  readonly shopFilterControl = new FormControl<string>('all', { nonNullable: true });
+
+  readonly danhSachShop = signal<CuaHang[]>([]);
+  readonly nhatKyDonHang = signal<NhatKyHoatDongShop[]>([]);
+  readonly dangTaiNhatKy = signal<boolean>(false);
+  readonly layThongTinVaiTroLog = layThongTinVaiTroLog;
 
   donHangHienThi$!: Observable<DonHang[]>;
   donHangChiTiet: DonHang | null = null;
@@ -59,30 +66,45 @@ export class DonHangComponent implements OnInit {
   readonly danhSachTrangThai: { key: TrangThaiDonHang | 'all'; label: string }[] = [
     { key: 'all', label: 'Tất cả trạng thái' },
     { key: 'cho_xu_ly', label: 'Chờ xử lý' },
+    { key: 'cho_lay_hang', label: 'Chờ lấy hàng' },
     { key: 'dang_giao', label: 'Đang giao' },
     { key: 'hoan_thanh', label: 'Hoàn thành' },
+    { key: 'yeu_cau_tra_hang', label: 'Chờ duyệt trả' },
+    { key: 'tra_hang', label: 'Đã hoàn tiền' },
     { key: 'da_huy', label: 'Đã hủy' }
   ];
 
   compareTongTien = (a: DonHang, b: DonHang): number => a.tongTien - b.tongTien;
 
   ngOnInit(): void {
+    this.duLieuService.taiLaiDonHangAdmin();
+    this.duLieuService.getDanhSachCuaHang().subscribe({
+      next: (res) => this.danhSachShop.set(res?.items || []),
+      error: () => {}
+    });
+
     const search$ = this.searchControl.valueChanges.pipe(startWith(''));
     const status$ = this.statusFilterControl.valueChanges.pipe(startWith('all'));
+    const shop$ = this.shopFilterControl.valueChanges.pipe(startWith('all'));
 
     this.donHangHienThi$ = combineLatest([
       this.duLieuService.getDanhSachDonHang(),
       search$,
-      status$
+      status$,
+      shop$
     ]).pipe(
-      map(([danhSach, tuKhoa, trangThai]) => {
+      map(([danhSach, tuKhoa, trangThai, shopId]) => {
+        const kw = tuKhoa.trim().toLowerCase();
         return danhSach.filter(dh => {
-          const matchTuKhoa = !tuKhoa || 
-            dh.maDon.toLowerCase().includes(tuKhoa.toLowerCase()) || 
-            dh.tenKhachHang.toLowerCase().includes(tuKhoa.toLowerCase()) ||
-            dh.soDienThoai.includes(tuKhoa);
+          const matchTuKhoa = !kw ||
+            dh.maDon.toLowerCase().includes(kw) ||
+            (dh.maVanDon || '').toLowerCase().includes(kw) ||
+            (dh.tenCuaHang || '').toLowerCase().includes(kw) ||
+            dh.tenKhachHang.toLowerCase().includes(kw) ||
+            (dh.soDienThoai || '').includes(kw);
           const matchTrangThai = trangThai === 'all' || dh.trangThai === trangThai;
-          return matchTuKhoa && matchTrangThai;
+          const matchShop = shopId === 'all' || dh.cuaHangId === shopId;
+          return matchTuKhoa && matchTrangThai && matchShop;
         });
       })
     );
@@ -107,11 +129,27 @@ export class DonHangComponent implements OnInit {
   xemChiTiet(dh: DonHang): void {
     this.donHangChiTiet = dh;
     this.hienModalChiTiet = true;
+    this.taiNhatKyDonHang(dh.id);
+  }
+
+  taiNhatKyDonHang(donHangId: string): void {
+    this.dangTaiNhatKy.set(true);
+    this.duLieuService.getNhatKyDonHang(donHangId).subscribe({
+      next: (logs) => {
+        this.nhatKyDonHang.set(logs || []);
+        this.dangTaiNhatKy.set(false);
+      },
+      error: () => {
+        this.nhatKyDonHang.set([]);
+        this.dangTaiNhatKy.set(false);
+      }
+    });
   }
 
   dongModalChiTiet(): void {
     this.donHangChiTiet = null;
     this.hienModalChiTiet = false;
+    this.nhatKyDonHang.set([]);
   }
 
   formatTien(gia: number): string {

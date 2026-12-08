@@ -2,24 +2,19 @@
   <!-- PAGE HEADER -->
   <div class="cart-header">
     <div class="title-wrap">
-      <h1 class="page-title">🛒 Giỏ Hàng</h1>
-      <span class="cart-subtitle">Quản lý các sản phẩm trong giỏ và chọn món cần mua trước</span>
-    </div>
-    @if (duLieuService.gioHang().length > 0) {
-      <div class="cart-count-badge">
-        {{ duLieuService.gioHang().length }} loại mặt hàng ({{ duLieuService.tongSoLuongGioHang() }} sản phẩm)
-      </div>
-    }
-  </div>
+      <h1 class="page-title">Giỏ Hàng</h1>
+      <span class="cart-subtitle">Quản lý các sản phẩm trong giỏ và chọn món cần mua trước</span></div>
+    @if (duLieuService.gioHang().length >0) {
+      <div class="cart-count-badge">{{ duLieuService.gioHang().length }} loại mặt hàng ({{ duLieuService.tongSoLuongGioHang() }} sản phẩm)</div>
+    }</div>
 
-  @if (duLieuService.gioHang().length > 0) {
+  @if (duLieuService.gioHang().length >0) {
     <!-- NOTICE MULTI-VENDOR -->
     <div class="multi-vendor-banner">
-      <span class="banner-icon">📦</span>
+      
       <div class="banner-text">
-        <strong>Mua sắm Đa Gian Hàng:</strong> Đơn hàng sẽ được tự động tách theo từng Shop. Bạn có thể tick chọn thanh toán các sản phẩm của một hoặc nhiều Shop tùy ý.
-      </div>
-    </div>
+        <strong>Mua sắm Đa Gian Hàng:</strong>Đơn hàng sẽ được tự động tách theo từng Shop. Bạn có thể tick chọn thanh toán các sản phẩm của một hoặc nhiều Shop tùy ý.
+      </div></div>
 
     <!-- MAIN CART CONTENT -->
     <div class="cart-content-card">
@@ -32,15 +27,13 @@
               [checked]="duLieuService.daChonTatCa()" 
               (change)="chonTatCa($event)"
             />
-            <span class="check-text">Chọn tất cả ({{ duLieuService.tongSoLuongGioHang() }})</span>
-          </label>
+            <span class="check-text">Chọn tất cả ({{ duLieuService.tongSoLuongGioHang() }})</span></label>
         </div>
         <div class="col-product">Sản Phẩm</div>
         <div class="col-unit-price">Đơn Giá</div>
         <div class="col-qty">Số Lượng</div>
         <div class="col-total">Số Tiền</div>
-        <div class="col-action">Thao Tác</div>
-      </div>
+        <div class="col-action">Thao Tác</div></div>
 
       <!-- DANH SÁCH GOM THEO SHOP -->
       <div class="shop-groups-container">
@@ -55,19 +48,16 @@
                   [disabled]="shopGroup.laShopCuaToi"
                   (change)="chonNhomShop(shopGroup.cuaHangId, $event)"
                 />
-                <span class="shop-icon">🏪</span>
+                
                 <span class="shop-title-text">{{ shopGroup.tenCuaHang }}</span>
                 @if (shopGroup.laShopCuaToi) {
-                  <span class="my-shop-badge" style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px; margin-left: 8px;">⚠️ Gian hàng của bạn (Không thể tự mua)</span>
-                }
-              </label>
+                  <span class="my-shop-badge" style="background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px; margin-left: 8px;">Gian hàng của bạn (Không thể tự mua)</span>
+                }</label>
 
-              <div class="shop-subtotal-info">
-                Tạm tính kiện shop: <strong>{{ formatTien(shopGroup.tongTien) }}</strong>
-                @if (shopGroup.tongTienDaChon && shopGroup.tongTienDaChon > 0 && shopGroup.tongTienDaChon !== shopGroup.tongTien) {
+              <div class="shop-subtotal-info">Tạm tính kiện shop: <strong>{{ formatTien(shopGroup.tongTien) }}</strong>
+                @if (shopGroup.tongTienDaChon && shopGroup.tongTienDaChon >0 && shopGroup.tongTienDaChon !== shopGroup.tongTien) {
                   <span class="subtotal-selected">(Chọn mua: <strong>{{ formatTien(shopGroup.tongTienDaChon) }}</strong>)</span>
-                }
-              </div>
+                }</div>
             </div>
 
             <!-- DANH SÁCH SẢN PHẨM CỦA SHOP NÀY -->
@@ -82,32 +72,26 @@
                       [disabled]="shopGroup.laShopCuaToi"
                       (change)="datChonMon(item.sanPham.id, $event)"
                       title="Chọn mua sản phẩm này"
-                    />
-                  </div>
+                    /></div>
 
                   <!-- Thông tin ảnh & tên -->
                   <div class="col-product">
                     <div class="prod-thumb">
-                      <img [src]="item.sanPham.hinhAnh || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=100'" [alt]="item.sanPham.ten" />
-                    </div>
+                      <img [src]="item.sanPham.hinhAnh || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=100'" [alt]="item.sanPham.ten" /></div>
                     <div class="prod-info">
-                      <a [routerLink]="['/san-pham', item.sanPham.id]" class="prod-name" [title]="item.sanPham.ten">
-                        {{ item.sanPham.ten }}
-                      </a>
+                      <a [routerLink]="['/san-pham', item.sanPham.id]" class="prod-name" [title]="item.sanPham.ten">{{ item.sanPham.ten }}</a>
                       <span class="prod-cat">{{ item.sanPham.danhMuc }}</span>
                       @if (shopGroup.laShopCuaToi) {
-                        <span class="self-buy-tag" style="display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; color: #b45309; background: #fffbeb; border: 1px solid #fef3c7; padding: 2px 6px; border-radius: 4px;">⚠️ Hàng do bạn đăng bán (Không thể mua)</span>
+                        <span class="self-buy-tag" style="display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 600; color: #b45309; background: #fffbeb; border: 1px solid #fef3c7; padding: 2px 6px; border-radius: 4px;">Hàng do bạn đăng bán (Không thể mua)</span>
                       }
                       @if (item.sanPham.soLuongTon <= 5) {
                         <span class="low-stock-tag">Chỉ còn {{ item.sanPham.soLuongTon }} món!</span>
-                      }
-                    </div>
+                      }</div>
                   </div>
 
                   <!-- Đơn giá -->
                   <div class="col-unit-price">
-                    <span class="price-val">{{ formatTien(item.sanPham.gia) }}</span>
-                  </div>
+                    <span class="price-val">{{ formatTien(item.sanPham.gia) }}</span></div>
 
                   <!-- Bộ đếm số lượng -->
                   <div class="col-qty">
@@ -125,14 +109,12 @@
                         [disabled]="item.soLuong >= item.sanPham.soLuongTon"
                         (click)="tangSoLuong(item.sanPham.id, item.soLuong, item.sanPham.soLuongTon)"
                         title="Tăng số lượng"
-                      >+</button>
-                    </div>
+                      >+</button></div>
                   </div>
 
                   <!-- Thành tiền của dòng -->
                   <div class="col-total">
-                    <span class="line-total-val">{{ formatTien(item.sanPham.gia * item.soLuong) }}</span>
-                  </div>
+                    <span class="line-total-val">{{ formatTien(item.sanPham.gia * item.soLuong) }}</span></div>
 
                   <!-- Nút Xóa -->
                   <div class="col-action">
@@ -142,16 +124,12 @@
                       (click)="xoaMon(item.sanPham.id)" 
                       title="Xóa khỏi giỏ hàng"
                     >
-                      <span class="del-icon">🗑️</span>
-                      <span class="del-text">Xóa</span>
-                    </button>
-                  </div>
-                </div>
-              }
-            </div>
+                      
+                      <span class="del-text">Xóa</span></button>
+                  </div></div>
+              }</div>
           </div>
-        }
-      </div>
+        }</div>
     </div>
 
     <!-- THANH BOTTOM BAR CỐ ĐỊNH CHỐT MUA HÀNG (SHOPEE STYLE STICKY DOCK) -->
@@ -163,35 +141,27 @@
             [checked]="duLieuService.daChonTatCa()" 
             (change)="chonTatCa($event)"
           />
-          <span class="check-text">Chọn tất cả ({{ duLieuService.tongSoLuongGioHang() }})</span>
-        </label>
+          <span class="check-text">Chọn tất cả ({{ duLieuService.tongSoLuongGioHang() }})</span></label>
 
         <button 
           type="button" 
           class="btn-dock-action" 
           (click)="xoaCacMonDaChon()" 
           [disabled]="duLieuService.tongSoLuongDaChon() === 0"
-        >
-          Xóa mục đã chọn ({{ duLieuService.tongSoLuongDaChon() }})
-        </button>
+        >Xóa mục đã chọn ({{ duLieuService.tongSoLuongDaChon() }})</button>
 
         <button 
           type="button" 
           class="btn-dock-action btn-clear-all" 
           (click)="duLieuService.xoaSachGioHang()"
-        >
-          Xóa toàn bộ giỏ
-        </button>
+        >Xóa toàn bộ giỏ</button>
       </div>
 
       <div class="dock-right">
         <div class="dock-summary">
-          <div class="summary-count">
-            Tổng thanh toán (<span class="highlight-count">{{ duLieuService.tongSoLuongDaChon() }}</span> sản phẩm đã chọn):
+          <div class="summary-count">Tổng thanh toán (<span class="highlight-count">{{ duLieuService.tongSoLuongDaChon() }}</span>sản phẩm đã chọn):
           </div>
-          <div class="summary-price">
-            {{ formatTien(duLieuService.tongTienDaChon()) }}
-          </div>
+          <div class="summary-price">{{ formatTien(duLieuService.tongTienDaChon()) }}</div>
         </div>
 
         <button 
@@ -199,20 +169,15 @@
           class="btn-checkout-now" 
           [disabled]="duLieuService.tongSoLuongDaChon() === 0"
           (click)="tienHanhThanhToan()"
-        >
-          Tiến Hành Thanh Toán ({{ duLieuService.tongSoLuongDaChon() }} món) ➔
-        </button>
-      </div>
+        >Tiến Hành Thanh Toán ({{ duLieuService.tongSoLuongDaChon() }} món) ➔
+        </button></div>
     </div>
   } @else {
     <!-- EMPTY CART STATE -->
     <div class="empty-cart-card">
-      <div class="empty-icon-box">🛒</div>
+      
       <h2>Giỏ Hàng Của Bạn Còn Trống</h2>
       <p class="empty-desc">Hãy khám phá hàng ngàn sản phẩm tuyệt vời trên Sàn Thương Mại Điện Tử và thêm vào giỏ nhé!</p>
-      <a routerLink="/cua-hang" class="btn-shopping-now">
-        🛍️ Khám Phá Cửa Hàng Ngay
-      </a>
+      <a routerLink="/cua-hang" class="btn-shopping-now">Khám Phá Cửa Hàng Ngay</a>
     </div>
-  }
-</div>
+  }</div>

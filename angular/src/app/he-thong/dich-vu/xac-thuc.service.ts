@@ -64,7 +64,7 @@ export class XacThucService {
         let hoTen = '';
         if (currentUserDto.name || currentUserDto.surName) {
           hoTen = `${currentUserDto.name || ''} ${currentUserDto.surName || ''}`.trim();
-        } else if (isSameUser && rawSavedUser?.hoTen && !rawSavedUser.hoTen.includes('duongkhac') || currentUserDto.userName?.includes('duongkhac')) {
+        } else if (isSameUser && rawSavedUser?.hoTen && (!rawSavedUser.hoTen.includes('duongkhac') || !!currentUserDto.userName?.includes('duongkhac'))) {
           hoTen = rawSavedUser?.hoTen || currentUserDto.userName || email.split('@')[0];
         } else {
           hoTen = currentUserDto.userName || email.split('@')[0];
@@ -199,9 +199,9 @@ export class XacThucService {
   /**
    * Đăng xuất và dọn sạch OAuth Token
    */
-  dangXuat(): void {
+  dangXuat(khongChuyenHuong: boolean = false): void {
     try {
-      this.oAuthService.logOut();
+      this.oAuthService.logOut(khongChuyenHuong);
     } catch {
       // ignore
     }

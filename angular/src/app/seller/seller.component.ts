@@ -190,7 +190,7 @@ export class SellerComponent implements OnInit {
     this.duLieuService.dangKyCuaHang(this.formDangKyShop.value).subscribe({
       next: (shop) => {
         this.dangXuLy = false;
-        this.message.success('🎉 Chúc mừng! Mở gian hàng thành công!');
+        this.message.success('Chúc mừng! Mở gian hàng thành công!');
         this.cuaHang.set(shop);
         this.taiThongTinGianHang();
       },

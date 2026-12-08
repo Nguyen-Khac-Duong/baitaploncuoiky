@@ -80,4 +80,6 @@ public interface INhanVienVanChuyenAppService : IApplicationService
     Task ResetShipperPasswordAsync(Guid id, ResetMatKhauShipperDto input);
     Task DeleteShipperAsync(Guid id);
     Task<DonHangDto> GanShipperChoDonAsync(GanShipperDonHangDto input);
+    Task<List<NhanVienVanChuyenDto>> GetAllCarriersForAdminAsync();
+    Task<NhanVienVanChuyenDto> AdminToggleStatusAsync(Guid id);
 }

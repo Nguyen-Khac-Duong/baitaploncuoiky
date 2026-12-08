@@ -251,5 +251,19 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
         var cuaHang = await _cuaHangManager.MoKhoaGianHangAsync(id);
         return MapToDto(cuaHang);
     }
+
+    [Authorize(testtttt88Permissions.CuaHangs.Manage)]
+    public virtual async Task<CuaHangDto> CapNhatHoaHongAsync(Guid id, decimal phanTramHoaHong)
+    {
+        if (phanTramHoaHong < 0 || phanTramHoaHong > 50)
+        {
+            throw new UserFriendlyException("Phần trăm hoa hồng sàn phải nằm trong khoảng từ 0% đến 50%!");
+        }
+
+        var cuaHang = await _cuaHangRepository.GetAsync(id);
+        cuaHang.PhanTramHoaHong = Math.Round(phanTramHoaHong, 2);
+        await _cuaHangRepository.UpdateAsync(cuaHang, autoSave: true);
+        return MapToDto(cuaHang);
+    }
 }
 

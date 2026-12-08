@@ -101,8 +101,26 @@
   }
 
   &.btn-notify {
-    padding: 0.55rem 0.75rem;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
     border-radius: 50%;
+
+    ::ng-deep .ant-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .action-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      color: var(--text-primary);
+    }
   }
 
   &.btn-logout-direct {
@@ -214,12 +232,12 @@
 /* Dropdown Containers inside nz-dropdown-menu */
 .notify-dropdown-container,
 .user-dropdown-container {
-  background: var(--bg-card);
-  backdrop-filter: blur(24px) saturate(200%);
-  -webkit-backdrop-filter: blur(24px) saturate(200%);
-  border: var(--glass-border);
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid #e2e8f0;
   border-radius: 1rem;
-  box-shadow: var(--glass-card-shadow);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2), 0 4px 12px rgba(15, 23, 42, 0.08);
   overflow: hidden;
   z-index: 1000;
 }
@@ -229,7 +247,7 @@
 
   .dropdown-header {
     padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid #e2e8f0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -262,7 +280,7 @@
     display: flex;
     gap: 0.75rem;
     padding: 0.875rem 1rem;
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 1px solid #f1f5f9;
     transition: background-color 0.2s;
 
     &:hover {
@@ -270,7 +288,7 @@
     }
 
     &.unread {
-      background: rgba(59, 130, 246, 0.05);
+      background: #eff6ff;
       border-left: 3px solid #3b82f6;
     }
 

@@ -315,4 +315,40 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
             TenShipper = donHang.TenShipper
         };
     }
+
+    public async Task<List<NhanVienVanChuyenDto>> GetAllCarriersForAdminAsync()
+    {
+        if (!CurrentUser.IsInRole("admin"))
+        {
+            throw new UserFriendlyException("Chỉ Quản trị viên sàn (Admin) mới có quyền xem danh sách đối tác vận chuyển!");
+        }
+
+        var list = await _carrierRepo.GetListAsync();
+        return list.OrderByDescending(x => x.CreationTime)
+            .Select(x => MapToDto(x, includePassword: false))
+            .ToList();
+    }
+
+    public async Task<NhanVienVanChuyenDto> AdminToggleStatusAsync(Guid id)
+    {
+        if (!CurrentUser.IsInRole("admin"))
+        {
+            throw new UserFriendlyException("Chỉ Quản trị viên sàn (Admin) mới có quyền khóa/mở tài khoản ĐVVC!");
+        }
+
+        var item = await _carrierRepo.GetAsync(id);
+        item.DangHoatDong = !item.DangHoatDong;
+        await _carrierRepo.UpdateAsync(item, autoSave: true);
+
+        var user = await _userManager.FindByIdAsync(item.NguoiDungId.ToString());
+        if (user != null)
+        {
+            await _userManager.SetLockoutEndDateAsync(
+                user,
+                item.DangHoatDong ? null : DateTimeOffset.UtcNow.AddYears(100)
+            );
+        }
+
+        return MapToDto(item, includePassword: false);
+    }
 }

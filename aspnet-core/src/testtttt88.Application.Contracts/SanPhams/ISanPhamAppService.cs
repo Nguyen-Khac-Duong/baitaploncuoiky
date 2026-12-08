@@ -16,8 +16,10 @@ public interface ISanPhamAppService : IApplicationService
     Task<PagedResultDto<SanPhamDto>> GetListByShopAsync(Guid shopId, PagedAndSortedResultRequestDto input);
     Task<PagedResultDto<SanPhamDto>> GetMyProductsAsync(PagedAndSortedResultRequestDto input);
     Task<List<SanPhamDto>> GetAllListAsync();
+    Task<List<SanPhamDto>> GetAdminAllListAsync();
     Task<SanPhamDto> CreateAsync(CreateUpdateSanPhamDto input);
     Task<SanPhamDto> UpdateAsync(Guid id, CreateUpdateSanPhamDto input);
     Task<SanPhamDto> CapNhatTonKhoNhanhAsync(Guid id, int soLuongTon);
+    Task<SanPhamDto> KhoiPhucSanPhamAsync(Guid id);
     Task DeleteAsync(Guid id);
 }

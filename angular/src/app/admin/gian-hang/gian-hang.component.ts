@@ -1,8 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { RouterLink } from '@angular/router';
 
@@ -13,7 +16,16 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
 @Component({
   selector: 'app-admin-gian-hang',
   standalone: true,
-  imports: [CommonModule, NzTableModule, NzTagModule, NzButtonModule, RouterLink],
+  imports: [
+    CommonModule,
+    FormsModule,
+    NzTableModule,
+    NzTagModule,
+    NzButtonModule,
+    NzModalModule,
+    NzInputNumberModule,
+    RouterLink
+  ],
   templateUrl: './gian-hang.component.html',
   styleUrl: './gian-hang.component.scss'
 })
@@ -23,6 +35,11 @@ export class AdminGianHangComponent implements OnInit {
 
   readonly dangTai = signal<boolean>(true);
   readonly danhSachShop = signal<CuaHang[]>([]);
+
+  hienModalHoaHong = false;
+  shopDangChinhHoaHong: CuaHang | null = null;
+  phanTramHoaHongMoi = 5;
+  dangLuuHoaHong = false;
 
   ngOnInit(): void {
     this.taiDanhSachShop();
@@ -75,6 +92,34 @@ export class AdminGianHangComponent implements OnInit {
       },
       error: (err) => {
         this.message.error(trichXuatThongBaoLoi(err, 'Lỗi mở khóa!'));
+      }
+    });
+  }
+
+  moModalHoaHong(shop: CuaHang): void {
+    this.shopDangChinhHoaHong = shop;
+    this.phanTramHoaHongMoi = Number(shop.phanTramHoaHong ?? 5);
+    this.hienModalHoaHong = true;
+  }
+
+  luuHoaHong(): void {
+    if (!this.shopDangChinhHoaHong) return;
+    if (this.phanTramHoaHongMoi < 0 || this.phanTramHoaHongMoi > 50) {
+      this.message.warning('Hoa hồng sàn phải nằm trong khoảng 0% - 50%!');
+      return;
+    }
+
+    this.dangLuuHoaHong = true;
+    this.duLieuService.capNhatHoaHongShop(this.shopDangChinhHoaHong.id, this.phanTramHoaHongMoi).subscribe({
+      next: () => {
+        this.dangLuuHoaHong = false;
+        this.hienModalHoaHong = false;
+        this.message.success(`Đã cập nhật hoa hồng cho "${this.shopDangChinhHoaHong?.ten}" thành ${this.phanTramHoaHongMoi}%!`);
+        this.taiDanhSachShop();
+      },
+      error: (err) => {
+        this.dangLuuHoaHong = false;
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể cập nhật hoa hồng!'));
       }
     });
   }

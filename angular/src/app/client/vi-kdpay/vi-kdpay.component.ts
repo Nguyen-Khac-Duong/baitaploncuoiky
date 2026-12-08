@@ -181,7 +181,7 @@ export class ViKdpayComponent implements OnInit {
       next: (w) => {
         this.dangKichHoat.set(false);
         this.danhSachGiaoDich.set(w.giaoDichGanNhat || []);
-        this.message.success('🎉 Kích hoạt Ví Điện Tử KDpay thành công!');
+        this.message.success('Kích hoạt Ví Điện Tử KDpay thành công!');
       },
       error: (err) => {
         this.dangKichHoat.set(false);
@@ -221,7 +221,7 @@ export class ViKdpayComponent implements OnInit {
       next: (w) => {
         this.dangNapTien = false;
         this.hienModalNapTien = false;
-        this.message.success(`🎉 Nạp thành công ${this.formatTien(this.soTienNap)} vào Ví KDpay! Số dư mới: ${this.formatTien(w.soDuKhaDung)}.`);
+        this.message.success(`Nạp thành công ${this.formatTien(this.soTienNap)} vào Ví KDpay! Số dư mới: ${this.formatTien(w.soDuKhaDung)}.`);
         this.taiThongTinVi();
       },
       error: (err) => {
@@ -382,9 +382,9 @@ export class ViKdpayComponent implements OnInit {
         this.maPinRut = '';
         this.maOtpRut = '';
         if (!canAdmin) {
-          this.message.success(`🎉 Giải ngân tức thì thành công ${this.formatTien(soTien)} về tài khoản ${stk}!`);
+          this.message.success(`Giải ngân tức thì thành công ${this.formatTien(soTien)} về tài khoản ${stk}!`);
         } else {
-          this.message.success(`⏳ Đã tạo lệnh rút ${this.formatTien(soTien)} về tài khoản ${stk}! Tổng rút trong ngày >= 50tr đang chờ Admin duyệt giải ngân.`);
+          this.message.success(`Đã tạo lệnh rút ${this.formatTien(soTien)} về tài khoản ${stk}! Tổng rút trong ngày >= 50tr đang chờ Admin duyệt giải ngân.`);
         }
         this.taiThongTinVi();
       },
@@ -421,7 +421,7 @@ export class ViKdpayComponent implements OnInit {
       next: () => {
         this.dangLuuPin.set(false);
         this.hienModalPin = false;
-        this.message.success('🔐 Thiết lập Mã PIN 6 số thành công!');
+        this.message.success('Thiết lập Mã PIN 6 số thành công!');
         this.taiThongTinVi();
       },
       error: (err) => {
@@ -447,7 +447,7 @@ export class ViKdpayComponent implements OnInit {
       next: () => {
         this.dangLuuPin.set(false);
         this.hienModalPin = false;
-        this.message.success('🔐 Đổi Mã PIN thành công!');
+        this.message.success('Đổi Mã PIN thành công!');
       },
       error: (err) => {
         this.dangLuuPin.set(false);
@@ -472,7 +472,7 @@ export class ViKdpayComponent implements OnInit {
       next: () => {
         this.dangLuuPin.set(false);
         this.hienModalPin = false;
-        this.message.success('🔐 Đặt lại Mã PIN mới thành công!');
+        this.message.success('Đặt lại Mã PIN mới thành công!');
         this.taiThongTinVi();
       },
       error: (err) => {

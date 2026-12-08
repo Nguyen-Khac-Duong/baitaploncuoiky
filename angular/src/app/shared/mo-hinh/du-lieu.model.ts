@@ -178,6 +178,7 @@ export interface SanPham {
   moTa?: string;
   ngayTao: string;
   lastModificationTime?: string;
+  isDeleted?: boolean;
 }
 
 export type TrangThaiDonHang = 
@@ -618,4 +619,13 @@ export interface ThongKeNhanVien {
   soLuotXuatCsv: number;
   soThaoTacKhac: number;
   lanHoatDongCuoi?: string;
+}
+
+export interface AdminFinancialSummary {
+  tongDoanhThuSan: number;
+  tongHoaHongSan: number;
+  tongTienEscrowTamGiu: number;
+  tongSoDuKhaDungShop: number;
+  tongTienDaGiaiNgan: number;
+  tongChoDuyetRut: number;
 }

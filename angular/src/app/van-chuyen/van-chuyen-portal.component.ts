@@ -126,6 +126,7 @@ export class VanChuyenPortalComponent implements OnInit {
             this.message.success('Đăng nhập Bưu cục thành công!');
             this.taiDuLieu();
           } else if (res) {
+            this.xacThucService.dangXuat(true);
             this.message.error('Tài khoản này không có quyền Trưởng Bưu Cục (CarrierLead)!');
           } else {
             this.message.error('Sai email hoặc mật khẩu!');
@@ -161,7 +162,7 @@ export class VanChuyenPortalComponent implements OnInit {
       }
 
   dangXuat(): void {
-        this.xacThucService.dangXuat();
+        this.xacThucService.dangXuat(true);
         this.profile.set(null);
         this.danhSach.set([]);
         this.danhSachShipper.set([]);
@@ -399,10 +400,10 @@ formatTien(gia: number | undefined | null): string {
 
 layTenTrangThai(trangThai: string): string {
   const map: Record<string, string> = {
-    cho_lay_hang: '📦 Chờ Shipper lấy hàng',
-    dang_giao: '🚚 Đang giao hàng',
-    hoan_thanh: '✅ Giao thành công',
-    da_huy: '↩️ Hoàn hàng / Đã hủy'
+    cho_lay_hang: 'Chờ Shipper lấy hàng',
+    dang_giao: 'Đang giao hàng',
+    hoan_thanh: 'Giao thành công',
+    da_huy: 'Hoàn hàng / Đã hủy'
   };
   return map[trangThai] || trangThai;
 }

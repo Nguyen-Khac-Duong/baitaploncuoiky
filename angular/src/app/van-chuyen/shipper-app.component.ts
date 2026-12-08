@@ -160,6 +160,7 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
             this.message.success('Đăng nhập ca trực thành công!');
             this.taiDonHang();
           } else if (res) {
+            this.xacThucService.dangXuat(true);
             this.message.error('Tài khoản này không phải tài khoản Shipper / ĐVVC!');
           } else {
             this.message.error('Sai email hoặc mật khẩu!');
@@ -174,7 +175,7 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
 
     dangXuat(): void {
       void this.dungCamera();
-    this.xacThucService.dangXuat();
+    this.xacThucService.dangXuat(true);
     this.profile.set(null);
     this.danhSach.set([]);
   }

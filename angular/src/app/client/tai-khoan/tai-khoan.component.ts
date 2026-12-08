@@ -377,7 +377,7 @@ export class TaiKhoanComponent implements OnInit {
     this.duLieuService.dangKyCuaHang(this.formDangKyShop.value).subscribe({
       next: (shop) => {
         this.dangMoShop = false;
-        this.thongBaoService.thanhCong('🎉 Chúc mừng bạn đã mở Gian Hàng thành công!', 'Kênh Người Bán');
+        this.thongBaoService.thanhCong('Chúc mừng bạn đã mở Gian Hàng thành công!', 'Kênh Người Bán');
         this.duLieuService.taiThongTinShopCuaToi();
         this.router.navigate(['/seller']);
       },
