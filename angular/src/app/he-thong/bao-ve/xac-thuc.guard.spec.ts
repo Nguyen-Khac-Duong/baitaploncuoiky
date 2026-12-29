@@ -67,6 +67,7 @@ describe('xac-thuc.guard (Ma trận phân quyền RBAC đầy đủ các Role)',
         email: 'owner@shop.vn',
         diaChi: 'HN',
         trangThai: 'HoatDong',
+        phanTramHoaHong: 5,
         vaiTroTrongShop: 'Owner'
       });
     } else if (role === 'staff') {
@@ -79,6 +80,7 @@ describe('xac-thuc.guard (Ma trận phân quyền RBAC đầy đủ các Role)',
         email: 'staff@shop.vn',
         diaChi: 'HN',
         trangThai: 'HoatDong',
+        phanTramHoaHong: 5,
         vaiTroTrongShop: 'Staff'
       });
     } else {

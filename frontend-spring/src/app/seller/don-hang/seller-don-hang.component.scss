@@ -1,0 +1,92 @@
+.order-items-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  li {
+    margin-bottom: 4px;
+    .item-price {
+      color: var(--text-secondary, #64748b);
+      font-size: 12px;
+    }
+  }
+}
+.status-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.return-note-cell {
+  margin-top: 4px;
+  color: #c2410c;
+}
+.review-return-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  .order-summary-row {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .customer-claim {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 12px;
+
+    .claim-title {
+      font-weight: 700;
+      color: #92400e;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .claim-reason {
+      font-weight: 600;
+      color: #b45309;
+      font-size: 14px;
+    }
+
+    .claim-desc {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #78350f;
+    }
+
+    .claim-img {
+      margin-top: 8px;
+      img {
+        max-width: 140px;
+        max-height: 90px;
+        border-radius: 6px;
+        object-fit: cover;
+      }
+    }
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+      font-weight: 600;
+      font-size: 13px;
+    }
+  }
+
+  .modal-footer-btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+  }
+}

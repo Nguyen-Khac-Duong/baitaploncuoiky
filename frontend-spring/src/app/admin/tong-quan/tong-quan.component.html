@@ -1,0 +1,240 @@
+<div class="dashboard-page">
+  <div class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">
+        <span nz-icon nzType="dashboard" nzTheme="outline" class="title-icon"></span>Bảng Điều Khiển Quản Trị Hệ Thống Sàn (Platform Admin)</h1>
+      <p class="page-subtitle">Giám sát hoạt động toàn sàn, kiểm duyệt gian hàng và đối soát giải ngân tài chính</p></div>
+  </div>
+
+  @if (thongKe$ | async; as thongKe) {
+    <!-- 4 KPI Cards for Platform -->
+    <div nz-row [nzGutter]="[16, 16]" class="kpi-row">
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        @if (danhSachShop$ | async; as shops) {
+          <nz-card [nzBordered]="false" class="kpi-card card-blue">
+            <nz-statistic
+              [nzValue]="shops.length"
+              [nzTitle]="'Tổng Gian Hàng Sàn'"
+              [nzPrefix]="iconShop"
+              [nzValueStyle]="{ color: '#1890ff', fontWeight: '700' }"
+            ></nz-statistic>
+            <ng-template #iconShop>
+              <span nz-icon nzType="shop" nzTheme="outline" class="kpi-icon"></span>
+            </ng-template>
+            <div class="kpi-extra">Gian hàng đăng ký trên sàn</div>
+          </nz-card>
+        }</div>
+
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        @if (danhSachShop$ | async; as shops) {
+          <nz-card [nzBordered]="false" class="kpi-card card-orange">
+            <nz-statistic
+              [nzValue]="demShopChoDuyet(shops)"
+              [nzTitle]="'Hồ Sơ Chờ Duyệt'"
+              [nzPrefix]="iconPending"
+              [nzValueStyle]="{ color: '#fa8c16', fontWeight: '700' }"
+            ></nz-statistic>
+            <ng-template #iconPending>
+              <span nz-icon nzType="file-done" nzTheme="outline" class="kpi-icon"></span>
+            </ng-template>
+            <div class="kpi-extra">
+              <a routerLink="/admin/gian-hang" style="color: #fa8c16; font-weight: 600;">Xem & duyệt ngay</a></div>
+          </nz-card>
+        }</div>
+
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        @if (danhSachRut$ | async; as payouts) {
+          <nz-card [nzBordered]="false" class="kpi-card card-green">
+            <nz-statistic
+              [nzValue]="demRutChoDuyet(payouts)"
+              [nzTitle]="'Lệnh Rút Chờ Duyệt'"
+              [nzPrefix]="iconPayout"
+              [nzValueStyle]="{ color: '#52c41a', fontWeight: '700' }"
+            ></nz-statistic>
+            <ng-template #iconPayout>
+              <span nz-icon nzType="bank" nzTheme="outline" class="kpi-icon"></span>
+            </ng-template>
+            <div class="kpi-extra">
+              <a routerLink="/admin/rut-tien" style="color: #52c41a; font-weight: 600;">Giải ngân doanh thu</a></div>
+          </nz-card>
+        }</div>
+
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        <nz-card [nzBordered]="false" class="kpi-card card-purple">
+          <nz-statistic
+            [nzValue]="thongKe.tongDonHang"
+            [nzTitle]="'Tổng Đơn Toàn Sàn'"
+            [nzPrefix]="iconOrder"
+            [nzValueStyle]="{ color: '#722ed1', fontWeight: '700' }"
+          ></nz-statistic>
+          <ng-template #iconOrder>
+            <span nz-icon nzType="shopping-cart" nzTheme="outline" class="kpi-icon"></span>
+          </ng-template>
+          <div class="kpi-extra">Giá trị: {{ formatTien(thongKe.tongDoanhThu) }}</div>
+        </nz-card></div>
+    </div>
+  }
+
+  @if (financial$ | async; as fin) {
+    <div nz-row [nzGutter]="[16, 16]" class="kpi-row" style="margin-top: 12px;">
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        <nz-card [nzBordered]="false" class="kpi-card card-green">
+          <nz-statistic
+            [nzValue]="formatTien(fin.tongHoaHongSan)"
+            [nzTitle]="'Hoa Hồng Sàn Đã Thu'"
+            [nzPrefix]="iconCommission"
+            [nzValueStyle]="{ color: '#059669', fontWeight: '700', fontSize: '20px' }"
+          ></nz-statistic>
+          <ng-template #iconCommission>
+            <span nz-icon nzType="rise" nzTheme="outline" class="kpi-icon"></span>
+          </ng-template>
+          <div class="kpi-extra">Doanh thu phí nền tảng từ đơn hoàn thành</div>
+        </nz-card></div>
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        <nz-card [nzBordered]="false" class="kpi-card card-yellow">
+          <nz-statistic
+            [nzValue]="formatTien(fin.tongTienEscrowTamGiu)"
+            [nzTitle]="'Escrow Đang Tạm Giữ'"
+            [nzPrefix]="iconEscrow"
+            [nzValueStyle]="{ color: '#d97706', fontWeight: '700', fontSize: '20px' }"
+          ></nz-statistic>
+          <ng-template #iconEscrow>
+            <span nz-icon nzType="safety-certificate" nzTheme="outline" class="kpi-icon"></span>
+          </ng-template>
+          <div class="kpi-extra">Tiền đơn đang giao chờ quyết toán</div>
+        </nz-card></div>
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        <nz-card [nzBordered]="false" class="kpi-card card-blue">
+          <nz-statistic
+            [nzValue]="formatTien(fin.tongSoDuKhaDungShop)"
+            [nzTitle]="'Số Dư Ví Các Shop'"
+            [nzPrefix]="iconWallet"
+            [nzValueStyle]="{ color: '#2563eb', fontWeight: '700', fontSize: '20px' }"
+          ></nz-statistic>
+          <ng-template #iconWallet>
+            <span nz-icon nzType="wallet" nzTheme="outline" class="kpi-icon"></span>
+          </ng-template>
+          <div class="kpi-extra">Chờ giải ngân: {{ formatTien(fin.tongChoDuyetRut) }}</div>
+        </nz-card></div>
+      <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+        <nz-card [nzBordered]="false" class="kpi-card card-purple">
+          <nz-statistic
+            [nzValue]="formatTien(fin.tongTienDaGiaiNgan)"
+            [nzTitle]="'Tổng Tiền Đã Giải Ngân'"
+            [nzPrefix]="iconDisbursed"
+            [nzValueStyle]="{ color: '#7c3aed', fontWeight: '700', fontSize: '20px' }"
+          ></nz-statistic>
+          <ng-template #iconDisbursed>
+            <span nz-icon nzType="check-circle" nzTheme="outline" class="kpi-icon"></span>
+          </ng-template>
+          <div class="kpi-extra">Đã chuyển khoản về tài khoản Shop</div>
+        </nz-card></div>
+    </div>
+  }
+
+  <!-- Nội dung quản trị -->
+  <div nz-row [nzGutter]="[20, 20]" class="content-row">
+    <!-- Gian hàng chờ duyệt -->
+    <div nz-col [nzXs]="24" [nzLg]="12">
+      <nz-card 
+        [nzBordered]="false" 
+        [nzTitle]="shopHeaderTitle" 
+        [nzExtra]="shopHeaderExtra" 
+        class="dashboard-card"
+      >
+        <ng-template #shopHeaderTitle>
+          <div class="card-title-box">
+            <span nz-icon nzType="shop" nzTheme="outline" style="color: #1890ff;"></span>
+            <span>Gian Hàng Mới Đăng Ký (eKYC)</span></div>
+        </ng-template>
+
+        <ng-template #shopHeaderExtra>
+          <a routerLink="/admin/gian-hang" nz-button nzType="link">Xem tất cả <span nz-icon nzType="arrow-right"></span></a>
+        </ng-template>
+
+        @if (danhSachShop$ | async; as danhSach) {
+          <nz-table 
+            #recentShops 
+            [nzData]="danhSach" 
+            [nzShowPagination]="false" 
+            nzSize="middle"
+            class="dashboard-table"
+          >
+            <thead>
+              <tr>
+                <th>Gian Hàng</th>
+                <th>Liên Hệ</th>
+                <th>Trạng Thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (shop of recentShops.data.slice(0, 5); track shop.id) {
+                <tr>
+                  <td>
+                    <strong>{{ shop.ten }}</strong>
+                    <div><small class="text-muted">slug: {{ shop.slug }}</small></div></td>
+                  <td>
+                    <div>{{ shop.soDienThoai }}</div>
+                    <small class="text-muted">{{ shop.email }}</small></td>
+                  <td>
+                    <nz-tag [nzColor]="shop.trangThai === 'HoatDong' ? 'success' : (shop.trangThai === 'ChoDuyet' ? 'warning' : 'error')">{{ shop.trangThai === 'HoatDong' ? 'Đang Hoạt Động' : (shop.trangThai === 'ChoDuyet' ? 'Chờ Duyệt' : 'Tạm Khóa') }}
+                    </nz-tag></td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        }
+      </nz-card></div>
+
+    <!-- Yêu cầu rút tiền chờ duyệt -->
+    <div nz-col [nzXs]="24" [nzLg]="12">
+      <nz-card 
+        [nzBordered]="false" 
+        [nzTitle]="payoutHeaderTitle" 
+        [nzExtra]="payoutHeaderExtra" 
+        class="dashboard-card"
+      >
+        <ng-template #payoutHeaderTitle>
+          <div class="card-title-box">
+            <span nz-icon nzType="bank" nzTheme="outline" style="color: #52c41a;"></span>
+            <span>Yêu Cầu Rút Tiền Từ Shop</span></div>
+        </ng-template>
+
+        <ng-template #payoutHeaderExtra>
+          <a routerLink="/admin/rut-tien" nz-button nzType="link">Xử lý giải ngân <span nz-icon nzType="arrow-right"></span></a>
+        </ng-template>
+
+        @if (danhSachRut$ | async; as payouts) {
+          <nz-table 
+            #recentPayouts 
+            [nzData]="payouts" 
+            [nzShowPagination]="false" 
+            nzSize="middle"
+            class="dashboard-table"
+          >
+            <thead>
+              <tr>
+                <th>Gian Hàng</th>
+                <th>Số Tiền Rút</th>
+                <th>Tài Khoản Nhận</th>
+                <th>Trạng Thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of recentPayouts.data.slice(0, 5); track item.id) {
+                <tr>
+                  <td><strong>{{ item.tenCuaHang }}</strong></td>
+                  <td class="price-cell font-bold" style="color: #52c41a;">{{ formatTien(item.soTien) }}</td>
+                  <td>
+                    <div>{{ item.tenNganHang }}</div>
+                    <small class="text-muted">{{ item.soTaiKhoan }} ({{ item.tenChuTaiKhoan }})</small></td>
+                  <td>
+                    <nz-tag [nzColor]="item.trangThai === 'ChoDuyet' ? 'warning' : (item.trangThai === 'DaChuyenTien' ? 'success' : 'error')">{{ item.trangThai === 'ChoDuyet' ? 'Chờ Duyệt' : (item.trangThai === 'DaChuyenTien' ? 'Đã Giải Ngân' : 'Từ Chối') }}
+                    </nz-tag></td>
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        }
+      </nz-card></div>
+  </div></div>

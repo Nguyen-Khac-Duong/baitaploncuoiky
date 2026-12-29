@@ -36,7 +36,7 @@ describe('VanChuyenPortalComponent', () => {
     ganShipperChoDon: vi.fn(() => of(mockOrders[0])),
     taoShipper: vi.fn(() => of(null)),
     datLaiMatKhauShipper: vi.fn(() => of(void 0)),
-    doiTrangThaiShipper: vi.fn(() => of(null)),
+    doiTrangThaiShipper: vi.fn(() => of<NhanVienVanChuyen | null>(null)),
     xoaShipper: vi.fn(() => of(void 0)),
     taoVanDonTuMaDon: vi.fn(() => of(mockOrders[0]))
   };

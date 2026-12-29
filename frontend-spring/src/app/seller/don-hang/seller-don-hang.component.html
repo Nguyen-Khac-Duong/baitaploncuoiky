@@ -1,0 +1,302 @@
+<div class="seller-page-container">
+  <div class="page-header">
+    <div>
+      <h2>Đơn Hàng Cần Đóng Gói & Vận Chuyển</h2>
+      <p class="desc">Tiếp nhận đơn hàng của khách, đóng gói và xác nhận giao hàng để quyết toán doanh thu Escrow.</p></div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button nz-button nzType="default" (click)="taiDanhSach()">
+        <span nz-icon nzType="reload"></span>Làm mới</button>
+    </div></div>
+
+  <!-- THANH TAB TRẠNG THÁI & TÌM KIẾM -->
+  <div style="background: #fff; padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      <button nz-button nzSize="small" [nzType]="tabLoc() === 'all' ? 'primary' : 'default'" (click)="tabLoc.set('all')">Tất cả ({{ danhSach().length }})</button>
+      <button nz-button nzSize="small" [nzType]="tabLoc() === 'cho_xu_ly' ? 'primary' : 'default'" (click)="tabLoc.set('cho_xu_ly')">Chờ xác nhận ({{ demTrangThai('cho_xu_ly') }})</button>
+      <button nz-button nzSize="small" [nzType]="tabLoc() === 'cho_lay_hang' ? 'primary' : 'default'" (click)="tabLoc.set('cho_lay_hang')">Chờ lấy hàng ({{ demTrangThai('cho_lay_hang') }})</button>
+      <button nz-button nzSize="small" [nzType]="tabLoc() === 'dang_giao' ? 'primary' : 'default'" (click)="tabLoc.set('dang_giao')">Đang giao ({{ demTrangThai('dang_giao') }})</button>
+      <button nz-button nzSize="small" [nzType]="tabLoc() === 'yeu_cau_tra_hang' ? 'primary' : 'default'" (click)="tabLoc.set('yeu_cau_tra_hang')">Chờ duyệt trả ({{ demTrangThai('yeu_cau_tra_hang') }})</button>
+      <button nz-button nzSize="small" [nzType]="tabLoc() === 'hoan_thanh' ? 'primary' : 'default'" (click)="tabLoc.set('hoan_thanh')">Hoàn thành ({{ demTrangThai('hoan_thanh') }})</button>
+      <button nz-button nzSize="small" [nzType]="tabLoc() === 'da_huy_tra' ? 'primary' : 'default'" (click)="tabLoc.set('da_huy_tra')">Đã hủy / Đã trả ({{ demHuyTra() }})</button>
+    </div>
+
+    <input nz-input [ngModel]="tuKhoa()" (ngModelChange)="tuKhoa.set($event)" placeholder="Tìm mã đơn, mã vận đơn, tên khách, SĐT..." style="width: 260px;" /></div>
+
+  <!-- THANH THAO TÁC HÀNG LOẠT (RM-015) -->
+  <div style="background: #f8fafc; padding: 12px 16px; border-radius: 10px; border: 1px dashed #cbd5e1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <span style="font-weight: 600; color: #334155;">ĐVVC:</span>
+      <nz-select [(ngModel)]="donViVanChuyenMacDinh" style="width: 190px;" nzSize="small">
+        <nz-option nzValue="J&T Express" nzLabel="J&T Express"></nz-option>
+        <nz-option nzValue="Giao Hàng Nhanh (GHN)" nzLabel="Giao Hàng Nhanh (GHN)"></nz-option>
+        <nz-option nzValue="Viettel Post" nzLabel="Viettel Post"></nz-option>
+      </nz-select>
+      <span style="font-size: 13px; color: #64748b;">Đã chọn: <strong>{{ selectedIds().size }}</strong>đơn</span></div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button
+        nz-button
+        nzType="primary"
+        nzSize="small"
+        [nzLoading]="dangTaoVanDon"
+        [disabled]="soDonChoXuLyDaChon() === 0"
+        (click)="taoVanDonHangLoat()"
+      >Tạo Vận Đơn Hàng Loạt ({{ soDonChoXuLyDaChon() }})</button>
+      <button
+        nz-button
+        nzType="default"
+        nzSize="small"
+        (click)="xuatFileCsvDvvc()"
+      >Xuất File CSV Gửi ĐVVC</button>
+      @if (selectedIds().size >0) {
+        <button nz-button nzType="text" nzSize="small" (click)="boChonTatCa()">Bỏ chọn</button>
+      }</div>
+  </div>
+
+  <div class="table-card">
+    <nz-table #orderTable [nzData]="danhSachLoc()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="10">
+      <thead>
+        <tr>
+          <th
+            nzWidth="44px"
+            [nzChecked]="isAllChecked(orderTable.data)"
+            [nzIndeterminate]="isIndeterminate(orderTable.data)"
+            (nzCheckedChange)="onAllChecked(orderTable.data, $event)"
+          ></th>
+          <th>Mã Đơn Con</th>
+          <th>Khách Hàng & Giao Nhận</th>
+          <th>Sản Phẩm Đặt</th>
+          <th>Dòng Tiền Shop</th>
+          <th>Trạng Thái</th>
+          <th>Thao Tác Xử Lý</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (dh of orderTable.data; track dh.id) {
+          <tr>
+            <td
+              [nzChecked]="selectedIds().has(dh.id)"
+              (nzCheckedChange)="onItemChecked(dh.id, $event)"
+            ></td>
+            <td>
+              <div class="font-bold">#{{ dh.maDon }}</div>
+              <small class="text-muted">{{ dh.ngayTao | date:'dd/MM/yyyy HH:mm' }}</small>
+              @if (dh.donHangTongId) {
+                <div><nz-tag nzColor="purple">Đơn tổng: #{{ dh.maDonTong || dh.donHangTongId.substring(0, 8) }}</nz-tag></div>
+              }
+              @if (dh.maVanDon) {
+                <div style="margin-top: 4px;">
+                  <nz-tag nzColor="cyan">{{ dh.donViVanChuyen || 'ĐVVC' }}: {{ dh.maVanDon }}</nz-tag></div>
+              }
+              @if (dh.nguoiXuLy) {
+                <div style="margin-top: 2px;">
+                  <small style="color: #475569;">Xử lý: <strong>{{ dh.nguoiXuLy }}</strong></small></div>
+              }</td>
+            <td>
+              <div class="font-bold">{{ dh.tenKhachHang }}</div>
+              <div>{{ dh.soDienThoai }}</div>
+              <small class="text-muted">{{ dh.diaChi }}</small></td>
+            <td>
+              <ul class="order-items-list">
+                @for (ct of dh.chiTiet; track ct.sanPhamId) {
+                  <li>{{ ct.tenSanPham }} × <strong>{{ ct.soLuong }}</strong>
+                    <span class="item-price">({{ formatTien(ct.thanhTien) }})</span>
+                  </li>
+                }
+              </ul></td>
+            <td>
+              <div>Tiền hàng: <strong>{{ formatTien(dh.tienHang || dh.tongTien) }}</strong></div>
+              <small class="text-danger">Hoa hồng sàn: -{{ formatTien(dh.tienHoaHongSan) }}</small>
+              <div class="text-success font-bold">Shop thực nhận: {{ formatTien(dh.thucNhanCuaShop || dh.tongTien) }}</div></td>
+            <td>
+              <nz-tag [nzColor]="layMauTrangThai(dh.trangThai)">{{ layTenTrangThai(dh.trangThai) }}
+              </nz-tag>
+              @if (dh.lyDoTraHang) {
+                <div class="return-note-cell">
+                  <small><strong>Lý do:</strong>{{ dh.lyDoTraHang }}</small></div>
+              }</td>
+            <td>
+              <div class="status-actions">
+                @if (dh.trangThai === 'cho_xu_ly') {
+                  <button nz-button nzSize="small" nzType="primary" (click)="taoVanDonDonLe(dh)">Tạo Vận Đơn</button>
+                  <button nz-button nzSize="small" nzDanger (click)="chuyenTrangThai(dh, 'da_huy')">
+                    ✕ Hủy Đơn</button>
+                } @else if (dh.trangThai === 'cho_lay_hang') {
+                  <span style="color: #0284c7; font-size: 12px; font-weight: 600;">Chờ Shipper ĐVVC lấy hàng</span>
+                } @else if (dh.trangThai === 'dang_giao') {
+                  @if (dh.maVanDon) {
+                    <span style="color: #d97706; font-size: 12px; font-weight: 600;">Shipper ĐVVC đang giao</span>
+                    @if (dh.ghiChuVanChuyen) {
+                      <small style="color: #b45309;">{{ dh.ghiChuVanChuyen }}</small>
+                    }
+                  } @else {
+                    <button nz-button nzSize="small" nzType="primary" style="background: #10b981; border-color: #10b981;" (click)="chuyenTrangThai(dh, 'hoan_thanh')">Hoàn Tất</button>
+                  }
+                } @else if (dh.trangThai === 'yeu_cau_tra_hang') {
+                  <button nz-button nzSize="small" nzType="primary" nzDanger (click)="moModalDuyetTraHang(dh)">Duyệt Trả Hàng</button>
+                } @else {
+                  <span class="text-muted"><small>Đã đóng</small></span>
+                }
+                <button nz-button nzSize="small" nzType="default" (click)="moModalChiTiet(dh)">Chi tiết</button>
+              </div></td>
+          </tr>
+        }
+      </tbody>
+    </nz-table></div>
+
+  <!-- MODAL XÉT DUYỆT TRẢ HÀNG / HOÀN TIỀN -->
+  <nz-modal
+    [(nzVisible)]="hienModalDuyet"
+    nzTitle="Xét Duyệt Yêu Cầu Trả Hàng & Hoàn Tiền"
+    (nzOnCancel)="hienModalDuyet = false"
+    [nzFooter]="null"
+    [nzWidth]="560"
+  >
+    <ng-container *nzModalContent>
+      @if (dhDangXetDuyet) {
+        <div class="review-return-box">
+          <div class="order-summary-row">
+            <div><strong>Mã đơn:</strong> #{{ dhDangXetDuyet.maDon }}</div>
+            <div><strong>Khách hàng:</strong>{{ dhDangXetDuyet.tenKhachHang }} ({{ dhDangXetDuyet.soDienThoai }})</div>
+            <div><strong>Số tiền hoàn trả:</strong> <span class="text-danger font-bold">{{ formatTien(dhDangXetDuyet.tongTien) }}</span></div></div>
+
+          <div class="customer-claim">
+            <div class="claim-title">Lý do khách hàng yêu cầu hoàn trả:</div>
+            <div class="claim-reason">{{ dhDangXetDuyet.lyDoTraHang }}</div>
+            @if (dhDangXetDuyet.ghiChuTraHang) {
+              <div class="claim-desc">{{ dhDangXetDuyet.ghiChuTraHang }}</div>
+            }
+            @if (dhDangXetDuyet.hinhAnhTraHang) {
+              <div class="claim-img">
+                <img [src]="dhDangXetDuyet.hinhAnhTraHang" alt="Ảnh bằng chứng khách gửi" /></div>
+            }</div>
+
+          <div class="form-group">
+            <label>Lời nhắn / Phản hồi của Shop gửi tới khách:</label>
+            <textarea
+              nz-input
+              rows="3"
+              [(ngModel)]="noiDungPhanHoiShop"
+              placeholder="Ví dụ: Shop đồng ý nhận lại hàng, shipper sẽ qua lấy... hoặc Lý do từ chối..."
+            ></textarea></div>
+
+          <div class="modal-footer-btns">
+            <button nz-button nzType="default" (click)="hienModalDuyet = false">Đóng</button>
+            <button
+              nz-button
+              nzDanger
+              [nzLoading]="dangXuLyTraHang"
+              (click)="xacNhanXuLyTraHang(false)"
+            >
+              ✕ Từ Chối Yêu Cầu</button>
+            <button
+              nz-button
+              nzType="primary"
+              style="background: #10b981; border-color: #10b981;"
+              [nzLoading]="dangXuLyTraHang"
+              (click)="xacNhanXuLyTraHang(true)"
+            >
+              ✓ Chấp Nhận & Hoàn Tiền</button>
+          </div></div>
+      }
+    </ng-container>
+  </nz-modal>
+
+  <!-- MODAL CHI TIẾT ĐƠN HÀNG & IN PHIẾU GIAO HÀNG -->
+  <nz-modal
+    [(nzVisible)]="hienModalChiTiet"
+    nzTitle="Chi Tiết Đơn Hàng & Nhật Ký Xử Lý"
+    (nzOnCancel)="hienModalChiTiet = false"
+    [nzFooter]="null"
+    [nzWidth]="740"
+  >
+    <ng-container *nzModalContent>
+      @if (dhChiTiet) {
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px;">
+            <div><strong>Mã đơn:</strong> #{{ dhChiTiet.maDon }}</div>
+            <div><strong>Ngày đặt:</strong>{{ dhChiTiet.ngayTao | date:'dd/MM/yyyy HH:mm' }}</div>
+            <div><strong>Người nhận:</strong>{{ dhChiTiet.tenKhachHang }}</div>
+            <div><strong>Điện thoại:</strong>{{ dhChiTiet.soDienThoai }}</div>
+            @if (dhChiTiet.maVanDon) {
+              <div><strong>ĐVVC:</strong>{{ dhChiTiet.donViVanChuyen }}</div>
+              <div><strong>Mã vận đơn:</strong> <code>{{ dhChiTiet.maVanDon }}</code></div>
+            }
+            @if (dhChiTiet.nguoiXuLy) {
+              <div style="grid-column: 1 / -1;"><strong>Nhân viên xử lý:</strong>{{ dhChiTiet.nguoiXuLy }}</div>
+            }
+            <div style="grid-column: 1 / -1;"><strong>Địa chỉ:</strong>{{ dhChiTiet.diaChi }}</div>
+            @if (dhChiTiet.ghiChu) {
+              <div style="grid-column: 1 / -1;"><strong>Ghi chú:</strong>{{ dhChiTiet.ghiChu }}</div>
+            }</div>
+
+          <div style="border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+              <thead style="background: #f1f5f9;">
+                <tr>
+                  <th style="padding: 8px 10px; text-align: left;">Sản phẩm</th>
+                  <th style="padding: 8px 10px; text-align: center;">SL</th>
+                  <th style="padding: 8px 10px; text-align: right;">Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ct of dhChiTiet.chiTiet; track ct.sanPhamId) {
+                  <tr style="border-top: 1px solid #e2e8f0;">
+                    <td style="padding: 8px 10px;">{{ ct.tenSanPham }}</td>
+                    <td style="padding: 8px 10px; text-align: center;">{{ ct.soLuong }}</td>
+                    <td style="padding: 8px 10px; text-align: right;">{{ formatTien(ct.thanhTien) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table></div>
+
+          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div>Tiền hàng: <strong>{{ formatTien(dhChiTiet.tienHang || dhChiTiet.tongTien) }}</strong></div>
+              <small style="color: #dc2626;">Hoa hồng sàn: -{{ formatTien(dhChiTiet.tienHoaHongSan) }}</small></div>
+            <div style="text-align: right;">
+              <div style="color: #64748b; font-size: 12px;">Shop thực nhận</div>
+              <strong style="color: #15803d; font-size: 17px;">{{ formatTien(dhChiTiet.thucNhanCuaShop || dhChiTiet.tongTien) }}</strong></div>
+          </div>
+
+          <!-- NHẬT KÝ ĐƠN HÀNG TỪ ĐẦU ĐẾN ĐUÔI -->
+          <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; background: #ffffff;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <div>
+                <strong style="font-size: 14px; color: #0f172a;">Nhật Ký Xử Lý Đơn Hàng (Từ Đầu Đến Đuôi)</strong>
+                <div style="font-size: 12px; color: #64748b;">Ghi nhận bất biến toàn bộ thao tác của Khách, Nhân viên, Chủ shop & ĐVVC</div></div>
+              <button nz-button nzSize="small" nzType="default" [nzLoading]="dangTaiNhatKy()" (click)="taiNhatKyDonHang(dhChiTiet.id)">Tải lại</button>
+            </div>
+
+            @if (dangTaiNhatKy()) {
+              <div style="padding: 14px; text-align: center; color: #64748b; font-size: 13px;">Đang tải nhật ký đơn hàng...</div>
+            } @else if (nhatKyDonHang().length === 0) {
+              <div style="padding: 12px; text-align: center; color: #94a3b8; font-size: 13px;">Chưa có dữ liệu nhật ký.</div>
+            } @else {
+              <div class="order-audit-timeline">
+                @for (log of nhatKyDonHang(); track log.id + log.creationTime; let last = $last) {
+                  <div class="audit-step" [class.last-step]="last">
+                    <div class="audit-rail">
+                      <span class="audit-dot" [style.background]="layThongTinVaiTroLog(log.vaiTroNguoiThucHien).mauCham"></span>
+                      @if (!last) {
+                        <span class="audit-line"></span>
+                      }</div>
+                    <div class="audit-body">
+                      <div class="audit-head">
+                        <strong style="color: #0f172a; font-size: 13px;">{{ log.tieuDe }}</strong>
+                        <span style="font-size: 11.5px; color: #64748b;">{{ log.creationTime | date:'dd/MM/yyyy HH:mm:ss' }}</span></div>
+                      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0;">
+                        <nz-tag [nzColor]="layThongTinVaiTroLog(log.vaiTroNguoiThucHien).mauTag" style="margin: 0; font-size: 11px;">{{ layThongTinVaiTroLog(log.vaiTroNguoiThucHien).nhan }}
+                        </nz-tag>
+                        <span style="font-size: 12.5px; font-weight: 600; color: #334155;">{{ log.tenNguoiThucHien }}</span></div>
+                      <div style="font-size: 12.5px; color: #475569; line-height: 1.45;">{{ log.moTa }}</div></div>
+                  </div>
+                }</div>
+            }</div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+            <button nz-button nzType="default" (click)="hienModalChiTiet = false">Đóng</button></div>
+        </div>
+      }
+    </ng-container>
+  </nz-modal></div>

@@ -1,0 +1,146 @@
+<div class="seller-page-container">
+  <div class="page-header">
+    <div>
+      <h2>Quản Lý Dòng Tiền, Ví Shop & Đối Soát Escrow</h2>
+      <p class="desc">Kiểm soát doanh thu bán hàng, quỹ tạm giữ và yêu cầu chuyển tiền về tài khoản ngân hàng của bạn.</p></div>
+    <div class="header-actions">
+      <button nz-button nzType="default" (click)="moModalNganHang()">
+        <span nz-icon nzType="bank"></span>Tài Khoản Ngân Hàng</button>
+      <a nz-button nzType="primary" routerLink="/vi-kdpay" [queryParams]="{ returnUrl: '/seller/vi-tien' }">
+        <span nz-icon nzType="wallet"></span>Rút Tiền Qua Ví KDpay</a>
+    </div></div>
+
+  <!-- CARDS DÒNG TIỀN (CHUẨN BẸT BẸT ĐẸP NHƯ ADMIN) -->
+  <div nz-row [nzGutter]="[16, 16]" class="kpi-row wallet-kpi-row">
+    <!-- Thẻ 1: Khả Dụng -->
+    <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+      <nz-card [nzBordered]="false" class="kpi-card card-green">
+        <div class="kpi-card-header">
+          <span class="kpi-icon-badge badge-green">
+            <span nz-icon nzType="wallet" nzTheme="outline"></span>
+          </span>
+          <span class="kpi-card-title">Số Dư Khả Dụng</span></div>
+        <div class="kpi-money-value text-green">{{ formatTien(sellerState.viCuaHang()?.soDuKhaDung) }}</div>
+        <div class="kpi-extra text-muted">Có thể rút về hoặc mua sắm ngay</div>
+      </nz-card></div>
+
+    <!-- Thẻ 2: Tạm Giữ Escrow -->
+    <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+      <nz-card [nzBordered]="false" class="kpi-card card-yellow">
+        <div class="kpi-card-header">
+          <span class="kpi-icon-badge badge-yellow">
+            <span nz-icon nzType="safety-certificate" nzTheme="outline"></span>
+          </span>
+          <span class="kpi-card-title">Tạm Giữ Escrow</span></div>
+        <div class="kpi-money-value text-yellow">{{ formatTien(sellerState.viCuaHang()?.soDuTamGiu) }}</div>
+        <div class="kpi-extra text-muted">Đang giao hàng (đối soát)</div>
+      </nz-card></div>
+
+    <!-- Thẻ 3: Đang Chờ Duyệt Rút -->
+    <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+      <nz-card [nzBordered]="false" class="kpi-card card-orange">
+        <div class="kpi-card-header">
+          <span class="kpi-icon-badge badge-orange">
+            <span nz-icon nzType="clock-circle" nzTheme="outline"></span>
+          </span>
+          <span class="kpi-card-title">Đang Chờ Duyệt Rút</span></div>
+        <div class="kpi-money-value text-orange">{{ formatTien(sellerState.viCuaHang()?.tongTienDangChoDuyet ?? tongTienDangChoDuyet()) }}</div>
+        <div class="kpi-extra" style="color: #ea580c; font-weight: 600;">Admin đang xử lý giải ngân</div>
+      </nz-card></div>
+
+    <!-- Thẻ 4: Đã Rút Thành Công -->
+    <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
+      <nz-card [nzBordered]="false" class="kpi-card card-blue">
+        <div class="kpi-card-header">
+          <span class="kpi-icon-badge badge-blue">
+            <span nz-icon nzType="check-circle" nzTheme="outline"></span>
+          </span>
+          <span class="kpi-card-title">Đã Rút Thành Công</span></div>
+        <div class="kpi-money-value text-blue">{{ formatTien(sellerState.viCuaHang()?.tongTienDaRut) }}</div>
+        <div class="kpi-extra text-muted">Đã chuyển khoản thành công</div>
+      </nz-card></div>
+  </div>
+
+  <!-- 2 BẢNG LỊCH SỬ -->
+  <div class="tables-grid">
+    <!-- Bảng 1: Lịch sử biến động Ledger -->
+    <div class="sub-table-card">
+      <h3>Lịch Sử Biến Động Số Dư (Ledger)</h3>
+      <nz-table #gdTable [nzData]="giaoDichList()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="5">
+        <thead>
+          <tr>
+            <th>Thời Gian</th>
+            <th>Loại Giao Dịch</th>
+            <th>Biến Động</th>
+            <th>Nội Dung</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of gdTable.data; track item.id) {
+            <tr>
+              <td>{{ item.creationTime | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <nz-tag [nzColor]="item.soTien >= 0 ? 'green' : 'red'">{{ item.loaiGiaoDich }}</nz-tag></td>
+              <td [class.text-success]="item.soTien >0" [class.text-danger]="item.soTien < 0" class="font-bold">{{ item.soTien >0 ? '+' : '' }}{{ formatTien(item.soTien) }}</td>
+              <td>{{ item.moTa }}</td>
+            </tr>
+          }
+        </tbody>
+      </nz-table></div>
+
+    <!-- Bảng 2: Lịch sử yêu cầu rút tiền -->
+    <div class="sub-table-card">
+      <h3>Lịch Sử Yêu Cầu Rút Tiền</h3>
+      <nz-table #rtTable [nzData]="rutTienList()" [nzLoading]="dangTai()" [nzBordered]="true" [nzPageSize]="5">
+        <thead>
+          <tr>
+            <th>Thời Gian</th>
+            <th>Số Tiền</th>
+            <th>Ngân Hàng Nhận</th>
+            <th>Trạng Thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rtTable.data; track item.id) {
+            <tr>
+              <td>{{ item.creationTime | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td class="font-bold text-danger">-{{ formatTien(item.soTien) }}</td>
+              <td>
+                <div>{{ item.tenNganHang }}</div>
+                <small class="text-muted">{{ item.soTaiKhoan }} ({{ item.tenChuTaiKhoan }})</small></td>
+              <td>
+                <nz-tag [nzColor]="layMauRut(item.trangThai)">{{ item.trangThai === 'ChoDuyet' ? 'Chờ Duyệt' : (item.trangThai === 'DaChuyenTien' ? 'Đã Giải Ngân' : 'Từ Chối') }}
+                </nz-tag>
+                @if (item.lyDoTuChoi) {
+                  <div class="reject-text"><small>Lý do: {{ item.lyDoTuChoi }}</small></div>
+                }</td>
+            </tr>
+          }
+        </tbody>
+      </nz-table></div>
+  </div>
+
+  <!-- MODAL LIÊN KẾT NGÂN HÀNG -->
+  <nz-modal
+    [(nzVisible)]="hienModalNganHang"
+    nzTitle="Cập Nhật Tài Khoản Ngân Hàng Thụ Hưởng"
+    (nzOnCancel)="hienModalNganHang = false"
+    (nzOnOk)="luuNganHang()"
+    [nzOkLoading]="dangLuuNganHang"
+  >
+    <ng-container *nzModalContent>
+      <form [formGroup]="formNganHang" class="modal-form">
+        <div class="form-group">
+          <label>Tên Ngân Hàng (VD: Vietcombank, MBBank, Techcombank) *</label>
+          <input nz-input formControlName="tenNganHang" placeholder="MBBank Quân Đội" /></div>
+
+        <div class="form-group">
+          <label>Số Tài Khoản Ngân Hàng *</label>
+          <input nz-input formControlName="soTaiKhoanNganHang" placeholder="0987654321" /></div>
+
+        <div class="form-group">
+          <label>Tên Chủ Tài Khoản (In hoa không dấu) *</label>
+          <input nz-input formControlName="tenChuTaiKhoan" placeholder="NGUYEN VAN A" /></div>
+      </form>
+    </ng-container>
+  </nz-modal></div>

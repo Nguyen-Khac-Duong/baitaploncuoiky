@@ -22,18 +22,14 @@ describe('SellerStateService (Phân quyền Owner vs Staff & đồng bộ phiên
     soDuKhaDung: 2500000,
     soDuTamGiu: 500000,
     tongTienDangChoDuyet: 0,
-    tongTienDaRut: 1000000,
-    soTaiKhoanNganHang: '99998888',
-    tenNganHang: 'VCB',
-    tenChuTaiKhoan: 'CHU SHOP'
+    tongTienDaRut: 1000000
   };
 
   const mockStats: ThongKeDashboard = {
     tongSanPham: 12,
     tongDonHang: 40,
     tongDoanhThu: 15000000,
-    sanPhamHetHang: 1,
-    donTheoTrangThai: []
+    sanPhamHetHang: 1
   };
 
   beforeEach(() => {
@@ -73,6 +69,7 @@ describe('SellerStateService (Phân quyền Owner vs Staff & đồng bộ phiên
       email: 'owner@shop.vn',
       diaChi: 'Hà Nội',
       trangThai: 'HoatDong',
+      phanTramHoaHong: 5,
       vaiTroTrongShop: 'Owner'
     };
     duLieuMock.getMyStore.mockReturnValue(of(ownerShop));
@@ -97,6 +94,7 @@ describe('SellerStateService (Phân quyền Owner vs Staff & đồng bộ phiên
       email: 'staff@shop.vn',
       diaChi: 'Hà Nội',
       trangThai: 'HoatDong',
+      phanTramHoaHong: 5,
       vaiTroTrongShop: 'Staff'
     };
     duLieuMock.getMyStore.mockReturnValue(of(staffShop));
@@ -121,6 +119,7 @@ describe('SellerStateService (Phân quyền Owner vs Staff & đồng bộ phiên
         email: 'owner@shop.vn',
         diaChi: 'HN',
         trangThai: 'HoatDong',
+        phanTramHoaHong: 5,
         vaiTroTrongShop: 'Owner'
       } as CuaHang)
     );

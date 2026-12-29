@@ -1,0 +1,97 @@
+<div class="admin-page-container">
+  <div class="page-header">
+    <div>
+      <h2>Quản Lý & Phê Duyệt Gian Hàng (eKYC Vendor)</h2>
+      <p class="desc">Kiểm duyệt hồ sơ đăng ký mở gian hàng, chính sách hoa hồng sàn và kiểm soát gian hàng vi phạm.</p></div>
+  </div>
+
+  <div class="table-card">
+    <nz-table #shopTable [nzData]="danhSachShop()" [nzLoading]="dangTai()" [nzBordered]="true">
+      <thead>
+        <tr>
+          <th>Gian Hàng</th>
+          <th>Đường Dẫn (Slug)</th>
+          <th>Liên Hệ & Địa Chỉ</th>
+          <th>Tài Khoản Ngân Hàng</th>
+          <th>Hoa Hồng</th>
+          <th>Trạng Thái</th>
+          <th>Thao Tác Duyệt</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (shop of shopTable.data; track shop.id) {
+          <tr>
+            <td>
+              <div class="shop-name-col">
+                
+                <div>
+                  <strong>{{ shop.ten }}</strong>
+                  <div><small>{{ shop.moTa || 'Chưa có mô tả' }}</small></div></div>
+              </div></td>
+            <td>
+              <a [routerLink]="['/shop', shop.slug]" target="_blank" class="slug-link">
+                /shop/{{ shop.slug }}</a>
+            </td>
+            <td>
+              <div>{{ shop.soDienThoai }}</div>
+              <div>{{ shop.email }}</div>
+              <small>{{ shop.diaChi }}</small></td>
+            <td>
+              @if (shop.soTaiKhoanNganHang) {
+                <div><strong>{{ shop.tenNganHang }}</strong></div>
+                <div>STK: <code>{{ shop.soTaiKhoanNganHang }}</code></div>
+                <small>CTK: {{ shop.tenChuTaiKhoan }}</small>
+              } @else {
+                <span class="text-muted">Chưa liên kết</span>
+              }</td>
+            <td>
+              <nz-tag nzColor="blue">{{ shop.phanTramHoaHong }}%</nz-tag></td>
+            <td>
+              <nz-tag [nzColor]="layMauTrangThai(shop.trangThai)">{{ layTenTrangThai(shop.trangThai) }}
+              </nz-tag></td>
+            <td>
+              <div class="action-buttons">
+                @if (shop.trangThai === 'ChoDuyet') {
+                  <button class="btn-action btn-approve" (click)="duyetShop(shop.id)">
+                    ✓ Phê Duyệt</button>
+                }
+                @if (shop.trangThai === 'HoatDong') {
+                  <button class="btn-action btn-lock" (click)="khoaShop(shop.id)">Tạm Khóa</button>
+                }
+                @if (shop.trangThai === 'TamKhoa') {
+                  <button class="btn-action btn-unlock" (click)="moKhoaShop(shop.id)">Mở Khóa</button>
+                }
+                <button nz-button nzSize="small" nzType="default" (click)="moModalHoaHong(shop)">
+                  % Hoa hồng</button>
+              </div></td>
+          </tr>
+        }
+      </tbody>
+    </nz-table></div>
+
+  <nz-modal
+    [(nzVisible)]="hienModalHoaHong"
+    nzTitle="Điều Chỉnh Phí Hoa Hồng Sàn"
+    (nzOnCancel)="hienModalHoaHong = false"
+    (nzOnOk)="luuHoaHong()"
+    [nzOkLoading]="dangLuuHoaHong"
+    nzOkText="Lưu mức hoa hồng"
+    nzCancelText="Hủy"
+  >
+    <ng-container *nzModalContent>
+      @if (shopDangChinhHoaHong) {
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div>Gian hàng: <strong>{{ shopDangChinhHoaHong.ten }}</strong></div>
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 6px;">Phần trăm hoa hồng sàn (0% – 50%):</label>
+            <nz-input-number
+              [(ngModel)]="phanTramHoaHongMoi"
+              [nzMin]="0"
+              [nzMax]="50"
+              [nzStep]="0.5"
+              style="width: 100%;"
+            ></nz-input-number></div>
+          <small style="color: #64748b;">Áp dụng cho các đơn hàng mới phát sinh của gian hàng này.</small></div>
+      }
+    </ng-container>
+  </nz-modal></div>

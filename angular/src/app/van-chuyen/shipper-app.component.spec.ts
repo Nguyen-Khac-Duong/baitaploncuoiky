@@ -35,7 +35,7 @@ describe('ShipperAppComponent', () => {
     quetLayHang: vi.fn(() => of(mockOrders[0])),
     uploadHinhAnh: vi.fn(() => of({ url: '/pod.jpg' })),
     xuLyWebhookVanChuyen: vi.fn(() => of(mockOrders[0])),
-    nopTienCod: vi.fn(() => of(mockOrders[0]))
+    nopTienCod: vi.fn(() => of(1))
   };
 
   const xacThucMock = {

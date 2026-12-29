@@ -1,0 +1,702 @@
+<div class="my-orders-page">
+  <!-- 1. TRƯỜNG HỢP CHƯA ĐĂNG NHẬP -->
+  @if (!xacThucService.daDangNhap()) {
+    <div class="auth-gate-card">
+      
+      <h2>Yêu Cầu Đăng Nhập</h2>
+      <p class="gate-desc">Khu vực <strong>"Đơn Hàng Của Tôi"</strong>dành riêng cho khách hàng có tài khoản để quản lý đơn hàng, theo dõi lộ trình vận chuyển và đánh giá sản phẩm.
+      </p>
+      <div class="gate-actions">
+        <a routerLink="/dang-nhap" [queryParams]="{ tab: 'dang-nhap', returnUrl: '/don-hang-cua-toi' }" class="btn btn-primary">Đăng Nhập Ngay</a>
+        <a routerLink="/dang-nhap" [queryParams]="{ tab: 'dang-ky', returnUrl: '/don-hang-cua-toi' }" class="btn btn-secondary">Đăng Ký Tài Khoản Khách Hàng</a>
+      </div></div>
+  } @else {
+    <!-- 2. TRƯỜNG HỢP ĐÃ ĐĂNG NHẬP -->
+    <div class="orders-container">
+      <!-- BREADCRUMB & HEADER -->
+      <div class="page-header">
+        <div class="breadcrumb-nav">
+          <a routerLink="/" class="crumb-link"><i class="bi bi-house-door"></i>Trang Chủ</a>
+          <span class="crumb-sep">›</span>
+          <span class="crumb-current">Đơn Hàng Của Tôi</span></div>
+        <div class="header-content-row">
+          <div>
+            <h1 class="page-title">Quản Lý Đơn Hàng Của Tôi</h1>
+            <p class="page-subtitle">Tài khoản: <strong>{{ xacThucService.currentUser()?.hoTen }}</strong>
+              @if (xacThucService.currentUser()?.soDienThoai) {
+                • SĐT: <strong>{{ xacThucService.currentUser()?.soDienThoai }}</strong>
+              }</p>
+          </div>
+          <a routerLink="/cua-hang" class="btn-continue-shopping">
+            <i class="bi bi-cart-plus"></i>Tiếp Tục Mua Sắm</a>
+        </div></div>
+
+      <!-- THANH TABS TRẠNG THÁI (CHUẨN SHOPEE) -->
+      <div class="order-status-tabs">
+        <button
+          type="button"
+          class="tab-item"
+          [class.active]="tabHienTai() === 'tat_ca'"
+          (click)="doiTab('tat_ca')"
+        >
+          <span class="tab-title">Tất Cả</span>
+          @if (soLuongTatCa() >0) {
+            <span class="tab-badge">{{ soLuongTatCa() }}</span>
+          }</button>
+
+        <button
+          type="button"
+          class="tab-item"
+          [class.active]="tabHienTai() === 'cho_xu_ly'"
+          (click)="doiTab('cho_xu_ly')"
+        >
+          <span class="tab-title">Chờ Xác Nhận</span>
+          @if (soLuongChoXuLy() >0) {
+            <span class="tab-badge pending">{{ soLuongChoXuLy() }}</span>
+          }</button>
+
+        <button
+          type="button"
+          class="tab-item"
+          [class.active]="tabHienTai() === 'dang_giao'"
+          (click)="doiTab('dang_giao')"
+        >
+          <span class="tab-title">Đang Vận Chuyển</span>
+          @if (soLuongDangGiao() >0) {
+            <span class="tab-badge shipping">{{ soLuongDangGiao() }}</span>
+          }</button>
+
+        <button
+          type="button"
+          class="tab-item"
+          [class.active]="tabHienTai() === 'hoan_thanh'"
+          (click)="doiTab('hoan_thanh')"
+        >
+          <span class="tab-title">Đã Hoàn Thành</span>
+          @if (soLuongHoanThanh() >0) {
+            <span class="tab-badge completed">{{ soLuongHoanThanh() }}</span>
+          }</button>
+
+        <button
+          type="button"
+          class="tab-item"
+          [class.active]="tabHienTai() === 'da_huy'"
+          (click)="doiTab('da_huy')"
+        >
+          <span class="tab-title">Đã Hủy</span>
+          @if (soLuongDaHuy() >0) {
+            <span class="tab-badge cancelled">{{ soLuongDaHuy() }}</span>
+          }</button>
+
+        <button
+          type="button"
+          class="tab-item"
+          [class.active]="tabHienTai() === 'tra_hang'"
+          (click)="doiTab('tra_hang')"
+        >
+          <span class="tab-title">Trả Hàng / Hoàn Tiền</span>
+          @if (soLuongTraHang() >0) {
+            <span class="tab-badge return">{{ soLuongTraHang() }}</span>
+          }</button>
+      </div>
+
+      <!-- THANH TÌM KIẾM ĐƠN HÀNG -->
+      <div class="search-filter-card">
+        <div class="search-input-wrap">
+          
+          <input
+            type="text"
+            [ngModel]="tuKhoaTraCuu()"
+            (ngModelChange)="tuKhoaTraCuu.set($event)"
+            placeholder="Tìm kiếm theo Mã đơn (#DH...), Mã đơn tổng (#DH-MASTER...), Tên Shop hoặc Tên sản phẩm..."
+            class="filter-input"
+          />
+          @if (tuKhoaTraCuu()) {
+            <button type="button" class="btn-clear-search" (click)="xoaTraCuu()" title="Xóa bộ lọc">✕</button>
+          }</div>
+      </div>
+
+      <!-- DANH SÁCH ĐƠN HÀNG -->
+      @if (dangTaiDonHang()) {
+        <div class="loading-state">
+          <div class="spinner-large"></div>
+          <p>Đang tải danh sách đơn hàng của bạn...</p></div>
+      } @else if (danhSachHienThi().length >0) {
+        <div class="orders-summary-bar">
+          <span>Tìm thấy <strong>{{ danhSachHienThi().length }}</strong>kiện đơn hàng phù hợp</span></div>
+
+        <div class="orders-list">
+          @for (dh of danhSachHienThi(); track dh.id) {
+            <div class="order-card" [class]="'status-' + dh.trangThai">
+              <!-- HEADER KIỆN HÀNG CỦA SHOP -->
+              <div class="order-header">
+                <div class="order-shop-meta">
+                  @if (dh.tenCuaHang) {
+                    <div class="shop-badge">
+                      
+                      <strong class="shop-name">{{ dh.tenCuaHang }}</strong></div>
+                  } @else {
+                    <div class="shop-badge">
+                      
+                      <strong class="shop-name">KD Official Store</strong></div>
+                  }
+                  <span class="order-id" (click)="saoChep(dh.maDon, 'Mã đơn')" title="Nhấp để copy mã đơn">
+                    #{{ dh.maDon }} <i class="bi bi-copy"></i></span>
+                  @if (dh.maDonTong && dh.maDonTong !== dh.maDon) {
+                    <span class="master-id-tag" title="Mã đơn hàng tổng">Đơn tổng: #{{ dh.maDonTong }}</span>
+                  }
+                  @if (dh.maVanDon) {
+                    <span class="master-id-tag" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;" (click)="saoChep(dh.maVanDon, 'Mã vận đơn')" title="Nhấp để copy mã vận đơn">{{ dh.donViVanChuyen || 'ĐVVC' }}: {{ dh.maVanDon }}</span>
+                  }
+                  @if (dh.thoiGianLayHang) {
+                    <span class="order-date">• Lấy hàng: {{ dh.thoiGianLayHang | date:'dd/MM HH:mm' }}</span>
+                  }
+                  @if (dh.ghiChuVanChuyen) {
+                    <span class="master-id-tag" style="background: #fefce8; color: #854d0e; border-color: #fde68a;">{{ dh.ghiChuVanChuyen }}</span>
+                  }
+                  <span class="order-date">• {{ dh.ngayTao | date:'dd/MM/yyyy HH:mm' }}</span></div>
+
+                <div class="order-status-badge-group">
+                  @if (dh.daThanhToan || (dh.phuongThucThanhToan === 'ChuyenKhoan' && dh.trangThaiThanhToan === 'DaThanhToan')) {
+                    <span class="payment-badge paid-online" title="Đã thanh toán qua VietQR">
+                      <i class="bi bi-shield-check"></i>ĐÃ THANH TOÁN (VIETQR)</span>
+                  } @else if (dh.phuongThucThanhToan === 'ChuyenKhoan') {
+                    <span class="payment-badge pending-online" title="Chờ chuyển khoản VietQR">
+                      <i class="bi bi-clock-history"></i>CHỜ CHUYỂN KHOẢN (VIETQR)</span>
+                  } @else {
+                    <span class="payment-badge cod-payment" title="Thanh toán khi nhận hàng">
+                      <i class="bi bi-cash-stack"></i>THANH TOÁN KHI NHẬN (COD)</span>
+                  }
+
+                  <span class="badge" [class]="'badge-' + dh.trangThai">{{ layTenTrangThai(dh.trangThai) }}</span>
+                </div></div>
+
+              <!-- THANH TIẾN TRÌNH TRỰC QUAN (TIMELINE) -->
+              <div class="order-timeline-bar">
+                <div class="timeline-step" [class.completed]="true">
+                  <div class="step-dot">✓</div>
+                  <span class="step-label">Đã Đặt Hàng</span></div>
+                <div class="timeline-line" [class.active]="dh.trangThai !== 'da_huy'"></div>
+
+                <div
+                  class="timeline-step"
+                  [class.completed]="dh.trangThai === 'dang_giao' || dh.trangThai === 'hoan_thanh'"
+                  [class.active]="dh.trangThai === 'cho_xu_ly'"
+                >
+                  <div class="step-dot">{{ (dh.trangThai === 'dang_giao' || dh.trangThai === 'hoan_thanh') ? '✓' : '2' }}</div>
+                  <span class="step-label">Shop Chuẩn Bị</span></div>
+                <div class="timeline-line" [class.active]="dh.trangThai === 'dang_giao' || dh.trangThai === 'hoan_thanh'"></div>
+
+                <div
+                  class="timeline-step"
+                  [class.completed]="dh.trangThai === 'hoan_thanh'"
+                  [class.active]="dh.trangThai === 'dang_giao'"
+                >
+                  <div class="step-dot">{{ dh.trangThai === 'hoan_thanh' ? '✓' : '3' }}</div>
+                  <span class="step-label">Đang Vận Chuyển</span></div>
+                <div class="timeline-line" [class.active]="dh.trangThai === 'hoan_thanh'"></div>
+
+                <div class="timeline-step" [class.completed]="dh.trangThai === 'hoan_thanh'" [class.cancelled]="dh.trangThai === 'da_huy'">
+                  <div class="step-dot">{{ dh.trangThai === 'da_huy' ? '✕' : (dh.trangThai === 'hoan_thanh' ? '✓' : '4') }}</div>
+                  <span class="step-label">{{ dh.trangThai === 'da_huy' ? 'Đã Hủy Đơn' : 'Giao Thành Công' }}</span></div>
+              </div>
+
+              <!-- DANH SÁCH MÓN HÀNG TRONG KIỆN -->
+              <div class="order-items">
+                @for (item of dh.chiTiet; track item.sanPhamId) {
+                  <div class="order-item-row">
+                    <img
+                      [src]="item.hinhAnh || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=100'"
+                      [alt]="item.tenSanPham"
+                      class="item-thumb"
+                    />
+                    <div class="item-info">
+                      <h4 class="item-name">{{ item.tenSanPham }}</h4>
+                      <div class="item-sub-meta">
+                        <span class="item-unit-price">Đơn giá: {{ formatTien(item.donGia) }}</span>
+                        <span class="item-qty">x{{ item.soLuong }}</span></div>
+                    </div>
+
+                    <div class="item-actions-price">
+                      <span class="item-price">{{ formatTien(item.thanhTien) }}</span>
+
+                      @if (getDanhGia(dh.id, item.sanPhamId); as dg) {
+                        <span class="badge-reviewed" [title]="dg.noiDung">Đã đánh giá ({{ dg.soSao }}★)</span>
+                      } @else if (choPhepDanhGia(dh.trangThai)) {
+                        <button type="button" class="btn-review" (click)="moModalDanhGia(dh, item)">Viết Đánh Giá</button>
+                      }</div>
+                  </div>
+                }</div>
+
+              <!-- THÔNG TIN YÊU CẦU TRẢ HÀNG & HOÀN TIỀN (NẾU CÓ) -->
+              @if (dh.trangThai === 'yeu_cau_tra_hang' || dh.trangThai === 'tra_hang' || dh.trangThai === 'tu_choi_tra_hang') {
+                <div class="return-info-box" [class]="'return-' + dh.trangThai">
+                  <div class="return-header">
+                    <strong>Thông tin yêu cầu Trả Hàng & Hoàn Tiền:</strong>
+                    @if (dh.thoiGianYeuCauTraHang) {
+                      <span class="return-time">{{ dh.thoiGianYeuCauTraHang | date:'dd/MM/yyyy HH:mm' }}</span>
+                    }</div>
+                  <div class="return-reason">Lý do: <em>{{ dh.lyDoTraHang }}</em></div>
+                  @if (dh.ghiChuTraHang) {
+                    <div class="return-note">Mô tả của bạn: {{ dh.ghiChuTraHang }}</div>
+                  }
+                  @if (dh.hinhAnhTraHang) {
+                    <div class="return-img">
+                      <img [src]="dh.hinhAnhTraHang" alt="Ảnh bằng chứng" /></div>
+                  }
+                  @if (dh.phanHoiTraHang) {
+                    <div class="return-shop-reply">
+                      <strong>Phản hồi của Shop:</strong>{{ dh.phanHoiTraHang }}
+                      @if (dh.thoiGianXuLyTraHang) {
+                        <span class="reply-time">({{ dh.thoiGianXuLyTraHang | date:'dd/MM/yyyy HH:mm' }})</span>
+                      }</div>
+                  }</div>
+              }
+
+              <!-- THÔNG TIN NHẬN HÀNG & TÀI CHÍNH TỔNG KẾT -->
+              <div class="order-footer">
+                <div class="delivery-address">
+                  <div class="receiver-row">
+                    
+                    <span class="r-name">Người nhận: <strong>{{ dh.tenKhachHang }}</strong>({{ dh.soDienThoai }})</span></div>
+                  <div class="addr-detail">{{ dh.diaChi }}</div>
+                  @if (dh.ghiChu) {
+                    <div class="order-note"><i class="bi bi-chat-left-dots"></i>Ghi chú: "{{ dh.ghiChu }}"</div>
+                  }</div>
+
+                <div class="order-finance-block">
+                  <div class="finance-row">
+                    <span class="lbl">Tiền hàng:</span>
+                    <span class="val">{{ formatTien(dh.tienHang || dh.tongTien) }}</span></div>
+                  @if (dh.tienGiamVoucher && dh.tienGiamVoucher >0) {
+                    <div class="finance-row discount">
+                      <span class="lbl">Voucher giảm giá:</span>
+                      <span class="val">-{{ formatTien(dh.tienGiamVoucher) }}</span></div>
+                  }
+
+                  @if (dh.daThanhToan || (dh.phuongThucThanhToan === 'ChuyenKhoan' && dh.trangThaiThanhToan === 'DaThanhToan')) {
+                    <div class="finance-row paid-online-row">
+                      <span class="lbl">Đã thanh toán online (VietQR):</span>
+                      <span class="val text-success font-bold">-{{ formatTien(dh.tongTien) }}</span></div>
+                    <div class="finance-row total zero-due">
+                      <span class="lbl">Cần thanh toán khi nhận hàng:</span>
+                      <span class="val-total zero">0 đ (ĐÃ THANH TOÁN XONG)</span></div>
+                  } @else {
+                    <div class="finance-row total">
+                      <span class="lbl">Cần thanh toán khi nhận hàng (COD):</span>
+                      <span class="val-total">{{ formatTien(dh.tongTien) }}</span></div>
+                  }</div>
+              </div>
+
+              <!-- HÀNG NÚT THAO TÁC THÔNG MINH CHO BUYER -->
+              <div class="order-actions-bar">
+                <div class="left-actions">
+                  <button type="button" class="btn-action-outline" (click)="moModalChiTiet(dh)">
+                    <i class="bi bi-file-earmark-text"></i>Xem Hóa Đơn Chi Tiết</button>
+
+                  <!-- Nút QR chuyển khoản nếu thanh toán online -->
+                  @if (dh.daThanhToan || (dh.phuongThucThanhToan === 'ChuyenKhoan' && dh.trangThaiThanhToan === 'DaThanhToan')) {
+                    <button type="button" class="btn-action-qr-paid" (click)="moModalQR(dh)">
+                      <i class="bi bi-patch-check-fill"></i>Xem Biên Lai VietQR</button>
+                  } @else if (dh.phuongThucThanhToan === 'ChuyenKhoan') {
+                    <button type="button" class="btn-action-qr" (click)="moModalQR(dh)">
+                      <i class="bi bi-qr-code-scan"></i>Quét Mã VietQR Thanh Toán</button>
+                  }</div>
+
+                <div class="right-actions">
+                  <!-- Khách hàng chỉ được tự hủy đơn khi đang Chờ xác nhận (cho_xu_ly) -->
+                  @if (dh.trangThai === 'cho_xu_ly') {
+                    <button type="button" class="btn-action-cancel" (click)="moModalHuyDon(dh)">
+                      <i class="bi bi-x-circle"></i>Hủy Đơn Hàng</button>
+                  }
+
+                  <!-- Khi đơn ĐANG GIAO: Khách hàng có nút ĐÃ NHẬN HÀNG và TRẢ HÀNG -->
+                  @if (dh.trangThai === 'dang_giao') {
+                    <button
+                      type="button"
+                      class="btn-action-received"
+                      nz-popconfirm
+                      nzPopconfirmTitle="Bạn đã nhận được kiện hàng từ shipper và hài lòng với chất lượng sản phẩm?"
+                      nzOkText="Đã Nhận Hàng"
+                      nzCancelText="Chưa"
+                      (nzOnConfirm)="xacNhanDaNhanHang(dh)"
+                    >
+                      <i class="bi bi-check2-circle"></i>Đã Nhận Được Hàng</button>
+
+                    <button type="button" class="btn-action-return" (click)="moModalTraHang(dh)">
+                      <i class="bi bi-arrow-counterclockwise"></i>Yêu Cầu Trả Hàng</button>
+                  }
+
+                  <!-- Khi đơn HOÀN THÀNH: Khách có thể MUA LẠI hoặc YÊU CẦU TRẢ HÀNG (trong 7 ngày) -->
+                  @if (dh.trangThai === 'hoan_thanh') {
+                    <button type="button" class="btn-action-reorder" (click)="muaLai(dh)">
+                      <i class="bi bi-cart-plus-fill"></i>Mua Lại</button>
+
+                    @if (conHanTraHang(dh)) {
+                      <button type="button" class="btn-action-return-subtle" (click)="moModalTraHang(dh)">Trả Hàng / Hoàn Tiền</button>
+                    } @else {
+                      <span style="font-size: 12px; color: #94a3b8; font-weight: 500; padding: 0 6px;">Quá hạn đổi trả (&gt;7 ngày)</span>
+                    }
+                  }
+
+                  <!-- Khi đơn ĐÃ HỦY: Có thể Mua Lại nhanh -->
+                  @if (dh.trangThai === 'da_huy') {
+                    <button type="button" class="btn-action-reorder" (click)="muaLai(dh)">
+                      <i class="bi bi-cart-plus-fill"></i>Mua Lại Kiện Này</button>
+                  }</div>
+              </div></div>
+          }</div>
+      } @else {
+        <!-- TRƯỜNG HỢP DANH SÁCH RỖNG -->
+        <div class="empty-orders-card">
+          
+          @if (tuKhoaTraCuu()) {
+            <h2>Không tìm thấy đơn hàng nào</h2>
+            <p>Không có đơn hàng nào khớp với từ khóa "<strong>{{ tuKhoaTraCuu() }}</strong>" trong mục này.</p>
+            <button type="button" class="btn btn-secondary" (click)="xoaTraCuu()">Xóa Bộ Lọc Tìm Kiếm</button>
+          } @else {
+            <h2>Chưa có đơn hàng nào trong mục này</h2>
+            <p>Hàng ngàn sản phẩm công nghệ chính hãng với voucher ưu đãi đang chờ bạn khám phá!</p>
+            <a routerLink="/cua-hang" class="btn btn-primary">Khám Phá Cửa Hàng Ngay</a>
+          }</div>
+      }</div>
+  }
+
+  <!-- ================= MODAL HỦY ĐƠN HÀNG ================= -->
+  <nz-modal
+    [(nzVisible)]="hienModalHuyDon"
+    nzTitle="Xác Nhận Hủy Đơn Hàng"
+    (nzOnCancel)="hienModalHuyDon = false"
+    (nzOnOk)="xacNhanHuyDon()"
+    [nzOkLoading]="dangHuyDon"
+    nzOkText="Xác Nhận Hủy"
+    nzOkDanger="true"
+    nzCancelText="Quay Lại"
+  >
+    <ng-container *nzModalContent>
+      @if (donHangDangHuy; as dh) {
+        <div class="cancel-modal-content">
+          <div class="alert-cancel-warn">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <div>
+              <strong>Lưu ý:</strong>Sau khi bạn xác nhận hủy, đơn hàng <strong>#{{ dh.maDon }}</strong>sẽ bị đóng ngay lập tức và các sản phẩm sẽ được tự động hoàn lại vào kho hàng của Shop.
+            </div></div>
+
+          @if (dh.daThanhToan || dh.phuongThucThanhToan === 'ChuyenKhoan' || dh.phuongThucThanhToan === 'KDpay') {
+            <div class="alert-refund-kdpay">
+              
+              <div>
+                <strong>Bảo Đảm Hoàn Tiền 100%:</strong>Đơn hàng đã được thanh toán online sẽ được tự động hoàn tiền <strong>{{ formatTien(dh.tongTien) }}</strong>ngay lập tức vào <strong>Ví KDpay</strong>của bạn để bạn tiếp tục mua sắm hoặc rút về ngân hàng!
+              </div></div>
+          }
+
+          <div class="form-group-modal">
+            <label class="modal-label">Vui lòng chọn lý do bạn muốn hủy đơn: <span class="req">*</span></label>
+            <nz-select [(ngModel)]="lyDoHuyDon" style="width: 100%;">
+              @for (ld of danhSachLyDoHuy; track ld) {
+                <nz-option [nzValue]="ld" [nzLabel]="ld"></nz-option>
+              }
+            </nz-select></div>
+
+          <div class="form-group-modal">
+            <label class="modal-label">Ghi chú thêm (không bắt buộc):</label>
+            <textarea
+              [(ngModel)]="ghiChuHuyDon"
+              rows="2"
+              class="form-control"
+              placeholder="Nhập thêm chi tiết lý do bạn muốn hủy..."
+            ></textarea></div>
+
+          @if (dh.phuongThucThanhToan === 'ChuyenKhoan' && !duLieuService.viKDpaySignal()?.daKichHoat) {
+            <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-top: 10px;">
+              <div style="font-weight: 600; font-size: 13px; color: #0f172a; margin-bottom: 6px;">Thông tin tài khoản Ngân hàng nhận tiền hoàn (bạn chưa mở Ví KDpay):
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                <input nz-input [(ngModel)]="tenNganHangHoan" placeholder="Tên ngân hàng (VD: MBBank)" />
+                <input nz-input [(ngModel)]="soTaiKhoanHoan" placeholder="Số tài khoản nhận hoàn tiền" /></div>
+              <input nz-input [(ngModel)]="tenChuTaiKhoanHoan" placeholder="Tên chủ tài khoản (VIẾT HOA)" />
+              <small style="display: block; color: #64748b; margin-top: 6px;">Hoặc bạn có thể <a routerLink="/vi-kdpay">kích hoạt Ví KDpay</a>để nhận hoàn tiền ngay trong 1 giây.
+              </small></div>
+          }</div>
+      }
+    </ng-container>
+  </nz-modal>
+
+  <!-- ================= MODAL CHI TIẾT HÓA ĐƠN ================= -->
+  <nz-modal
+    [(nzVisible)]="hienModalChiTiet"
+    nzTitle="Hóa Đơn Chi Tiết Đơn Hàng"
+    (nzOnCancel)="dongModalChiTiet()"
+    [nzFooter]="null"
+    nzWidth="680px"
+  >
+    <ng-container *nzModalContent>
+      @if (donHangChiTiet; as dh) {
+        <div class="invoice-modal-content">
+          <div class="invoice-header">
+            <div class="inv-col">
+              <span class="inv-lbl">Mã kiện hàng:</span>
+              <strong class="inv-code">#{{ dh.maDon }}</strong>
+              @if (dh.maDonTong) {
+                <span class="inv-sub">Đơn tổng: #{{ dh.maDonTong }}</span>
+              }</div>
+            <div class="inv-col text-right">
+              <span class="inv-lbl">Trạng thái:</span>
+              <span class="badge" [class]="'badge-' + dh.trangThai">{{ layTenTrangThai(dh.trangThai) }}</span>
+            </div></div>
+
+          <div class="invoice-divider"></div>
+
+          <div class="invoice-section">
+            <h4><i class="bi bi-geo-alt-fill text-danger"></i>Địa Chỉ Giao Hàng</h4>
+            <div class="inv-address-box">
+              <p><strong>Người nhận:</strong>{{ dh.tenKhachHang }} ({{ dh.soDienThoai }})</p>
+              <p><strong>Địa chỉ:</strong>{{ dh.diaChi }}</p>
+              @if (dh.ghiChu) {
+                <p><strong>Ghi chú:</strong> "{{ dh.ghiChu }}"</p>
+              }</div>
+          </div>
+
+          <div class="invoice-section">
+            <h4><i class="bi bi-bag-check-fill text-primary"></i>Danh Sách Sản Phẩm ({{ dh.chiTiet.length }})</h4>
+            <div class="inv-items-table">
+              @for (item of dh.chiTiet; track item.sanPhamId) {
+                <div class="inv-item-row">
+                  <img [src]="item.hinhAnh || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=60'" alt="" class="inv-thumb" />
+                  <div class="inv-item-info">
+                    <strong>{{ item.tenSanPham }}</strong>
+                    <span>{{ formatTien(item.donGia) }} x {{ item.soLuong }}</span></div>
+                  <div class="inv-item-total">{{ formatTien(item.thanhTien) }}</div>
+                </div>
+              }</div>
+          </div>
+
+          <div class="invoice-divider"></div>
+
+          <div class="invoice-calc-box">
+            <div class="calc-row">
+              <span>Tiền hàng:</span>
+              <span>{{ formatTien(dh.tienHang || dh.tongTien) }}</span></div>
+            <div class="calc-row">
+              <span>Phí vận chuyển:</span>
+              <span>{{ (dh.phiVanChuyen && dh.phiVanChuyen >0) ? formatTien(dh.phiVanChuyen) : 'Miễn phí giao hàng' }}</span></div>
+            @if (dh.tienGiamVoucher && dh.tienGiamVoucher >0) {
+              <div class="calc-row discount">
+                <span>Voucher Shop giảm giá:</span>
+                <span>-{{ formatTien(dh.tienGiamVoucher) }}</span></div>
+            }
+            <div class="calc-row final">
+              <strong>Tổng thanh toán:</strong>
+              <strong class="total-number">{{ formatTien(dh.tongTien) }}</strong></div>
+          </div>
+
+          <div class="invoice-modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="dongModalChiTiet()">Đóng</button>
+            <button type="button" class="btn btn-primary" (click)="muaLai(dh)">
+              <i class="bi bi-cart-plus-fill"></i>Mua Lại Đơn Này</button>
+          </div></div>
+      }
+    </ng-container>
+  </nz-modal>
+
+  <!-- ================= MODAL MÃ VIETQR ================= -->
+  <nz-modal
+    [(nzVisible)]="hienModalVietQR"
+    nzTitle="Quét Mã QR Thanh Toán VietQR"
+    (nzOnCancel)="dongModalQR()"
+    [nzFooter]="null"
+    nzWidth="480px"
+  >
+    <ng-container *nzModalContent>
+      @if (donHangXemQR; as dh) {
+        <div class="vietqr-modal-content">
+          @if (dh.daThanhToan || (dh.phuongThucThanhToan === 'ChuyenKhoan' && dh.trangThaiThanhToan === 'DaThanhToan')) {
+            <div class="alert-qr-paid">
+              <i class="bi bi-patch-check-fill"></i>
+              <div>
+                <strong>ĐÃ THANH TOÁN ONLINE THÀNH CÔNG:</strong>Bạn đã hoàn tất thanh toán số tiền <strong>{{ formatTien(dh.tongTien) }}</strong>qua VietQR. Khi shipper giao hàng, bạn <strong>không cần trả thêm bất kỳ khoản tiền nào (0 đ COD)</strong>.
+              </div></div>
+          } @else {
+            <div class="alert-qr-pending">
+              <i class="bi bi-clock-history"></i>
+              <div>
+                <strong>CHỜ CHUYỂN KHOẢN:</strong>Mở ứng dụng ngân hàng và quét mã VietQR bên dưới để chuyển <strong>{{ formatTien(dh.tongTien) }}</strong>.
+              </div></div>
+          }
+
+          <div class="qr-box">
+            <img
+              [src]="getQrImageUrl(dh)"
+              alt="Mã VietQR"
+              class="vietqr-img"
+            /></div>
+
+          <div class="qr-info-details">
+            <div class="qr-row">
+              <span>Ngân hàng:</span>
+              <strong>{{ getQrBankName(dh) }}</strong></div>
+            <div class="qr-row">
+              <span>Số tài khoản:</span>
+              <strong class="copyable" (click)="saoChep(getQrAccountNo(dh), 'Số tài khoản')">{{ getQrAccountNo(dh) }} <i class="bi bi-copy"></i></strong>
+            </div>
+            <div class="qr-row">
+              <span>Chủ tài khoản:</span>
+              <strong>{{ getQrAccountName(dh) }}</strong></div>
+            <div class="qr-row">
+              <span>Số tiền:</span>
+              <strong class="text-primary font-bold">{{ formatTien(dh.tongTien) }}</strong></div>
+            <div class="qr-row">
+              <span>Nội dung chuyển khoản:</span>
+              <strong class="copyable text-danger" (click)="saoChep(dh.maDon, 'Nội dung chuyển khoản')">{{ dh.maDon }} <i class="bi bi-copy"></i></strong>
+            </div></div>
+
+          <div class="escrow-notice-box" style="margin: 12px 0; padding: 10px 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 0.85rem; color: #166534; display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 1.2rem;"></span>
+            <div>
+              <strong>Bảo Chứng Ký Quỹ Sàn (Escrow):</strong>Tiền được bảo vệ trong Ví tạm giữ của Shop và chỉ quyết toán sau khi bạn nhận hàng thành công.
+            </div></div>
+
+          @if (!dh.daThanhToan && dh.trangThaiThanhToan !== 'DaThanhToan') {
+            <button
+              type="button"
+              class="btn-confirm-qr-in-list"
+              [disabled]="dangXacNhanThanhToan"
+              (click)="xacNhanChuyenKhoanTrongDanhSach(dh)"
+            >
+              @if (dangXacNhanThanhToan) {
+                <span>Đang xử lý...</span>
+              } @else {
+                <i class="bi bi-check2-circle"></i>Tôi Đã Chuyển Khoản Cho Đơn Hàng Này
+              }</button>
+          }
+
+          <p class="qr-notice"> <em>Vui lòng giữ nguyên nội dung chuyển khoản để hệ thống tự động đối soát nhanh nhất.</em></p>
+        </div>
+      }
+    </ng-container>
+  </nz-modal>
+
+  <!-- ================= MODAL ĐÁNH GIÁ SẢN PHẨM ================= -->
+  <nz-modal
+    [(nzVisible)]="hienModalDanhGia"
+    nzTitle="Đánh Giá & Nhận Xét Sản Phẩm"
+    (nzOnCancel)="hienModalDanhGia = false"
+    (nzOnOk)="guiDanhGia()"
+    [nzOkLoading]="dangGuiDanhGia"
+    nzOkText="Gửi Đánh Giá"
+    nzCancelText="Hủy"
+  >
+    <ng-container *nzModalContent>
+      @if (spDangDanhGia; as target) {
+        <div class="review-modal-content">
+          <div class="review-product-brief">
+            <img [src]="target.chiTiet.hinhAnh || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=60'" alt="" />
+            <div>
+              <strong>{{ target.chiTiet.tenSanPham }}</strong>
+              <small>Đơn hàng: #{{ target.donHang.maDon }}</small></div>
+          </div>
+
+          <div class="review-rating-row">
+            <label>Chất lượng sản phẩm:</label>
+            <nz-rate [(ngModel)]="soSao"></nz-rate>
+            <span class="rating-text">
+              @if (soSao === 5) { Tuyệt vời! }
+              @else if (soSao === 4) { Hài lòng }
+              @else if (soSao === 3) { Bình thường }
+              @else if (soSao === 2) { Không hài lòng }
+              @else { Rất tệ }</span>
+          </div>
+
+          <div class="review-textarea-row">
+            <label>Nội dung nhận xét: <span class="req">*</span></label>
+            <textarea
+              [(ngModel)]="noiDung"
+              rows="4"
+              class="form-control"
+              placeholder="Hãy chia sẻ trải nghiệm sử dụng, cảm nhận về chất lượng sản phẩm và thái độ phục vụ của Shop nhé..."
+            ></textarea></div>
+
+          <div class="review-upload-row">
+            <label>Hình ảnh thực tế (không bắt buộc):</label>
+            <div class="upload-actions">
+              <label class="btn-file-label" for="fileReview">Chọn ảnh tải lên</label>
+              <input
+                type="file"
+                id="fileReview"
+                accept="image/*"
+                (change)="onFileSelectedDanhGia($event)"
+                style="display: none;"
+              />
+              @if (dangUploadDanhGia) {
+                <span class="uploading-text">Đang tải ảnh lên...</span>
+              }</div>
+
+            @if (hinhAnh) {
+              <div class="preview-img-box">
+                <img [src]="hinhAnh" alt="Ảnh review" />
+                <button type="button" class="btn-del-img" (click)="hinhAnh = ''">✕</button></div>
+            }</div>
+        </div>
+      }
+    </ng-container>
+  </nz-modal>
+
+  <!-- ================= MODAL TRẢ HÀNG & HOÀN TIỀN ================= -->
+  <nz-modal
+    [(nzVisible)]="hienModalTraHang"
+    nzTitle="Yêu Cầu Trả Hàng / Hoàn Tiền"
+    (nzOnCancel)="hienModalTraHang = false"
+    (nzOnOk)="guiYeuCauTraHang()"
+    [nzOkLoading]="dangGuiTraHang"
+    nzOkText="Gửi Yêu Cầu Cho Shop"
+    nzCancelText="Hủy"
+  >
+    <ng-container *nzModalContent>
+      @if (donHangDangTra; as dh) {
+        <div class="return-modal-content">
+          <div class="return-alert-info">
+            <i class="bi bi-shield-check"></i>
+            <div>Chính sách bảo vệ người mua KD Marketplace cam kết hoàn tiền 100% nếu sản phẩm lỗi, sai mô tả hoặc hư hỏng do vận chuyển.
+            </div></div>
+
+          <div class="form-group-modal">
+            <label class="modal-label">Lý do yêu cầu hoàn trả: <span class="req">*</span></label>
+            <nz-select [(ngModel)]="lyDoTraHang" style="width: 100%;">
+              @for (ld of danhSachLyDoTraHang; track ld) {
+                <nz-option [nzValue]="ld" [nzLabel]="ld"></nz-option>
+              }
+            </nz-select></div>
+
+          <div class="form-group-modal">
+            <label class="modal-label">Mô tả chi tiết tình trạng:</label>
+            <textarea
+              [(ngModel)]="ghiChuTraHang"
+              rows="3"
+              class="form-control"
+              placeholder="Mô tả rõ lỗi gặp phải, tình trạng bao bì khi nhận hàng..."
+            ></textarea></div>
+
+          <div class="form-group-modal">
+            <label class="modal-label">Hình ảnh / Video bằng chứng:</label>
+            <div class="upload-actions">
+              <label class="btn-file-label" for="fileReturn">Tải ảnh bằng chứng lên</label>
+              <input
+                type="file"
+                id="fileReturn"
+                accept="image/*"
+                (change)="onFileSelectedTraHang($event)"
+                style="display: none;"
+              />
+              @if (dangUploadTraHang) {
+                <span class="uploading-text">Đang tải ảnh lên...</span>
+              }</div>
+
+            @if (hinhAnhTraHang) {
+              <div class="preview-img-box">
+                <img [src]="hinhAnhTraHang" alt="Ảnh bằng chứng" />
+                <button type="button" class="btn-del-img" (click)="hinhAnhTraHang = ''">✕</button></div>
+            }</div>
+        </div>
+      }
+    </ng-container>
+  </nz-modal></div>

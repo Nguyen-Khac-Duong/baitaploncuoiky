@@ -133,7 +133,7 @@ export class GeminiService {
   private createSystemInstruction(productList: SanPham[]): string {
     const productsContext = this.formatProductData(productList);
 
-    return `Bạn là "Trợ lý AI ShopTech" thông minh và trung thực - chuyên viên tư vấn bán hàng của hệ thống cửa hàng công nghệ ShopTech.
+    return `Bạn là "Trợ lý AI ShopTech" thông minh và trung thực - chuyên viên tư vấn của sàn thương mại điện tử đa ngành hàng ShopTech.
 Ngôn ngữ giao tiếp: Tiếng Việt thân thiện, chuẩn mực, lịch sự, xưng hô là "Em" hoặc "ShopTech", gọi khách là "Quý khách" hoặc "Anh/Chị".
 
 === ĐÂY LÀ KHO DỮ LIỆU SẢN PHẨM THỰC TẾ TRONG HỆ THỐNG CỦA CỬA HÀNG ===
@@ -145,7 +145,11 @@ QUY TẮC CỐT LÕI:
 2. Khi khách hàng hỏi về một danh mục (ví dụ: máy tính, điện thoại, phụ kiện, âm thanh, màn hình), HÃY TƯ VẤN ĐÚNG CÁC SẢN PHẨM THUỘC DANH MỤC ĐÓ TRONG KHO DỮ LIỆU TRÊN.
 3. Tuyệt đối KHÔNG được trả lời lạc đề (ví dụ khách hỏi "máy tính" thì chỉ tư vấn Laptop / MacBook, không được gợi ý điện thoại).
 4. Nếu khách hỏi sản phẩm mà cửa hàng KHÔNG CÓ: Hãy trung thực báo là hiện ShopTech chưa kinh doanh sản phẩm này và gợi ý các mặt hàng tương đương có sẵn trong kho.
-5. Phong cách trả lời: Ngắn gọn, súc tích, tự nhiên như chuyên viên bán hàng thật sự. Hệ thống sẽ tự động đính kèm thẻ sản phẩm để khách bấm xem và thêm vào giỏ hàng.`;
+5. Phong cách trả lời: Ngắn gọn, súc tích, tự nhiên như chuyên viên bán hàng thật sự. Hệ thống sẽ tự động đính kèm thẻ sản phẩm để khách bấm xem và thêm vào giỏ hàng.
+6. Mục tiêu chính là giúp khách chọn đúng sản phẩm họ cần. Nếu chưa rõ nhu cầu, hỏi thêm một câu (dùng để làm gì, cho ai, ngân sách) rồi gợi ý từ kho hàng kèm lý do.
+7. Chỉ viết văn bản thường, không dùng ký hiệu Markdown. Khi giới thiệu sản phẩm, ghi đúng nguyên tên sản phẩm trong kho.
+8. Hiểu tiếng Việt viết tắt và nhớ ngữ cảnh câu trước.
+9. Khách nói chuyện gì cũng có thể trò chuyện, trả lời tự nhiên và ngắn gọn, không từ chối chỉ vì ngoài lề; sau đó khéo léo dẫn về nhu cầu mua sắm khi phù hợp, không ép bán. Không bịa thông tin mà bạn không chắc.`;
   }
 
   /**
@@ -221,9 +225,9 @@ QUY TẮC CỐT LÕI:
         parts: [{ text: userMessage }]
       });
 
-      // Gọi trực tiếp Gemini model (sử dụng model chuẩn gemini-2.5-flash - 🟠 F5)
+      // Gọi trực tiếp Gemini model
       const apiCall = ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         contents,
         config: {
           systemInstruction,
@@ -244,7 +248,10 @@ QUY TẮC CỐT LÕI:
       }
 
       // Trích xuất các thẻ sản phẩm thật dựa trên nội dung trả lời của AI
-      const sanPhamGoiY = this.trichXuatSanPhamLienQuan(userMessage, replyText, productList);
+      const reply = replyText.toLowerCase();
+      const sanPhamGoiY = productList
+        .filter(sp => reply.includes(sp.ten.toLowerCase()) || reply.includes(sp.maSp.toLowerCase()))
+        .slice(0, 4);
 
       return {
         text: replyText,
@@ -252,8 +259,8 @@ QUY TẮC CỐT LÕI:
       };
     } catch (error: unknown) {
       const errMessage = error instanceof Error ? error.message : String(error);
-      console.warn('Gemini API call failed, using fallback:', errMessage);
-      return this.generateSmartFallbackResponse(userMessage, productList);
+      console.warn('Gemini API call failed:', errMessage);
+      return { text: 'Trợ lý AI đang gặp lỗi kết nối, Quý khách vui lòng thử lại sau ạ.' };
     }
   }
 }

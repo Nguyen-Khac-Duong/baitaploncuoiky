@@ -1,0 +1,933 @@
+/* You can add global styles to this file, and also import other style files */
+
+@keyframes donut-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+:root {
+  --lpx-logo: url('/assets/images/logo/logo-light.png');
+  --lpx-logo-icon: url('/assets/images/logo/logo-light-thumbnail.png');
+}
+.donut {
+  display: inline-block;
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-left-color: #7983ff;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  animation: donut-spin 1.2s linear infinite;
+
+  &.centered {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.abp-logo {
+  background-repeat: no-repeat;
+}
+
+.abp-support {
+  width: 178px;
+  height: 30px;
+  background-image: url('/assets/images/getting-started/abp-support.svg');
+}
+
+.abp-community {
+  width: 215px;
+  height: 30px;
+  background-image: url('/assets/images/getting-started/abp-community.svg');
+}
+
+.abp-blog {
+  width: 142px;
+  height: 30px;
+  background-image: url('/assets/images/getting-started/abp-blog.svg');
+}
+
+.logo-x {
+  width: 20px;
+  height: 20px;
+  background-image: url('/assets/images/getting-started/x.svg');
+}
+
+/* ==================== THEME VARIABLES & GLASSMORPHISM DESIGN SYSTEM ==================== */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+@import "ng-zorro-antd/ng-zorro-antd.min.css";
+
+:root {
+  --bg-app: #f1f5f9;
+  --bg-card: rgba(255, 255, 255, 0.75);
+  --bg-card-hover: rgba(255, 255, 255, 0.92);
+  --bg-input: rgba(255, 255, 255, 0.7);
+  --bg-table-header: rgba(241, 245, 249, 0.75);
+  --bg-table-hover: rgba(226, 232, 240, 0.5);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --border-color: rgba(255, 255, 255, 0.85);
+  --border-light: rgba(226, 232, 240, 0.5);
+  --topbar-bg: rgba(255, 255, 255, 0.75);
+  --sidebar-bg: rgba(15, 23, 42, 0.9);
+
+  /* Glassmorphism Tokens */
+  --glass-blur: blur(20px) saturate(190%);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.8);
+  --glass-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  --glass-card-shadow: 0 16px 40px 0 rgba(31, 38, 135, 0.09), inset 0 1px 2px 0 rgba(255, 255, 255, 0.95);
+}
+
+[data-theme='dark'] {
+  --bg-app: #060911;
+  --bg-card: rgba(15, 23, 42, 0.65);
+  --bg-card-hover: rgba(30, 41, 59, 0.78);
+  --bg-input: rgba(15, 23, 42, 0.65);
+  --bg-table-header: rgba(15, 23, 42, 0.8);
+  --bg-table-hover: rgba(30, 41, 59, 0.65);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --border-color: rgba(255, 255, 255, 0.12);
+  --border-light: rgba(255, 255, 255, 0.06);
+  --topbar-bg: rgba(11, 17, 32, 0.75);
+  --sidebar-bg: rgba(8, 12, 22, 0.88);
+
+  /* Dark Glassmorphism Tokens */
+  --glass-border: 1px solid rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-card-shadow: 0 18px 50px 0 rgba(0, 0, 0, 0.6), inset 0 1px 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Fix dark mode button text colors */
+[data-theme='dark'] .btn-logout {
+  color: #f87171 !important;
+}
+
+html {
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text-primary);
+  background-color: var(--bg-app) !important;
+  transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+
+body, body.bg-light {
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background-color: transparent !important;
+  color: var(--text-primary) !important;
+  font-family: inherit;
+  position: relative;
+  transition: color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Light Mode Ambient Glow Mesh - Fixed Cross-Fade Layer */
+  &::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: -1;
+    background: 
+      radial-gradient(circle at 10% 15%, rgba(99, 102, 241, 0.15) 0%, transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(236, 72, 153, 0.12) 0%, transparent 40%),
+      radial-gradient(circle at 80% 85%, rgba(14, 165, 233, 0.12) 0%, transparent 45%),
+      radial-gradient(circle at 20% 85%, rgba(168, 85, 247, 0.10) 0%, transparent 40%);
+    opacity: 1;
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Dark Mode Ambient Glow Mesh - Fixed Cross-Fade Layer */
+  &::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: -1;
+    background: 
+      radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.22) 0%, transparent 45%),
+      radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.20) 0%, transparent 42%),
+      radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.18) 0%, transparent 45%),
+      radial-gradient(circle at 20% 85%, rgba(236, 72, 153, 0.15) 0%, transparent 42%);
+    opacity: 0;
+    transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+[data-theme='dark'] body::before {
+  opacity: 0;
+}
+
+[data-theme='dark'] body::after {
+  opacity: 1;
+}
+
+/* ==================== GLOBAL OCD-PERFECT SLIM SCROLLBAR ==================== */
+/* 1. Modern Standard (Firefox, Chrome 121+) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+[data-theme='dark'] * {
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* 2. WebKit (Chrome, Edge, Safari, Opera) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+  transition: all 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(59, 130, 246, 0.65);
+}
+
+/* Dark Theme Scrollbar */
+[data-theme='dark'] ::-webkit-scrollbar-track,
+body[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb,
+body[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover,
+body[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.7);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ==================== ANT DESIGN (NG-ZORRO) GLASSMORPHISM ==================== */
+
+/* Glass Table Base (Both Light & Dark) */
+.ant-table {
+  background: var(--bg-card) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+  border: var(--glass-border) !important;
+  border-radius: 1rem !important;
+  overflow: hidden !important;
+  box-shadow: var(--glass-card-shadow) !important;
+  color: var(--text-primary) !important;
+}
+
+.ant-table-thead > tr > th {
+  background: var(--bg-table-header) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+  color: var(--text-secondary) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  font-weight: 600 !important;
+}
+
+.ant-table-tbody > tr > td {
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  border-bottom: 1px solid var(--border-light) !important;
+  transition: background 0.2s ease !important;
+}
+
+.ant-table-tbody > tr.ant-table-row:hover > td,
+.ant-table-tbody > tr:hover > td {
+  background: var(--bg-table-hover) !important;
+}
+
+.ant-table-placeholder {
+  background: var(--bg-card) !important;
+  color: var(--text-muted) !important;
+}
+
+.ant-empty-description {
+  color: var(--text-muted) !important;
+}
+
+/* Glass Card Base */
+.ant-card {
+  background: var(--bg-card) !important;
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+  border: var(--glass-border) !important;
+  box-shadow: var(--glass-card-shadow) !important;
+  border-radius: 1rem !important;
+  color: var(--text-primary) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease !important;
+
+  &:hover {
+    box-shadow: 0 18px 45px 0 rgba(0, 0, 0, 0.12), inset 0 1px 1px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+}
+
+.ant-card-head {
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+.ant-card-head-title {
+  color: var(--text-primary) !important;
+  font-weight: 700 !important;
+}
+
+.ant-statistic-title {
+  color: var(--text-secondary) !important;
+  font-weight: 500 !important;
+}
+
+.ant-statistic-content {
+  color: var(--text-primary) !important;
+  font-weight: 800 !important;
+}
+
+/* Glass Inputs */
+.ant-input {
+  background-color: var(--bg-input) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  color: var(--text-primary) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.625rem !important;
+  transition: all 0.2s ease !important;
+
+  &:focus {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+  }
+}
+
+.ant-input-affix-wrapper {
+  background-color: var(--bg-input) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.625rem !important;
+  color: var(--text-primary) !important;
+
+  .ant-input {
+    background-color: transparent !important;
+  }
+
+  &:focus, &-focused {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+  }
+}
+
+.ant-input::placeholder,
+input::placeholder {
+  color: var(--text-muted) !important;
+}
+
+/* Glass Select */
+.ant-select:not(.ant-select-customize-input) .ant-select-selector {
+  background-color: var(--bg-input) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  color: var(--text-primary) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.625rem !important;
+}
+
+.ant-select-selection-item {
+  color: var(--text-primary) !important;
+}
+
+.ant-select-arrow {
+  color: var(--text-muted) !important;
+}
+
+.ant-select-dropdown {
+  background-color: var(--bg-card) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.875rem !important;
+  box-shadow: var(--glass-card-shadow) !important;
+}
+
+.ant-select-item {
+  color: var(--text-primary) !important;
+  border-radius: 0.375rem !important;
+  margin: 0.125rem 0.25rem !important;
+}
+
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background-color: rgba(59, 130, 246, 0.25) !important;
+  color: #3b82f6 !important;
+  font-weight: 600 !important;
+}
+
+.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background-color: var(--bg-card-hover) !important;
+}
+
+/* Glass Modal */
+.ant-modal-mask {
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  background-color: rgba(0, 0, 0, 0.5) !important;
+}
+
+.ant-modal-content {
+  background: var(--bg-card) !important;
+  backdrop-filter: blur(24px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+  color: var(--text-primary) !important;
+  border: var(--glass-border) !important;
+  border-radius: 1.25rem !important;
+  box-shadow: var(--glass-card-shadow) !important;
+  overflow: hidden !important;
+}
+
+.ant-modal-header {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  padding: 1.25rem 1.5rem !important;
+}
+
+.ant-modal-title {
+  color: var(--text-primary) !important;
+  font-weight: 700 !important;
+  font-size: 1.15rem !important;
+}
+
+.ant-modal-close {
+  color: var(--text-muted) !important;
+  &:hover {
+    color: var(--text-primary) !important;
+  }
+}
+
+.ant-modal-footer {
+  background: var(--bg-table-header) !important;
+  border-top: 1px solid var(--border-color) !important;
+  padding: 1rem 1.5rem !important;
+}
+
+/* Glass Descriptions */
+.ant-descriptions-bordered .ant-descriptions-item-label {
+  background-color: var(--bg-table-header) !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--border-color) !important;
+  font-weight: 600 !important;
+}
+
+.ant-descriptions-bordered .ant-descriptions-item-content {
+  background-color: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-color) !important;
+}
+
+.ant-descriptions-row, .ant-descriptions-view {
+  border-color: var(--border-color) !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden !important;
+}
+
+/* Glass Pagination */
+.ant-pagination-item {
+  background: var(--bg-input) !important;
+  backdrop-filter: blur(8px) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.5rem !important;
+  a {
+    color: var(--text-primary) !important;
+  }
+}
+
+.ant-pagination-item-active {
+  border-color: #3b82f6 !important;
+  background: rgba(59, 130, 246, 0.2) !important;
+  a {
+    color: #3b82f6 !important;
+    font-weight: 700 !important;
+  }
+}
+
+.ant-pagination-prev .ant-pagination-item-link,
+.ant-pagination-next .ant-pagination-item-link {
+  background: var(--bg-input) !important;
+  backdrop-filter: blur(8px) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.5rem !important;
+  color: var(--text-primary) !important;
+}
+
+.ant-pagination-disabled .ant-pagination-item-link {
+  color: var(--text-muted) !important;
+  opacity: 0.4 !important;
+}
+
+/* Glass Popconfirm / Popover */
+.ant-popover-inner {
+  background-color: var(--bg-card) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.875rem !important;
+  box-shadow: var(--glass-card-shadow) !important;
+}
+
+.ant-popover-message, .ant-popover-message-title {
+  color: var(--text-primary) !important;
+}
+
+.ant-popover-arrow-content {
+  background-color: var(--bg-card) !important;
+}
+
+/* Glass Form Labels */
+.ant-form-item-label > label {
+  color: var(--text-secondary) !important;
+  font-weight: 600 !important;
+}
+
+/* Glass Tabs */
+.ant-tabs-tab {
+  color: var(--text-secondary) !important;
+  transition: all 0.2s ease !important;
+}
+
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #3b82f6 !important;
+  font-weight: 700 !important;
+}
+
+.ant-tabs-ink-bar {
+  background: linear-gradient(90deg, #3b82f6, #6366f1) !important;
+  height: 3px !important;
+  border-radius: 2px !important;
+}
+
+.ant-tabs-nav::before {
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+/* Solid Opaque Dropdown Menu & Notification Popovers (Legible Light & Dark) */
+.ant-dropdown-menu {
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0.875rem !important;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+  padding: 0.5rem !important;
+}
+
+[data-theme='dark'] .ant-dropdown-menu,
+[data-theme='dark'] .notif-dropdown-box,
+[data-theme='dark'] .user-popover-card,
+[data-theme='dark'] .notify-dropdown-container,
+[data-theme='dark'] .user-dropdown-container {
+  background: #0f172a !important;
+  border-color: #1e293b !important;
+  color: #f8fafc !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-theme='dark'] .notif-dropdown-box {
+  .notif-header,
+  .notif-item-card,
+  .notif-empty-state {
+    background: #0f172a !important;
+    border-color: #1e293b !important;
+  }
+  .notif-filter-tabs,
+  .notif-dropdown-footer {
+    background: #0b1120 !important;
+    border-color: #1e293b !important;
+  }
+  .notif-item-card {
+    &:hover { background: #1e293b !important; }
+    &.is-unread { background: #172554 !important; }
+    .notif-card-title { color: #f8fafc !important; }
+    .notif-card-desc { color: #cbd5e1 !important; }
+  }
+}
+
+[data-theme='dark'] .notify-dropdown-container {
+  .dropdown-header { border-bottom-color: #1e293b !important; }
+  .notify-item {
+    border-bottom-color: #1e293b !important;
+    &.unread { background: #172554 !important; }
+  }
+}
+
+.ant-dropdown-menu-item {
+  color: var(--text-primary) !important;
+  border-radius: 0.5rem !important;
+  margin: 0.125rem 0 !important;
+  transition: all 0.15s ease !important;
+
+  &:hover {
+    background-color: var(--bg-card-hover) !important;
+    color: #3b82f6 !important;
+  }
+}
+
+.ant-dropdown-menu-item-divider {
+  background-color: var(--border-color) !important;
+}
+
+/* Glass Message Notice */
+.ant-message-notice-content {
+  background-color: var(--bg-card) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+  color: var(--text-primary) !important;
+  border: var(--glass-border) !important;
+  border-radius: 0.75rem !important;
+  box-shadow: var(--glass-card-shadow) !important;
+}
+
+/* ==================== GLOBAL SMOOTH THEME TRANSITION ==================== */
+html,
+body,
+.layout-wrapper,
+.main-container,
+.page-content,
+.topbar,
+.sidebar,
+.user-layout,
+.store-header,
+.store-footer,
+.ant-card,
+.ant-table,
+.ant-table-thead > tr > th,
+.ant-table-tbody > tr > td,
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selector,
+.ant-modal-content,
+.ant-modal-header,
+.ant-modal-footer,
+.ant-pagination-item,
+.ant-pagination-item-link,
+.filter-card,
+.table-card,
+.price-cell,
+.sku-tag,
+.order-tag,
+.customer-name,
+.product-title,
+.product-desc,
+.btn-action,
+.user-profile-btn,
+.ant-descriptions-item-label,
+.ant-descriptions-item-content,
+.ant-dropdown-menu {
+  transition: background-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              border-color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              color 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+              box-shadow 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* ==================== ANT DESIGN BADGE (NG-ZORRO) THEME FIX ==================== */
+.ant-badge-status-text {
+  color: var(--text-primary) !important;
+  font-weight: 500;
+  transition: color 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+[data-theme='dark'] .ant-badge-status-text {
+  color: var(--text-primary) !important;
+}
+
+/* ==================== ANT DESIGN BUTTONS & ACTION ICONS THEME FIX ==================== */
+.ant-btn-text,
+.action-btn {
+  color: var(--text-primary) !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  &.edit-btn,
+  &.view-btn {
+    color: var(--text-secondary) !important;
+
+    &:hover {
+      color: #3b82f6 !important;
+      background: rgba(59, 130, 246, 0.15) !important;
+    }
+  }
+
+  &.delete-btn {
+    color: #ef4444 !important;
+
+    &:hover {
+      color: #dc2626 !important;
+      background: rgba(239, 68, 68, 0.15) !important;
+    }
+  }
+}
+
+[data-theme='dark'] {
+  .ant-btn-text {
+    color: var(--text-primary) !important;
+  }
+
+  .ant-btn-link {
+    color: #60a5fa !important;
+
+    &:hover {
+      color: #93c5fd !important;
+    }
+  }
+
+  .action-btn {
+    &.edit-btn,
+    &.view-btn {
+      color: #93c5fd !important;
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+
+      &:hover {
+        color: #bfdbfe !important;
+        background: rgba(59, 130, 246, 0.28) !important;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.45) !important;
+        border-color: #3b82f6 !important;
+      }
+    }
+
+    &.delete-btn {
+      color: #fca5a5 !important;
+      background: rgba(239, 68, 68, 0.15) !important;
+      border: 1px solid rgba(239, 68, 68, 0.25) !important;
+
+      &:hover {
+        color: #ffffff !important;
+        background: rgba(239, 68, 68, 0.35) !important;
+        box-shadow: 0 0 10px rgba(239, 68, 68, 0.45) !important;
+        border-color: #ef4444 !important;
+      }
+    }
+  }
+
+  /* Tags Neon Glass Theme in Dark Mode */
+  .ant-tag {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text-primary);
+  }
+
+  .ant-tag-blue {
+    color: #60a5fa !important;
+    background: rgba(59, 130, 246, 0.18) !important;
+    border-color: rgba(59, 130, 246, 0.35) !important;
+  }
+
+  .ant-tag-purple {
+    color: #c084fc !important;
+    background: rgba(168, 85, 247, 0.18) !important;
+    border-color: rgba(168, 85, 247, 0.35) !important;
+  }
+
+  .ant-tag-cyan {
+    color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.18) !important;
+    border-color: rgba(56, 189, 248, 0.35) !important;
+  }
+
+  .ant-tag-orange {
+    color: #fb923c !important;
+    background: rgba(251, 146, 60, 0.18) !important;
+    border-color: rgba(251, 146, 60, 0.35) !important;
+  }
+
+  .ant-tag-magenta {
+    color: #f472b6 !important;
+    background: rgba(244, 114, 182, 0.18) !important;
+    border-color: rgba(244, 114, 182, 0.35) !important;
+  }
+
+  .ant-tag-geekblue {
+    color: #818cf8 !important;
+    background: rgba(99, 102, 241, 0.18) !important;
+    border-color: rgba(99, 102, 241, 0.35) !important;
+  }
+
+  .ant-tag-success {
+    color: #34d399 !important;
+    background: rgba(52, 211, 153, 0.18) !important;
+    border-color: rgba(52, 211, 153, 0.35) !important;
+  }
+
+  .ant-tag-warning {
+    color: #fbbf24 !important;
+    background: rgba(251, 191, 36, 0.18) !important;
+    border-color: rgba(251, 191, 36, 0.35) !important;
+  }
+
+  .ant-tag-error {
+    color: #f87171 !important;
+    background: rgba(248, 113, 113, 0.18) !important;
+    border-color: rgba(248, 113, 113, 0.35) !important;
+  }
+
+  .ant-tag-processing {
+    color: #60a5fa !important;
+    background: rgba(59, 130, 246, 0.18) !important;
+    border-color: rgba(59, 130, 246, 0.35) !important;
+  }
+
+  /* Tags & Monospace labels */
+  .sku-tag,
+  .order-tag {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #cbd5e1 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+
+  /* Tooltips */
+  .ant-tooltip-inner {
+    background-color: #1e293b !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+  }
+}
+
+/* Table Footer / Summary */
+.ant-table-footer,
+.ant-table tfoot > tr > td {
+  background: var(--bg-table-header) !important;
+  color: var(--text-primary) !important;
+  border-top: 1px solid var(--border-color) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+/* ==================== SHARED ADMIN & SELLER LAYOUT UTILITIES ==================== */
+.admin-page-container,
+.seller-page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    h2 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary, #0f172a);
+    }
+
+    .desc {
+      margin: 0;
+      color: var(--text-secondary, #64748b);
+    }
+  }
+}
+
+.table-card {
+  background: var(--bg-card, #ffffff);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+/* Shared Order Audit Timeline */
+.order-audit-timeline {
+  display: block;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.audit-step {
+  display: flex;
+  flex-shrink: 0;
+  gap: 12px;
+  min-height: 54px;
+}
+
+.audit-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 14px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+.audit-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.audit-line {
+  width: 2px;
+  flex: 1;
+  background: #e2e8f0;
+  margin-top: 4px;
+}
+
+.audit-body {
+  flex: 1;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #f1f5f9;
+  margin-bottom: 8px;
+}
+
+.audit-step.last-step .audit-body {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.audit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+
+
+
