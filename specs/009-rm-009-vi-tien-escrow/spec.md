@@ -43,3 +43,15 @@ Tại `/seller/vi-tien`, chủ shop theo dõi 4 chỉ số (`Số dư khả dụ
 Tách tiền dự kiến, tạm giữ, khả dụng và đã rút. Nhận lệnh ghi có từ phiên RM-022 khi thanh toán thành công, kiểm tra mã giao dịch duy nhất và xử lý đảo có tham chiếu.
 
 [Mục 10](../../docs/kdexpress-checklist.md#k10) · [Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-009 — Ví shop và escrow**
+
+Theo dõi tiền tạm giữ, khả dụng, giao dịch, rút tiền, hoàn và bồi thường. Sau KDExpress chốt với sàn, owner lập bảng kê DRAFT và APPROVE; hệ thống sàn ghi PAY và ghi có ví shop trong giao dịch. Chống chi trùng.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/ViCuaHangs; Domain/DonHangs/PhienDoiSoat.cs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

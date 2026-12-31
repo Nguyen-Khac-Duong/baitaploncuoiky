@@ -44,3 +44,15 @@ Khi gọi `TaoDonHangTongAsync`, hệ thống kiểm tra bảo mật chống gia
 Checkout gọi RM-019 theo từng shop. Tách giảm giá hàng và Freeship. Lưu phần tài trợ từng bên, phân bổ xuống kiện, giữ và hoàn ngân sách đúng phần. Tổng đơn con khớp đơn tổng, QR, KDpay và COD.
 
 [Mục 03](../../docs/kdexpress-checklist.md#k03) · [Mục 04](../../docs/kdexpress-checklist.md#k04) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-005 — Giỏ hàng và checkout**
+
+Giỏ nhiều shop, chọn món, voucher shop/sàn, báo cước rồi tách DonHangTong thành các DonHang theo shop. Máy chủ tính lại giá, tồn kho, voucher và tổng tiền.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Application/DonHangs/DonHangAppService.cs; angular/src/app/client
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

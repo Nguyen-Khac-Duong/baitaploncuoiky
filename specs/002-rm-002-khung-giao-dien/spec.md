@@ -49,3 +49,15 @@ Route `/vi-kdpay` được tách ra khỏi `KhungKhachHangComponent` thành rout
 Giới hạn đường dẫn theo vai trò và trạng thái hoạt động. Guard phải chặn truy cập chéo trước khi tải dữ liệu, API kiểm tra độc lập.
 
 [Mục 12](../../docs/kdexpress-checklist.md#k12) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-002 — Khung giao diện và bảo vệ tuyến**
+
+Angular standalone, Signals, Reactive Forms. Tách buyer, seller, admin, bưu cục và shipper. Kiểm tra quyền ở cả API và route, không chỉ ẩn nút.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+angular/src/app/app.routes.ts; angular/src/app/he-thong/bao-ve
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

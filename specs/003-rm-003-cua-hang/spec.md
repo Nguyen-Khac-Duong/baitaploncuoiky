@@ -36,3 +36,15 @@ Khách hàng truy cập `/san-pham/:id` để xem đầy đủ mô tả, hình �
 - **FR-002**: API ABP `ICuaHangAppService` cung cấp thông tin Storefront theo `slug` hoặc `id`.
 - **FR-003**: Tích hợp dữ liệu đánh giá thực tế từ `IDanhGiaAppService.GetDanhSachTheoSanPhamAsync`.
 - **FR-004**: Frontend Angular 18 Standalone Components (`CuaHangComponent`, `ChiTietSanPhamComponent`, `ChiTietShopComponent`) dùng Signals.
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-003 — Gian hàng**
+
+Buyer đăng ký shop, admin duyệt/khóa, chủ shop quản lý hồ sơ và ngân hàng, trang công khai theo slug. Cách ly dữ liệu theo CuaHangId và chủ sở hữu.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/CuaHangs; Application/CuaHangs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

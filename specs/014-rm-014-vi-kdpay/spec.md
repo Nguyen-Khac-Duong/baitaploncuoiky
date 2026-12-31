@@ -53,3 +53,15 @@ Tại `/vi-kdpay`, hiển thị rõ số tiền đang chờ Admin duyệt rút n
 Ghi nhận thanh toán có tham chiếu, hoàn theo nguồn đủ điều kiện. Chuyển giữa ví Shop và KDpay bằng giao dịch cân hai vế, không ghi đè số dư cá nhân.
 
 [Mục 10](../../docs/kdexpress-checklist.md#k10) · [Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-014 — Ví KDpay**
+
+Kích hoạt ví, PIN, nạp mô phỏng VietQR, thanh toán, hoàn và rút. Giữ khóa PIN, OTP và duyệt rút theo ngưỡng trong ViKDpayManager; không suy diễn ngưỡng từ giao diện.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/ViKDpays; Application/ViKDpays
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

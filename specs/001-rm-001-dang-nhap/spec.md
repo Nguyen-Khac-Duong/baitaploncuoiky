@@ -30,3 +30,15 @@ Cung cấp các nút đăng nhập nhanh 1-click cho cả 3 vai trò mẫu (Admi
 - **FR-001**: ABP Identity OpenIddict xác thực JWT Token, lưu thông tin phiên qua `XacThucService`.
 - **FR-002**: Tự động tra cứu `CuaHang` theo `ChuSoHuuId` sau khi đăng nhập thành công để quyết định luồng chuyển hướng.
 - **FR-003**: Mã hóa mật khẩu an toàn, thông báo lỗi xác thực thân thiện.
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-001 — Đăng nhập đa vai trò**
+
+Xác thực OAuth/OpenIddict, đăng ký buyer, hồ sơ, đổi mật khẩu, điều hướng theo quyền. ShopStaff mất liên kết shop phải nhận thông báo và được đổi tài khoản, không tự đăng xuất. Tài khoản chủ shop đồng thời có thể mua hàng.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/OpenIddict; Application; angular/src/app/he-thong/dich-vu/xac-thuc.service.ts
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

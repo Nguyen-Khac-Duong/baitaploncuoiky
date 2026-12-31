@@ -37,3 +37,15 @@ Lọc theo đối tác và kỳ, tạo bảng kê, chốt phiên, ghi nhận tha
 - 10.AC3 — Phiên âm không ghi có âm tùy tiện. Excel và màn hình khớp từng dòng cả khi lọc nhiều shop.
 
 [Checklist chính](../../docs/kdexpress-checklist.md#k10) lưu trạng thái thực hiện. Các con số ví dụ là dữ liệu kiểm thử.
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-022 — Đối soát vận chuyển và doanh thu**
+
+Hai luồng độc lập. KDExpress CARRIER_CLEAR với sàn ghi cước và trừ COD một lần, chưa ghi ví shop. Owner DRAFT/APPROVE với sàn mới PAY ví shop. Số chuyển sàn = COD - cước hãng, âm là sàn trả hãng. Không lộ hoa hồng, voucher sàn và tiền shop cho carrier. FEE_PLATFORM/FEE_EXPRESS ở bưu cục; FEE_SHOP do sàn thu lại từ shop sau xác minh, không trả hãng lần hai.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Application/DonHangs/DonHangAppService.cs; Domain/DonHangs/ButToanVanChuyen.cs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

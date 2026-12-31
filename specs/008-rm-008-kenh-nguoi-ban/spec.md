@@ -81,3 +81,15 @@ Chủ shop tạo/tắt các mã giảm giá riêng của shop tại `/seller/vou
 Shop khai địa chỉ lấy và trả, báo sẵn sàng, bàn giao và xác nhận nhận hoàn. Hiển thị hành trình, tài chính, hoạt động và khiếu nại bảng kê.
 
 [Mục 03](../../docs/kdexpress-checklist.md#k03) · [Mục 05](../../docs/kdexpress-checklist.md#k05) · [Mục 08](../../docs/kdexpress-checklist.md#k08) · [Mục 10](../../docs/kdexpress-checklist.md#k10) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-008 — Kênh người bán**
+
+Owner quản lý sản phẩm, đơn, voucher, đánh giá, nhân viên, ví và cài đặt. Nhân viên không xem tài chính. Shop nhận tiền qua đối soát với sàn, KDExpress không chi thẳng ví shop.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+angular/src/app/seller; Application/CuaHangs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

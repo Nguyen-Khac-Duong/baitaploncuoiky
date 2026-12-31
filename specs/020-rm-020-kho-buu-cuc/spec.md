@@ -51,3 +51,15 @@ Mức mô phỏng bằng giá trị hàng sau phần giảm do shop tài trợ. 
 3. Giao thành công chuyển nghĩa vụ giữ kiện sang giữ tiền. Lập phiếu chưa giảm nợ. Bưu cục nhận 3 triệu thì còn −2 triệu, nhận nốt thì về 0. Đối soát shop là bước riêng sau khi đủ điều kiện.
 4. Giao lại qua HAND_IN → IN. Chuyển hoàn qua HAND_IN → RETURN_IN → DISPATCH_RETURN → RETURN_OUT → RETURN_HANDOFF. Shop xác nhận hoặc kiểm định để kết thúc. Kiện trả trước hoặc thu hồi sau giao chỉ theo dõi giá trị hàng khi giữ, không thu khách lần nữa.
 5. Mất kiện cần biên bản và xác nhận của bưu cục. Kho chịu trách nhiệm trước khi nhân viên nhận. Nếu nhân viên đang giữ, KdeLossDebt ghi số COD dương của chiều đi hoặc giá trị hàng với đơn khác. LOSS_RECEIVE ghi nhận đủ bồi thường một lần, tách khỏi quỹ COD và khoản trả shop.
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-020 — Kho và trách nhiệm kiện**
+
+READY → PICKED → IN_WAIT → WAREHOUSE → OUT_WAIT → OUT. COD lấy giữ đến khi bưu cục IN. OUT_WAIT vẫn thuộc kho, COD giao OUT mới nhận trách nhiệm. Trả hàng qua RETURN_IN_WAIT → RETURN_STOCK → RETURN_OUT_WAIT → RETURN_OUT → RETURN_WAIT → RETURNED. Shop xác nhận mới giải phóng trách nhiệm người trả.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/DonHangs/KdExpressManager.cs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

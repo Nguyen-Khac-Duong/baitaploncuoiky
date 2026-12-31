@@ -52,3 +52,15 @@ Mô phỏng bằng tài khoản KDExpress trong môi trường thử nghiệm. S
 Gom kiện theo shop, in tem, phân công COD lấy, quét mã và ghi lý do lấy thất bại. Sự kiện vận đơn phải kiểm tra chặng và nhân viên, hàng qua kho RM-020.
 
 [Mục 05](../../docs/kdexpress-checklist.md#k05) · [Mục 07](../../docs/kdexpress-checklist.md#k07) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-015 — Vận đơn hàng loạt**
+
+CSV dùng mã đơn; backend xác định tiền và đủ điều kiện. Cấp mã KDExpress, bỏ qua đơn hủy/chưa thanh toán/đã cấp, giữ dòng chưa xử lý để báo. Xuất CSV chỉ đơn đủ điều kiện, trả trước COD 0. Tem CODE128.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Application/DonHangs/DonHangAppService.cs; angular/src/app/van-chuyen
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

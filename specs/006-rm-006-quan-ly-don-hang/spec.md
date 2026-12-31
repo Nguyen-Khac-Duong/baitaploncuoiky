@@ -53,3 +53,15 @@ Admin truy cập `/admin/don-hang` để tra cứu, lọc và giám sát toàn b
 Tách trạng thái đơn, vận chuyển, thanh toán, COD, đối soát và trả hàng. Hiển thị hành trình có thời gian, lần giao và nhánh hoàn. Khách chỉ đọc sự kiện công khai của mình.
 
 [Mục 01](../../docs/kdexpress-checklist.md#k01) · [Mục 02](../../docs/kdexpress-checklist.md#k02) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-006 — Đơn hàng**
+
+Đơn tổng giữ phương thức thanh toán, đơn con giữ shop và vận đơn. COD, KDpay, ChuyenKhoan. VietQR hiện là xác nhận mô phỏng của chính buyer, không admin duyệt. Chấp nhận đơn cũ DangXuLy còn chờ xử lý.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/DonHangs; Application/DonHangs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

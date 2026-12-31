@@ -38,3 +38,15 @@ Người bán tại `/seller/don-hang` hoặc Admin tại `/admin/don-hang` xem 
 Tách chuyển hoàn trước giao khỏi trả hàng sau giao. Hàng đi ngược qua RM-020. Kiểm định trước khi cộng tồn và xử lý hoàn tiền, phí, hoa hồng, ngân sách theo bên chịu trách nhiệm.
 
 [Mục 08](../../docs/kdexpress-checklist.md#k08) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-010 — Trả hàng và hoàn tiền**
+
+Buyer yêu cầu, shop xử lý, lấy hàng ngược, kho hoàn, trả shop, shop xác nhận. Hoàn theo phương thức gốc và chứng từ, chống hoàn hai lần. Theo dõi phí hoàn và bên chịu ở sàn.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Application/DonHangs/DonHangAppService.cs; Domain/DonHangs/KdExpressManager.cs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

@@ -35,3 +35,15 @@ Chủ shop truy cập `/seller/danh-gia` để theo dõi các đánh giá về s
 - **FR-001**: Thực thể Domain `DanhGiaSanPham` kế thừa `FullAuditedAggregateRoot<Guid>`.
 - **FR-002**: `DanhGiaManager` xử lý logic xác thực đơn mua và cập nhật điểm trung bình sao.
 - **FR-003**: API ABP `IDanhGiaAppService`: `TaoDanhGiaAsync`, `GetDanhSachTheoSanPhamAsync`, `GetDanhSachTheoShopAsync`, `ShopPhanHoiAsync`.
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-011 — Đánh giá**
+
+Buyer đánh giá đơn hợp lệ, sao và ảnh; shop/nhân viên trả lời trong phạm vi shop. Kiểm tra quyền và quan hệ đơn hàng tại API.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/DanhGias; Application/DanhGias
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

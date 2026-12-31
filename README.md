@@ -1,331 +1,82 @@
-# 🛒 Hệ Thống Sàn Thương Mại Điện Tử Đa Gian Hàng, Ví KDpay & Vận Chuyển KDExpress (`testtttt88`)
+# Marketplace, KDpay và KDExpress
 
-> **Giải pháp Multi-vendor Marketplace hoàn chỉnh** tích hợp **Cổng Ví Điện Tử KDpay (Rút tiền 3 tầng)** và **Hệ thống Vận Chuyển KDExpress (Web Bưu Cục + App Shipper Mobile)**.  
-> **Công nghệ:** ASP.NET Core 10 + ABP Framework (DDD 4 Tầng) · Angular 18+ (Standalone + Signals) · SQL Server · OpenIddict OAuth · Google Gemini AI · Vitest (`47/47` Spec)
+Bản chuyển giao theo mã nguồn ngày 31/12/2026. Mục tiêu là xây lại backend Java Spring Boot, giữ nghiệp vụ và Angular hiện tại. Đây là dự án cá nhân có thanh toán mô phỏng. Tài liệu không khẳng định đã nghiệm thu mọi nhánh hay tích hợp ngân hàng thật.
 
----
+## Nguồn cần chuyển cùng dự án
 
-## 🌟 TỔNG QUAN 6 PHÂN HỆ CHÍNH
+- Toàn bộ specs/ gồm 22 RM và các file kèm theo.
+- angular/src cùng package.json, lockfile, cấu hình Angular và public assets để giữ giao diện.
+- aspnet-core/src để đối chiếu Domain, Application.Contracts, Application, EntityFrameworkCore, HttpApi.Host.
+- aspnet-core/test để chuyển các tình huống nghiệp vụ quan trọng.
+- specs-java/ là tài liệu hỗ trợ có từ trước, phải đối chiếu bản cập nhật RM và code hiện tại khi mâu thuẫn.
+- Không sao chép mật khẩu, khóa dịch vụ, token hoặc dữ liệu cá nhân sang tài liệu công khai.
 
-1. **Cổng Khách Hàng (`/cua-hang`, `/gio-hang`, `/thanh-toan`, `/don-hang-cua-toi`, `/tai-khoan`, `/shop/:slug`):**
-   - Mua sắm đa gian hàng, tìm kiếm & lọc danh mục cây cha-con, xem trang gian hàng riêng theo `slug`, áp mã giảm giá (**Voucher Sàn + Voucher Shop**).
-   - Đặt hàng tách đơn tự động (**Split Order**: `DonHangTong` $\rightarrow$ nhiều `DonHang` theo từng Shop), 3 phương thức thanh toán (**COD**, **VietQR**, **Ví KDpay**), xử lý xung đột tồn kho (`AbpDbConcurrencyException`), hủy đơn hoàn tiền tự động, đổi trả trong 7 ngày, đánh giá 1–5★ kèm ảnh, thông báo `buyer` và **Gemini AI Chatbot**.
-2. **Kênh Người Bán (`/seller` — Phân quyền 2 tầng `Owner` & `ShopStaff`):**
-   - **Chủ Shop (`Owner`):** Toàn quyền quản lý kho hàng, đơn hàng, voucher shop, đánh giá, **Nhân viên Shop (`/seller/nhan-vien`)**, **Ví Doanh Thu & Đối soát Escrow (`/seller/vi-tien`)**, và cài đặt ngân hàng thụ hưởng (`/seller/cai-dat`).
-   - **Nhân viên Shop (`ShopStaff`):** Tài khoản vận hành độc lập (bị chặn khỏi `/cua-hang`, `/vi-kdpay`, `/seller/vi-tien`, `/seller/nhan-vien`, `/seller/cai-dat`), xử lý đơn hàng (ghi vết `NguoiXuLy`), xuất file CSV gửi ĐVVC, thêm/sửa sản phẩm (không được xóa), trả lời đánh giá và tự đổi mật khẩu.
-3. **Cổng Quản Trị Sàn (`/admin` — Role `admin`):**
-   - Phê duyệt/khóa gian hàng & điều chỉnh `%` hoa hồng (`/admin/gian-hang`).
-   - **Kiểm duyệt Sản phẩm (`/admin/san-pham`):** Lọc theo Gian hàng/trạng thái, gỡ ẩn sản phẩm vi phạm hoặc khôi phục (tách quyền không chỉnh sửa trực tiếp hàng của Shop).
-   - **Giám sát Đơn hàng & Audit Log (`/admin/don-hang`):** Lọc theo Gian hàng, đối soát tài chính Escrow, xem Timeline nhật ký thao tác (`NhatKyHoatDongShop`).
-   - **Quản lý Đối tác ĐVVC (`/admin/van-chuyen`):** Xem & khóa/mở tài khoản `CarrierLead` / `CarrierShipper`.
-   - Quản lý cây danh mục (`/admin/danh-muc`), Voucher sàn (`/admin/voucher`), Duyệt lệnh rút tiền `>= 50M` (`/admin/rut-tien`), Quản lý tài khoản (`/admin/tai-khoan`).
-4. **Cổng Ví Điện Tử KDpay (`/vi-kdpay`):**
-   - Kích hoạt ví tường minh, mã PIN 6 số (chống brute-force khóa 5 phút nếu sai 5 lần), nạp tiền VietQR, hoàn tiền hủy/trả đơn và **quy trình rút tiền 3 tầng bảo mật**: `< 10M` (PIN), `10M–<50M` (PIN + Email OTP Gmail SMTP), `>= 50M` hoặc vượt hạn mức ngày (PIN + Email OTP $\rightarrow$ Admin duyệt).
-5. **Hệ Thống Vận Chuyển Độc Lập KDExpress (`/van-chuyen` & `/shipper`):**
-   - **Web Trưởng Bưu Cục (`/van-chuyen` — Role `CarrierLead`):** Đăng ký/đăng nhập bưu cục (`J&T Express`, `GHN`, `Viettel Post`), import CSV cấp mã vận đơn hàng loạt, tạo/khóa/mở/cấp lại mật khẩu Shipper, điều phối Shipper cho đơn, in tem phiếu `CODE128` (`jsbarcode`).
-   - **App Shipper Mobile (`/shipper` — Role `CarrierShipper`):** Mobile shell 4 tab (`Lấy hàng`, `Quét mã`, `Giao hàng`, `Thu hộ COD`), quét mã vạch `CODE128`/QR (`html5-qrcode` + Web Audio API + chống quét đúp 2s + quét ảnh tem), chụp ảnh bằng chứng giao hàng (**POD**), báo hẹn giao lại (`RETRY_DELIVERY`) hoặc hoàn hàng (`DELIVERY_FAILED`), và nộp tiền mặt COD cuối ngày (`NopTienCodAsync`).
-6. **Hệ Thống Kiểm Thử & Spec-Kit (`47/47` Angular Unit Spec + `18` Spec-Kit RM-001..RM-018):**
-   - Toàn bộ 47/47 unit spec Angular (41 Component + 6 Guard/Service/Interceptor) kiểm thử đầy đủ ma trận phân quyền 7 vai trò tại [`xac-thuc.guard.spec.ts`](angular/src/app/he-thong/bao-ve/xac-thuc.guard.spec.ts) và [`xac-thuc.service.spec.ts`](angular/src/app/he-thong/dich-vu/xac-thuc.service.spec.ts).
+## Kiến trúc và quyền
 
----
+Hiện tại dùng ASP.NET Core ABP, SQL Server, OpenIddict và Angular standalone với Signals/Reactive Forms. Java cần thay các chức năng ABP bằng Spring Security, JPA/Hibernate, validation, mapping DTO, audit, soft delete và migration Flyway/Liquibase. Dùng BigDecimal cho tiền, UUID cho định danh, transaction cho nghiệp vụ tiền/kho và khóa/chống ghi trùng.
 
-## 🔐 MA TRẬN PHÂN QUYỀN ĐẦY ĐỦ 7 VAI TRÒ (RBAC)
+Các cổng gồm buyer, seller, admin, /van-chuyen và /shipper. Vai trò gồm buyer, owner, ShopStaff, admin, CarrierLead và CarrierShipper. PICKUP/DELIVERY là nhiệm vụ của shipper. Owner có thể mua hàng. API phải kiểm tra quyền sở hữu dữ liệu. Route guard chỉ là lớp giao diện.
 
-| Vai trò | Định danh / Claim | Route Được Phép | Route Guards (`xac-thuc.guard.ts`) | Quyền Chính & Tách Quyền |
-| :--- | :--- | :--- | :--- | :--- |
-| **Guest** (Khách vãng lai) | Chưa có Token | `/cua-hang`, `/san-pham/:id`, `/shop/:slug`, `/dang-nhap`, `/dang-ky` | `buyerPortalGuard` | Xem sản phẩm, đánh giá, Chatbot AI; bị đẩy về `/dang-nhap` ở mọi route yêu cầu đăng nhập |
-| **Buyer** (Khách hàng) | `vaiTro = 'khach_hang'` | `/cua-hang`, `/gio-hang`, `/thanh-toan`, `/don-hang-cua-toi`, `/vi-kdpay`, `/tai-khoan`, `/seller/dang-ky` | `buyerPortalGuard`, `khachHangGuard`, `sellerGuard` | Mua sắm, áp voucher, thanh toán, đổi trả, đánh giá, dùng Ví KDpay, đăng ký mở gian hàng; bị chặn khỏi `/admin/*` |
-| **Shop Owner** (Chủ Shop) | `CuaHang.ChuSoHuuId == userId` (`Owner`) | `/seller/*` (đầy đủ 9 màn), `/vi-kdpay`, cổng mua sắm (shop khác) | `sellerGuard`, `ownerGuard`, `khachHangGuard`, `buyerPortalGuard` | Quản lý SP, đơn hàng, voucher, nhân viên `Staff`, Ví Escrow, cài đặt ngân hàng; chặn tự mua SP shop mình |
-| **Shop Staff** (Nhân viên Shop) | Role `ShopStaff` (`Staff`) | `/seller/tong-quan`, `/seller/don-hang`, `/seller/san-pham`, `/seller/danh-gia`, `/seller/voucher` | `sellerGuard` (qua), `ownerGuard` / `khachHangGuard` / `buyerPortalGuard` (chặn) | Xử lý đơn (ghi `NguoiXuLy`), xuất CSV ĐVVC, sửa kho SP, trả lời đánh giá; **cấm** xóa SP, xem ví/nhân sự/cài đặt và mua sắm |
-| **CarrierLead** (Trưởng bưu cục) | Role `CarrierLead` | `/van-chuyen` | Tự xác thực tại cổng `/van-chuyen`; bị chặn ở `sellerGuard`, `khachHangGuard`, `buyerPortalGuard`, `adminGuard` | Nhập CSV cấp vận đơn, quản lý đội Shipper, gán đơn, in tem `CODE128`; đăng xuất giữ tại `/van-chuyen` |
-| **CarrierShipper** (Tài xế) | Role `CarrierShipper` | `/shipper` | Tự xác thực tại app `/shipper`; bị chặn ở `sellerGuard`, `khachHangGuard`, `buyerPortalGuard`, `adminGuard` | Quét lấy hàng, giao hàng POD, báo giao lỗi/hoàn hàng, nộp COD; đăng xuất giữ tại `/shipper` |
-| **Platform Admin** (Quản trị sàn) | Role `admin` | `/admin/*` (9 phân hệ quản trị & giám sát), xem `/cua-hang` chế độ giám sát | `adminGuard`; bị chặn ở `sellerGuard`, `khachHangGuard` | Duyệt Shop/Hoa hồng, gỡ/khôi phục SP, giám sát đơn & Audit Log, khóa ĐVVC, duyệt rút `>= 50M`; **cấm** mua/bán hoặc tự sửa SP của Shop |
+Nguồn API chính là Application.Contracts và các AppService. Angular gọi trong he-thong/dich-vu/du-lieu.service.ts, xác thực trong xac-thuc.service.ts. Java phải giữ payload, đường dẫn hoặc thêm adapter tương thích. Xuất OpenAPI từ backend đang chạy và đối chiếu trước khi triển khai. Không giả định tên phương thức C# tự suy ra chính xác mọi URL ABP.
 
----
+## Danh mục 22 RM
 
-## 🛠️ KIẾN TRÚC & CÔNG NGHỆ
+| RM | Phân hệ | Quy tắc hiện tại |
+|---|---|---|
+| [RM-001](specs/001-rm-001-dang-nhap/spec.md) | Đăng nhập đa vai trò | Xác thực OAuth/OpenIddict, đăng ký buyer, hồ sơ, đổi mật khẩu, điều hướng theo quyền. ShopStaff mất liên kết shop phải nhận thông báo và được đổi tài khoản, không tự đăng xuất. Tài khoản chủ shop đồng thời có thể mua hàng. |
+| [RM-002](specs/002-rm-002-khung-giao-dien/spec.md) | Khung giao diện và bảo vệ tuyến | Angular standalone, Signals, Reactive Forms. Tách buyer, seller, admin, bưu cục và shipper. Kiểm tra quyền ở cả API và route, không chỉ ẩn nút. |
+| [RM-003](specs/003-rm-003-cua-hang/spec.md) | Gian hàng | Buyer đăng ký shop, admin duyệt/khóa, chủ shop quản lý hồ sơ và ngân hàng, trang công khai theo slug. Cách ly dữ liệu theo CuaHangId và chủ sở hữu. |
+| [RM-004](specs/004-rm-004-quan-ly-san-pham/spec.md) | Sản phẩm và tồn kho | Shop quản lý sản phẩm, ảnh, giá, danh mục, tồn kho và thông tin kiện. Admin kiểm duyệt, ẩn/khôi phục. Nhân viên được thêm/sửa theo quyền. Chống tồn kho âm khi đặt đồng thời. |
+| [RM-005](specs/005-rm-005-gio-hang/spec.md) | Giỏ hàng và checkout | Giỏ nhiều shop, chọn món, voucher shop/sàn, báo cước rồi tách DonHangTong thành các DonHang theo shop. Máy chủ tính lại giá, tồn kho, voucher và tổng tiền. |
+| [RM-006](specs/006-rm-006-quan-ly-don-hang/spec.md) | Đơn hàng | Đơn tổng giữ phương thức thanh toán, đơn con giữ shop và vận đơn. COD, KDpay, ChuyenKhoan. VietQR hiện là xác nhận mô phỏng của chính buyer, không admin duyệt. Chấp nhận đơn cũ DangXuLy còn chờ xử lý. |
+| [RM-007](specs/007-rm-007-tong-quan-ai/spec.md) | Tổng quan và AI | Dashboard theo vai trò, số liệu từ API; chatbot Gemini dùng cấu hình môi trường. Không nhúng khóa bí mật. AI hỗ trợ tư vấn, không quyết định thanh toán hay tự ghi sổ. |
+| [RM-008](specs/008-rm-008-kenh-nguoi-ban/spec.md) | Kênh người bán | Owner quản lý sản phẩm, đơn, voucher, đánh giá, nhân viên, ví và cài đặt. Nhân viên không xem tài chính. Shop nhận tiền qua đối soát với sàn, KDExpress không chi thẳng ví shop. |
+| [RM-009](specs/009-rm-009-vi-tien-escrow/spec.md) | Ví shop và escrow | Theo dõi tiền tạm giữ, khả dụng, giao dịch, rút tiền, hoàn và bồi thường. Sau KDExpress chốt với sàn, owner lập bảng kê DRAFT và APPROVE; hệ thống sàn ghi PAY và ghi có ví shop trong giao dịch. Chống chi trùng. |
+| [RM-010](specs/010-rm-010-tra-hang-hoan-tien/spec.md) | Trả hàng và hoàn tiền | Buyer yêu cầu, shop xử lý, lấy hàng ngược, kho hoàn, trả shop, shop xác nhận. Hoàn theo phương thức gốc và chứng từ, chống hoàn hai lần. Theo dõi phí hoàn và bên chịu ở sàn. |
+| [RM-011](specs/011-rm-011-danh-gia-san-pham/spec.md) | Đánh giá | Buyer đánh giá đơn hợp lệ, sao và ảnh; shop/nhân viên trả lời trong phạm vi shop. Kiểm tra quyền và quan hệ đơn hàng tại API. |
+| [RM-012](specs/012-rm-012-he-thong-thong-bao/spec.md) | Thông báo và audit | Thông báo đúng buyer/shop/đối tượng, đánh dấu đã đọc. Timeline đơn ghi tác nhân, thời gian và thao tác. Ẩn các chứng từ tài chính khỏi người không có quyền. |
+| [RM-013](specs/013-rm-013-quan-tri-san-admin/spec.md) | Quản trị sàn | Quản lý shop, sản phẩm, đơn, tài khoản, danh mục, voucher, lệnh rút và giám sát. Không bắt admin xác nhận thanh toán VietQR mô phỏng. Sàn phân bổ phí hoàn shop sau xác minh. |
+| [RM-014](specs/014-rm-014-vi-kdpay/spec.md) | Ví KDpay | Kích hoạt ví, PIN, nạp mô phỏng VietQR, thanh toán, hoàn và rút. Giữ khóa PIN, OTP và duyệt rút theo ngưỡng trong ViKDpayManager; không suy diễn ngưỡng từ giao diện. |
+| [RM-015](specs/015-rm-015-van-don-hang-loat/spec.md) | Vận đơn hàng loạt | CSV dùng mã đơn; backend xác định tiền và đủ điều kiện. Cấp mã KDExpress, bỏ qua đơn hủy/chưa thanh toán/đã cấp, giữ dòng chưa xử lý để báo. Xuất CSV chỉ đơn đủ điều kiện, trả trước COD 0. Tem CODE128. |
+| [RM-016](specs/016-rm-016-nhan-vien-shop/spec.md) | Nhân viên shop | Owner tạo/gỡ nhân viên, tài khoản độc lập. Kiểm tra liên kết đang hoạt động. Staff không xem ví, ngân hàng, hoa hồng, bảng kê hoặc quản lý nhân viên. |
+| [RM-017](specs/017-rm-017-app-shipper/spec.md) | App shipper | Hai nhiệm vụ PICKUP và DELIVERY. Lấy theo shop, chọn kiện, ảnh, quét barcode/QR, giao/retry/hoàn, nộp COD theo đơn. Giao nhận hai phía. Không yêu cầu chia ca. |
+| [RM-018](specs/018-rm-018-phan-quyen-giam-sat-san/spec.md) | Phân quyền và giám sát | Buyer, owner, ShopStaff, admin, CarrierLead, CarrierShipper; PICKUP/DELIVERY là nhiệm vụ shipper. Owner có quyền buyer; carrier không thấy hoa hồng/shop thực nhận hoặc được tự trả shop. |
+| [RM-019](specs/019-rm-019-bang-gia-cuoc/spec.md) | Bảng cước | Bưu cục công bố giá theo vùng, trọng lượng, kích thước và dịch vụ hiện có trong BangCuoc. Chụp phiên bản báo giá khi checkout. Chưa có căn cứ khẳng định tính km bản đồ trực tiếp. Freeship shop/sàn vẫn trả đủ cước hãng. |
+| [RM-020](specs/020-rm-020-kho-buu-cuc/spec.md) | Kho và trách nhiệm kiện | READY → PICKED → IN_WAIT → WAREHOUSE → OUT_WAIT → OUT. COD lấy giữ đến khi bưu cục IN. OUT_WAIT vẫn thuộc kho, COD giao OUT mới nhận trách nhiệm. Trả hàng qua RETURN_IN_WAIT → RETURN_STOCK → RETURN_OUT_WAIT → RETURN_OUT → RETURN_WAIT → RETURNED. Shop xác nhận mới giải phóng trách nhiệm người trả. |
+| [RM-021](specs/021-rm-021-quy-cod/spec.md) | Quỹ COD | DELIVERED phát sinh tiền shipper giữ; SUBMIT chỉ lập phiếu. RECEIVE độc lập nhận từng phần; đủ mới DaNopCod và đóng phiếu. EXCESS giữ tiền thừa riêng. Đang giữ hàng chịu ParcelValue kể cả trả trước/COD 0; giao xong chịu COD còn thiếu; LOST ghi nợ bồi thường người đang giữ. Kho chịu kiện tại WAREHOUSE/OUT_WAIT và các chặng hoàn tương ứng. |
+| [RM-022](specs/022-rm-022-doi-soat-ba-ben/spec.md) | Đối soát vận chuyển và doanh thu | Hai luồng độc lập. KDExpress CARRIER_CLEAR với sàn ghi cước và trừ COD một lần, chưa ghi ví shop. Owner DRAFT/APPROVE với sàn mới PAY ví shop. Số chuyển sàn = COD - cước hãng, âm là sàn trả hãng. Không lộ hoa hồng, voucher sàn và tiền shop cho carrier. FEE_PLATFORM/FEE_EXPRESS ở bưu cục; FEE_SHOP do sàn thu lại từ shop sau xác minh, không trả hãng lần hai. |
 
-```text
-[ Angular 18+ Standalone + Signals ] <---> [ ASP.NET Core 10 + ABP Web API ] <---> [ SQL Server ]
-  ├── Buyer Portal (/cua-hang, /gio-hang)          ├── Domain (Entities, Domain Managers, Seeders)
-  ├── Seller Center (/seller/*)                    ├── Application.Contracts (DTOs, Interfaces, Permissions)
-  ├── Admin Supervision (/admin/*)                 ├── Application (AppServices, RBAC, ObjectMapper)
-  ├── KDpay Wallet (/vi-kdpay)                     └── EntityFrameworkCore (DbContext, 19 Migrations)
-  └── KDExpress (/van-chuyen, /shipper)
-```
+## Tiền và trách nhiệm
 
-- **Backend (`aspnet-core`):** Tuân thủ DDD 4 tầng chuẩn ABP Framework (`FullAuditedAggregateRoot<Guid>`, Logic bất biến nằm ở `*Manager`, lỗi nghiệp vụ ném `UserFriendlyException`, phân quyền qua `[Authorize]` & vai trò thực tế).
-- **Frontend (`angular`):** Angular 18+ Standalone Components (`ng-zorro-antd`), quản lý state bằng Signals (`signal`, `computed`, `effect`), Reactive Forms, kỷ luật TypeScript không `any`, thư viện bổ trợ `jsbarcode`, `html5-qrcode`, `@google/genai`.
+DonHangTong giữ buyer, phương thức COD/KDpay/ChuyenKhoan và trạng thái thanh toán. DonHang là đơn theo shop, ChiTietDonHang chụp dữ liệu hàng. Trạng thái bán hàng và chặng logistics là hai trường riêng.
 
----
+Giá trị trách nhiệm kiện dùng ParcelValue, ưu tiên KdeHeld, có đường lùi cho đơn cũ. Giữ hàng thì chịu giá trị hàng cả đơn trả trước hoặc COD 0. Giao thành công giải phóng trách nhiệm hàng và phát sinh COD nếu cần. Nộp phiếu không xóa nợ, bưu cục nhận thực tiền mới giảm nợ. Nhận kho và xuất kho cần xác nhận hai phía, không chuyển trách nhiệm chỉ vì đã phân công.
 
-## 📋 DANH MỤC 18 PHÂN HỆ (SPEC-KIT & ROADMAP)
+Ví dụ khách trả 1.030.000đ, cước 30.000đ. Shipper nộp đủ, bưu cục chốt CARRIER_CLEAR, chuyển sàn 1.000.000đ và ghi cước 30.000đ. Sàn tự tính hoa hồng/voucher và trả shop. Nếu khách được freeship và trả 1.000.000đ, hãng vẫn hưởng 30.000đ, chuyển sàn 970.000đ. Nếu trả trước, sàn giữ tiền và trả cước hãng. Số chuyển sàn âm thể hiện sàn phải trả hãng.
 
-Toàn bộ bộ tài liệu 7 file chuẩn Spec-Kit (`spec.md`, `plan.md`, `tasks.md`, `data-model.md`, `research.md`, `quickstart.md`, `analysis.md`) cho 18 phân hệ nằm trong `specs/` và được tổng hợp tại [`docs/roadmap.md`](docs/roadmap.md):
+Quỹ COD là tổng QuyCod, cước là Cuoc, giao dịch với sàn là PlatformTransfer/ChuyenSan. CARRIER_CLEAR và PAY của sàn không được cùng trừ COD hay cùng ghi cước. Không cộng ba ô tài chính thành tổng tài sản. Ô 1 là COD đang giữ, ô 2 là cước chưa chốt, ô 3 là cước đã chốt sau điều chỉnh. Phí hoàn, tiền thừa, bồi thường và hoàn tiền phải có chứng từ riêng.
 
-| Mã RM | Phân hệ | Thư mục Spec | Trạng thái |
-| :--- | :--- | :--- | :--- |
-| **RM-001** | Đăng nhập & Đăng ký | [`specs/001-rm-001-dang-nhap`](specs/001-rm-001-dang-nhap/spec.md) | ✅ Xong |
-| **RM-002** | Khung giao diện & Bộ lọc phân quyền | [`specs/002-rm-002-khung-giao-dien`](specs/002-rm-002-khung-giao-dien/spec.md) | ✅ Xong |
-| **RM-003** | Cửa hàng & Danh mục sản phẩm | [`specs/003-rm-003-cua-hang`](specs/003-rm-003-cua-hang/spec.md) | ✅ Xong |
-| **RM-004** | Quản lý Sản phẩm (Admin & Kiểm duyệt) | [`specs/004-rm-004-quan-ly-san-pham`](specs/004-rm-004-quan-ly-san-pham/spec.md) | ✅ Xong |
-| **RM-005** | Giỏ hàng, Voucher & Split Order | [`specs/005-rm-005-gio-hang`](specs/005-rm-005-gio-hang/spec.md) | ✅ Xong |
-| **RM-006** | Quản lý Đơn hàng & Đơn hàng của tôi | [`specs/006-rm-006-quan-ly-don-hang`](specs/006-rm-006-quan-ly-don-hang/spec.md) | ✅ Xong |
-| **RM-007** | Tổng quan Báo cáo & Trợ lý ảo AI | [`specs/007-rm-007-tong-quan-ai`](specs/007-rm-007-tong-quan-ai/spec.md) | ✅ Xong |
-| **RM-008** | Kênh Người Bán & Quản lý Gian hàng | [`specs/008-rm-008-kenh-nguoi-ban`](specs/008-rm-008-kenh-nguoi-ban/spec.md) | ✅ Xong |
-| **RM-009** | Ví Doanh Thu & Đối Soát Escrow Shop | [`specs/009-rm-009-vi-tien-escrow`](specs/009-rm-009-vi-tien-escrow/spec.md) | ✅ Xong |
-| **RM-010** | Yêu Cầu Trả Hàng & Hoàn Tiền | [`specs/010-rm-010-tra-hang-hoan-tien`](specs/010-rm-010-tra-hang-hoan-tien/spec.md) | ✅ Xong |
-| **RM-011** | Đánh Giá & Nhận Xét Sản Phẩm | [`specs/011-rm-011-danh-gia-san-pham`](specs/011-rm-011-danh-gia-san-pham/spec.md) | ✅ Xong |
-| **RM-012** | Hệ Thống Thông Báo Đa Kênh | [`specs/012-rm-012-he-thong-thong-bao`](specs/012-rm-012-he-thong-thong-bao/spec.md) | ✅ Xong |
-| **RM-013** | Quản Trị Hệ Thống Sàn (Admin) | [`specs/013-rm-013-quan-tri-san-admin`](specs/013-rm-013-quan-tri-san-admin/spec.md) | ✅ Xong |
-| **RM-014** | Cổng Ví Điện Tử KDpay & Rút Tiền 3 Tầng | [`specs/014-rm-014-vi-kdpay`](specs/014-rm-014-vi-kdpay/spec.md) | ✅ Xong |
-| **RM-015** | Vận Đơn & Xử Lý Đơn Hàng Loạt | [`specs/015-rm-015-van-don-hang-loat`](specs/015-rm-015-van-don-hang-loat/spec.md) | ✅ Xong |
-| **RM-016** | Phân Quyền Nhân Viên Shop (`Owner` & `Staff`) | [`specs/016-rm-016-nhan-vien-shop`](specs/016-rm-016-nhan-vien-shop/spec.md) | ✅ Xong |
-| **RM-017** | KDExpress Portal (`/van-chuyen`) & App Shipper (`/shipper`) | [`specs/017-rm-017-app-shipper`](specs/017-rm-017-app-shipper/spec.md) | ✅ Xong |
-| **RM-018** | Phân Quyền 7 Vai Trò RBAC, Giám Sát Sàn & Phủ Spec 47/47 | [`specs/018-rm-018-phan-quyen-giam-sat-san`](specs/018-rm-018-phan-quyen-giam-sat-san/spec.md) | ✅ Xong |
+Chống trùng bằng khóa nghiệp vụ và unique index (DonHangId, Khoa), IOrderPostingLock và transaction. Không chỉ khóa nút phía client. Đơn/voucher/tồn kho/ví/audit cần cùng commit hoặc rollback theo nghiệp vụ hiện tại.
 
----
+## Đơn cũ và phạm vi mô phỏng
 
-## 📁 CẤU TRÚC THƯ MỤC CHI TIẾT ĐẦY ĐỦ
+Không tự chuyển mọi đơn ChuyenKhoan thành đã thanh toán. Buyer xác nhận VietQR cho đơn mình còn hợp lệ. Đơn hủy loại khỏi vận chuyển. Import CSV dùng mã để đọc lại dữ liệu gốc, không tin số COD trong file. Sổ mới không chứng minh tiền trước thời điểm áp dụng, cần đối chiếu khoản mở đầu và tránh ghi hai lần.
 
-```text
-testtttt88/
-├── README.md                                          # Tài liệu tổng quan, ma trận phân quyền 7 role & hướng dẫn chạy/test
-├── AGENTS.md                                          # Quy tắc kiến trúc DDD 4 tầng & Angular Signals cho AI Agent
-├── CAU_TRUC_THU_MUC.md                                # Sơ đồ chi tiết cây thư mục & phân bổ file toàn dự án
-├── swagger.json                                       # Đặc tả OpenAPI / Swagger API
-├── .agents/                                           # Rules & Skills nội bộ (Graphify AST Impact Analysis, Ponytail)
-│   ├── rules/ponytail.md
-│   └── skills/
-│       ├── plugin.json
-│       ├── graphify/SKILL.md
-│       └── ponytail*/SKILL.md
-├── .specify/                                          # Bộ công cụ & template Spec-Kit
-├── docs/
-│   └── roadmap.md                                     # Lộ trình tổng hợp 18 phân hệ (RM-001 -> RM-018)
-├── specs/                                             # Bộ tài liệu đặc tả 18 phân hệ (mỗi mục gồm 7 file chuẩn Spec-Kit)
-│   ├── 001-rm-001-dang-nhap/ ... 017-rm-017-app-shipper/
-│   └── 018-rm-018-phan-quyen-giam-sat-san/            # Ma trận RBAC 7 vai trò, Giám sát sàn & Spec 47/47
-│
-├── aspnet-core/                                       # BACKEND: ASP.NET Core 10 + ABP Framework (DDD 4 Tầng)
-│   ├── testtttt88.slnx
-│   ├── common.props
-│   ├── NuGet.Config
-│   ├── src/
-│   │   ├── testtttt88.Domain.Shared/                  # Hằng số, Error Codes, MultiTenancy, Localization (24 file ngôn ngữ)
-│   │   │   ├── testtttt88DomainErrorCodes.cs
-│   │   │   ├── testtttt88DomainSharedModule.cs
-│   │   │   ├── testtttt88GlobalFeatureConfigurator.cs
-│   │   │   ├── testtttt88ModuleExtensionConfigurator.cs
-│   │   │   ├── Localization/testtttt88Resource.cs & json (en, vi, ...)
-│   │   │   └── MultiTenancy/MultiTenancyConsts.cs
-│   │   │
-│   │   ├── testtttt88.Domain/                         # TẦNG 1: DOMAIN CORE (Entities, Domain Managers, Data Seeders)
-│   │   │   ├── testtttt88Consts.cs
-│   │   │   ├── testtttt88DomainModule.cs
-│   │   │   ├── CuaHangs/
-│   │   │   │   ├── CuaHang.cs                         # Gian hàng, Slug, Hoa hồng, Chủ sở hữu
-│   │   │   │   ├── CuaHangManager.cs
-│   │   │   │   ├── NhanVienCuaHang.cs                 # Tài khoản phụ ShopStaff gắn theo CuaHangId
-│   │   │   │   ├── NhatKyHoatDongShop.cs              # Nhật ký thao tác Audit Trail (Shop, Staff, ĐVVC, Admin)
-│   │   │   │   └── NhatKyHoatDongShopManager.cs
-│   │   │   ├── DanhMucs/
-│   │   │   │   ├── DanhMuc.cs                         # Cây danh mục ngành hàng cha-con
-│   │   │   │   └── DanhMucManager.cs
-│   │   │   ├── SanPhams/
-│   │   │   │   ├── SanPham.cs                         # Sản phẩm (gắn CuaHangId, DanhMucId, SoftDelete)
-│   │   │   │   └── SanPhamManager.cs
-│   │   │   ├── DonHangs/
-│   │   │   │   ├── DonHangTong.cs                     # Master Order tổng hợp khi đặt đa gian hàng
-│   │   │   │   ├── DonHang.cs                         # Sub-Order theo từng Shop (Escrow, Hoàn trả, POD, COD, Shipper)
-│   │   │   │   ├── ChiTietDonHang.cs                  # Dòng chi tiết mặt hàng trong đơn
-│   │   │   │   ├── NhanVienVanChuyen.cs               # Tài khoản đối tác ĐVVC (CarrierLead / CarrierShipper)
-│   │   │   │   └── DonHangManager.cs
-│   │   │   ├── DanhGias/
-│   │   │   │   ├── DanhGiaSanPham.cs                  # Đánh giá 1-5★, ảnh thực tế, Shop phản hồi
-│   │   │   │   └── DanhGiaManager.cs
-│   │   │   ├── Vouchers/
-│   │   │   │   ├── Voucher.cs                         # Voucher toàn sàn & Voucher gian hàng
-│   │   │   │   └── VoucherManager.cs
-│   │   │   ├── ViCuaHangs/
-│   │   │   │   ├── ViCuaHang.cs                       # Ví Gian hàng (Khả dụng, Tạm giữ Escrow)
-│   │   │   │   ├── GiaoDichVi.cs                      # Ledger biến động ví gian hàng
-│   │   │   │   ├── YeuCauRutTien.cs                   # Lệnh rút tiền chờ đối soát / duyệt >= 50M
-│   │   │   │   └── ViCuaHangManager.cs
-│   │   │   ├── ViKDpays/
-│   │   │   │   ├── ViKDpay.cs                         # Ví điện tử KDpay (Mã PIN 6 số, khóa sai 5 lần, hạn mức ngày)
-│   │   │   │   ├── GiaoDichKDpay.cs                   # Biến động nạp, thanh toán, hoàn tiền, rút 3 tầng
-│   │   │   │   └── ViKDpayManager.cs
-│   │   │   ├── ThongBaos/
-│   │   │   │   └── ThongBao.cs                        # Thông báo phân lập DoiTuong ('buyer' / 'seller')
-│   │   │   ├── OpenIddict/OpenIddictDataSeedContributor.cs
-│   │   │   ├── Settings/                              # testtttt88Settings.cs & testtttt88SettingDefinitionProvider.cs
-│   │   │   └── Data/                                  # ShopDataSeederContributor.cs, DanhMucDataSeederContributor.cs, DbMigrator contracts
-│   │   │
-│   │   ├── testtttt88.Application.Contracts/          # TẦNG 2: HỢP ĐỒNG DTOs, INTERFACES & PERMISSIONS
-│   │   │   ├── CuaHangs/                              # CuaHangDto, ICuaHangAppService, NhanVienCuaHangDto, INhanVienCuaHangAppService, NhatKyHoatDongShopDto
-│   │   │   ├── DanhMucs/                              # DanhMucDto, IDanhMucAppService
-│   │   │   ├── SanPhams/                              # SanPhamDto, CreateUpdateSanPhamDto, ISanPhamAppService
-│   │   │   ├── DonHangs/                              # DonHangDto, ChiTietDonHangDto, IDonHangAppService, INhanVienVanChuyenAppService
-│   │   │   ├── DanhGias/                              # DanhGiaDto, IDanhGiaAppService
-│   │   │   ├── Vouchers/                              # VoucherDto, IVoucherAppService
-│   │   │   ├── ViCuaHangs/                            # ViCuaHangDto, IViCuaHangAppService
-│   │   │   ├── ViKDpays/                              # ViKDpayDto, IViKDpayAppService
-│   │   │   ├── ThongBaos/                             # ThongBaoDto, IThongBaoAppService
-│   │   │   └── Permissions/                           # testtttt88Permissions.cs & testtttt88PermissionDefinitionProvider.cs
-│   │   │
-│   │   ├── testtttt88.Application/                    # TẦNG 3: APPLICATION SERVICES & RBAC LOGIC
-│   │   │   ├── testtttt88AppService.cs & testtttt88ApplicationMappers.cs & testtttt88ApplicationModule.cs
-│   │   │   ├── CuaHangs/CuaHangAppService.cs & NhanVienCuaHangAppService.cs
-│   │   │   ├── DanhMucs/DanhMucAppService.cs
-│   │   │   ├── SanPhams/SanPhamAppService.cs          # Chặn Admin UpdateAsync; hỗ trợ GetAdminAllListAsync & KhoiPhucSanPhamAsync
-│   │   │   ├── DonHangs/DonHangAppService.cs & NhanVienVanChuyenAppService.cs
-│   │   │   ├── DanhGias/DanhGiaAppService.cs
-│   │   │   ├── Vouchers/VoucherAppService.cs
-│   │   │   ├── ViCuaHangs/ViCuaHangAppService.cs
-│   │   │   ├── ViKDpays/ViKDpayAppService.cs
-│   │   │   └── ThongBaos/ThongBaoAppService.cs
-│   │   │
-│   │   ├── testtttt88.EntityFrameworkCore/            # TẦNG 4: INFRASTRUCTURE (DbContext, Fluent API, Migrations)
-│   │   │   ├── EntityFrameworkCore/                   # testtttt88DbContext.cs, Factory, SchemaMigrator, EntityExtensionMappings
-│   │   │   └── Migrations/                            # 19 Migration EF Core (Initial -> Added_Shop_And_Order_AuditLog) + ModelSnapshot
-│   │   │
-│   │   ├── testtttt88.HttpApi/                        # Controllers tùy biến (TepTinController.cs upload ảnh/POD, testtttt88Controller.cs)
-│   │   ├── testtttt88.HttpApi.Client/                 # HTTP Client Proxy module
-│   │   ├── testtttt88.DbMigrator/                     # Console tool chạy EF Core Migration & Data Seed
-│   │   └── testtttt88.HttpApi.Host/                   # Web API Host, OpenIddict, Auth/GoogleExtensionGrant.cs, HomeController.cs, appsettings*.json, wwwroot/uploads/
-│   │
-│   └── test/                                          # BACKEND TEST PROJECTS (xUnit + Shouldly)
-│       ├── testtttt88.TestBase/                       # FakeCurrentPrincipalAccessor.cs, TestDataSeedContributor.cs
-│       ├── testtttt88.Domain.Tests/                   # DonHangManagerTests.cs, SanPhamManagerTests.cs, SampleDomainTests.cs
-│       ├── testtttt88.Application.Tests/              # SampleAppServiceTests.cs
-│       ├── testtttt88.EntityFrameworkCore.Tests/      # EfCoreDonHangManagerTests.cs, EfCoreSanPhamManagerTests.cs, EfCoreSampleAppServiceTests.cs
-│       └── testtttt88.HttpApi.Client.ConsoleTestApp/
-│
-└── angular/                                           # FRONTEND: Angular 18+ Standalone, Signals & Vitest (47/47 Specs)
-    ├── angular.json                                   # Cấu hình build & assets (@ant-design/icons-angular inline-svg)
-    ├── package.json & tsconfig*.json & vitest.config.ts
-    ├── .eslintrc.json & .prettierrc & start.ps1
-    └── src/
-        ├── main.ts & index.html & styles.scss         # Theme Light/Dark, Glass Tokens & Solid Dropdown Overrides
-        ├── test-setup.ts                              # Thiết lập môi trường Vitest + Angular TestBed
-        ├── environments/                              # environment.ts & environment.prod.ts
-        ├── assets/images/                             # Hình ảnh logo & tài nguyên tĩnh
-        └── app/
-            ├── app.component.ts & .spec.ts
-            ├── app.config.ts & app.routes.ts & route.provider.ts
-            │
-            ├── he-thong/                              # 🛡️ HẠ TẦNG AUTH, GUARDS, INTERCEPTOR & SERVICES (100% có .spec.ts)
-            │   ├── bao-ve/
-            │   │   ├── xac-thuc.guard.ts              # 5 Guards: adminGuard, sellerGuard, ownerGuard, khachHangGuard, buyerPortalGuard
-            │   │   └── xac-thuc.guard.spec.ts         # Spec ma trận kiểm thử đầy đủ 7 Vai trò
-            │   ├── chan-bat/
-            │   │   ├── xac-thuc.interceptor.ts        # Tự động gắn Authorization: Bearer <token> về API Backend
-            │   │   └── xac-thuc.interceptor.spec.ts
-            │   ├── dich-vu/
-            │   │   ├── xac-thuc.service.ts & .spec.ts # Auth OpenIddict, Google Grant, Role predicates (6 roles), Sổ địa chỉ
-            │   │   ├── du-lieu.service.ts & .spec.ts  # Client REST API Gateway cho toàn bộ phân hệ
-            │   │   ├── giao-dien.service.ts & .spec.ts# Theme Sáng/Tối reactive signal
-            │   │   └── thong-bao.service.ts & .spec.ts# Hệ thống toast notification
-            │   └── tien-ich/loi-api.helper.ts         # Chuẩn hóa trích xuất thông báo lỗi ABP
-            │
-            ├── auth/                                  # 🔐 ĐĂNG NHẬP & ĐĂNG KÝ ĐA VAI TRÒ
-            │   └── dang-nhap/dang-nhap.component.{ts,html,scss,spec.ts}
-            │
-            ├── client/                                # 🛒 CỔNG KHÁCH HÀNG & VÍ KDPAY
-            │   ├── layout/khung-khach-hang.component.{ts,html,scss,spec.ts}
-            │   ├── cua-hang/cua-hang.component.{ts,html,scss,spec.ts}
-            │   ├── chi-tiet-san-pham/chi-tiet-san-pham.component.{ts,html,scss,spec.ts}
-            │   ├── chi-tiet-shop/chi-tiet-shop.component.{ts,html,scss,spec.ts}
-            │   ├── gio-hang/gio-hang.component.{ts,html,scss,spec.ts}
-            │   ├── thanh-toan/thanh-toan.component.{ts,html,scss,spec.ts}
-            │   ├── don-hang-cua-toi/don-hang-cua-toi.component.{ts,html,scss,spec.ts}
-            │   ├── tai-khoan/tai-khoan.component.{ts,html,scss,spec.ts}
-            │   └── vi-kdpay/vi-kdpay.component.{ts,html,scss,spec.ts}
-            │
-            ├── seller/                                # 🏪 KÊNH NGƯỜI BÁN (OWNER & SHOPSTAFF)
-            │   ├── seller.component.{ts,html,scss,spec.ts}
-            │   ├── layout/khung-seller.component.{ts,html,scss,spec.ts}
-            │   ├── services/
-            │   │   ├── seller-state.service.ts & .spec.ts  # Signal phân quyền Owner/Staff & auto reset khi đổi tài khoản
-            │   │   └── nhat-ky-helper.ts                   # Helper định dạng Timeline Nhật ký hoạt động
-            │   ├── tong-quan/seller-tong-quan.component.{ts,html,scss,spec.ts}
-            │   ├── san-pham/seller-san-pham.component.{ts,html,scss,spec.ts}
-            │   ├── don-hang/seller-don-hang.component.{ts,html,scss,spec.ts}
-            │   ├── voucher/seller-voucher.component.{ts,html,scss,spec.ts}
-            │   ├── danh-gia/seller-danh-gia.component.{ts,html,scss,spec.ts}
-            │   ├── nhan-vien/seller-nhan-vien.component.{ts,html,scss,spec.ts}
-            │   ├── vi-tien/seller-vi-tien.component.{ts,html,scss,spec.ts}
-            │   ├── cai-dat/seller-cai-dat.component.{ts,html,scss,spec.ts}
-            │   └── dang-ky/seller-dang-ky.component.{ts,html,scss,spec.ts}
-            │
-            ├── admin/                                 # 👑 CỔNG QUẢN TRỊ & GIÁM SÁT SÀN (PLATFORM ADMIN)
-            │   ├── components/
-            │   │   ├── header/header.component.{ts,html,scss,spec.ts}
-            │   │   └── sidebar/sidebar.component.{ts,html,scss,spec.ts}
-            │   ├── layout/khung-chinh.component.{ts,html,scss,spec.ts}
-            │   ├── tong-quan/tong-quan.component.{ts,html,scss,spec.ts}
-            │   ├── danh-muc/danh-muc.component.{ts,html,scss,spec.ts}
-            │   ├── gian-hang/gian-hang.component.{ts,html,scss,spec.ts}
-            │   ├── san-pham/san-pham.component.{ts,html,scss,spec.ts}
-            │   ├── don-hang/don-hang.component.{ts,html,scss,spec.ts}
-            │   ├── van-chuyen/admin-van-chuyen.component.{ts,html,scss,spec.ts}
-            │   ├── voucher/admin-voucher.component.{ts,html,scss,spec.ts}
-            │   ├── rut-tien/rut-tien.component.{ts,html,scss,spec.ts}
-            │   └── tai-khoan/tai-khoan.component.{ts,html,scss,spec.ts}
-            │
-            ├── van-chuyen/                            # 🚚 CỔNG KDEXPRESS (CARRIERLEAD & CARRIERSHIPPER)
-            │   ├── van-chuyen-portal.component.{ts,html,scss,spec.ts}   # Web Bưu Cục (/van-chuyen)
-            │   └── shipper-app.component.{ts,html,scss,spec.ts}         # App Shipper Mobile (/shipper)
-            │
-            ├── components/chat-bot/chat-bot.component.{ts,html,css,spec.ts}
-            ├── services/
-            │   ├── gemini.service.ts & .spec.ts
-            │   └── mock-products.ts
-            ├── shared/
-            │   ├── mo-hinh/du-lieu.model.ts           # Toàn bộ TypeScript Interfaces (không dùng any)
-            │   └── components/toast-container/toast-container.component.{ts,html,scss,spec.ts}
-            └── home/                                  # Route phụ trợ mặc định của ABP
-                └── home.routes.ts & home.component.{ts,html,scss,spec.ts}
-```
+Dự án hiện mô phỏng VietQR và ghi nhận thanh toán, không phải kết nối ngân hàng thật. Bảng cước hiện dùng vùng/cân nặng/kích thước, không khẳng định đã có định tuyến km. Các bảng/tiện ích ca còn trong code là di sản, luồng vận hành không bắt buộc chia ca. Các đơn đã quyết toán cũ dùng quy tắc tương thích CarrierCleared.
 
----
+## Hướng dẫn cho AI ở dự án Java
 
-## ⚡ HƯỚNG DẪN CÀI ĐẶT, CHẠY & KIỂM THỬ
+1. Đọc README, 22 spec.md và khối cập nhật CURRENT-BASELINE ở cuối mỗi RM. Khi tài liệu cũ khác bản cập nhật, dùng bản cập nhật và đối chiếu code.
+2. Giữ Angular hoặc sao chép đầy đủ template, SCSS, assets và luồng nếu dựng UI khác.
+3. Lập mapping entity/DTO/API, quyền, trạng thái, lỗi nghiệp vụ và transaction trước khi viết Java. ExtraProperties Kde* chứa dữ liệu thật, cần chuyển có chủ đích sang cột hoặc JSON.
+4. Làm lần lượt auth, shop/catalog, checkout/voucher, đơn/hoàn, ví, logistics/COD, đối soát và audit.
+5. Chuyển tình huống kiểm thử cốt lõi về phân quyền, tồn kho đồng thời, trả trước, freeship, bàn giao hai phía, COD từng phần, đối soát/hoàn tiền chống trùng. Chỉ kiểm tra phần thay đổi theo yêu cầu người dùng.
+6. Dùng database riêng trong quá trình dựng. Migration dữ liệu cũ phải giữ UUID, liên kết, số dư, lịch sử và chứng từ.
 
-### 1. Cập nhật Database & Khởi chạy Backend (.NET)
-```bash
-cd aspnet-core/src/testtttt88.EntityFrameworkCore
-dotnet ef database update
+README này là bản đồ chuyển giao. Muốn tái tạo sát toàn bộ giao diện, API và trường dữ liệu phải chuyển cả mã nguồn và 22 RM đi cùng, không dùng README làm nguồn duy nhất.
 
-cd ../testtttt88.HttpApi.Host
-dotnet run
-```
-- **API & Swagger UI:** `https://localhost:44351/swagger`
+## Chạy và kiểm tra
 
-### 2. Cài đặt & Khởi chạy Frontend (Angular)
-```bash
-cd angular
-npm install --legacy-peer-deps
-npm start
-```
-- **Sàn Mua Sắm & Seller & Admin:** `http://localhost:4200`
-- **Cổng Bưu Cục KDExpress (`CarrierLead`):** `http://localhost:4200/van-chuyen`
-- **App Điện Thoại Shipper (`CarrierShipper`):** `http://localhost:4200/shipper`
+Angular dùng lệnh trong angular/package.json. Backend chạy từ aspnet-core/src/testtttt88.HttpApi.Host bằng dotnet run, migration qua DbMigrator. Cổng API cục bộ hiện tại là 44351, frontend 4200. Chỉ chạy một backend trên cùng cổng. Java dùng cấu hình môi trường riêng, không ghi bí mật vào repository.
 
-### 3. Chạy Kiểm Thử & Kiểm Tra Chất Lượng Code
-```bash
-# Kiểm thử đơn vị Frontend (Vitest — 47/47 spec files)
-cd angular
-npx ng test --watch=false
-
-# Kiểm tra lint TypeScript & Template Angular
-npx ng lint
-
-# Build Frontend kiểm tra lỗi biên dịch
-npx ng build --configuration=development
-
-# Build Backend kiểm tra lỗi biên dịch .NET
-cd ../aspnet-core
-dotnet build src/testtttt88.HttpApi.Host/testtttt88.HttpApi.Host.csproj --no-restore
-```
+Lần cập nhật tài liệu này kiểm tra đủ 22 khối cập nhật và liên kết RM nội bộ. Không chạy lại build/test ứng dụng vì chỉ thay Markdown.

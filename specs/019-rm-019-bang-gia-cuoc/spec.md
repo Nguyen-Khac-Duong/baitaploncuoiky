@@ -37,3 +37,15 @@ Báo giá nhận shop, điểm nhận, dòng sản phẩm và dịch vụ. Trả
 - 03.AC3 — Đơn trả trước đủ tiền gồm cước có số cần thu khi giao bằng 0.
 
 [Checklist chính](../../docs/kdexpress-checklist.md#k03) lưu trạng thái thực hiện. Các con số ví dụ là dữ liệu kiểm thử.
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-019 — Bảng cước**
+
+Bưu cục công bố giá theo vùng, trọng lượng, kích thước và dịch vụ hiện có trong BangCuoc. Chụp phiên bản báo giá khi checkout. Chưa có căn cứ khẳng định tính km bản đồ trực tiếp. Freeship shop/sàn vẫn trả đủ cước hãng.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/DonHangs/CuocVanChuyen.cs; Application/DonHangs/DonHangAppService.Cuoc.cs
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

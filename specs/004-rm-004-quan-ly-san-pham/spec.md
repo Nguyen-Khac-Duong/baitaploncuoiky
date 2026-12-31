@@ -37,3 +37,15 @@ Admin mở modal thêm mới hoặc chỉnh sửa sản phẩm với Reactive Fo
 Bổ sung gram và ba kích thước cm cho sản phẩm. Kiểm tra số dương và cảnh báo sản phẩm cũ thiếu dữ liệu trước báo giá RM-019.
 
 [Mục 03](../../docs/kdexpress-checklist.md#k03) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-004 — Sản phẩm và tồn kho**
+
+Shop quản lý sản phẩm, ảnh, giá, danh mục, tồn kho và thông tin kiện. Admin kiểm duyệt, ẩn/khôi phục. Nhân viên được thêm/sửa theo quyền. Chống tồn kho âm khi đặt đồng thời.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/SanPhams; Application/SanPhams
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

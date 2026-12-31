@@ -38,3 +38,15 @@
 Ràng buộc theo ID bưu cục, shop và nhiệm vụ. Không dựa riêng vào tên hãng. Chặn người nộp tự duyệt và truy cập chéo đơn, ảnh, báo cáo, API và kênh thời gian thực.
 
 [Mục 01](../../docs/kdexpress-checklist.md#k01) · [Mục 12](../../docs/kdexpress-checklist.md#k12) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-018 — Phân quyền và giám sát**
+
+Buyer, owner, ShopStaff, admin, CarrierLead, CarrierShipper; PICKUP/DELIVERY là nhiệm vụ shipper. Owner có quyền buyer; carrier không thấy hoa hồng/shop thực nhận hoặc được tự trả shop.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Application.Contracts/Permissions; angular/src/app/he-thong/bao-ve
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

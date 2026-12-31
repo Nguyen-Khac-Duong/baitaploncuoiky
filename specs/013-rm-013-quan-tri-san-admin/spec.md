@@ -42,3 +42,15 @@ Admin truy cập `/admin/rut-tien` để xem tất cả yêu cầu rút tiền �
 Quản lý tỷ lệ hoa hồng mặc định 5% trên cơ sở tiền hàng, ngân sách và chi thực tế. Tách doanh thu đã thu, chờ thu và công nợ KDExpress. Không mặc định tạo ví Admin.
 
 [Mục 04](../../docs/kdexpress-checklist.md#k04) · [Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-013 — Quản trị sàn**
+
+Quản lý shop, sản phẩm, đơn, tài khoản, danh mục, voucher, lệnh rút và giám sát. Không bắt admin xác nhận thanh toán VietQR mô phỏng. Sàn phân bổ phí hoàn shop sau xác minh.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+angular/src/app/admin; Application
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

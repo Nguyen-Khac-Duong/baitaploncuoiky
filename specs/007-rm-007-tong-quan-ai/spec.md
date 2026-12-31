@@ -40,3 +40,15 @@ Hộp thoại Chatbot AI Gemini nổi ở góc màn hình phục vụ tư vấn 
 Báo cáo theo ngày, tháng, năm từ chứng từ đã chốt. Lọc theo đối tác, mở tới dòng đối soát và phân biệt doanh thu với tiền đang giữ hộ.
 
 [Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-007 — Tổng quan và AI**
+
+Dashboard theo vai trò, số liệu từ API; chatbot Gemini dùng cấu hình môi trường. Không nhúng khóa bí mật. AI hỗ trợ tư vấn, không quyết định thanh toán hay tự ghi sổ.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+angular/src/app; Application
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).

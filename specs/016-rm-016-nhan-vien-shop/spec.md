@@ -61,3 +61,15 @@ Mọi thao tác xử lý đơn hàng (`DoiTrangThaiAsync`, `TaoVanDonHangLoatAsy
 Tách quyền chuẩn bị, bàn giao, nhận hoàn và xem tài chính của Owner và Staff. Nhân viên không có quyền tài chính không được truy cập bảng kê bằng ID.
 
 [Mục 05](../../docs/kdexpress-checklist.md#k05) · [Mục 08](../../docs/kdexpress-checklist.md#k08) · [Mục 12](../../docs/kdexpress-checklist.md#k12) · [Các việc cần làm](tasks.md)
+
+<!-- CURRENT-BASELINE-2026-12-31 -->
+## Bản cập nhật đối chiếu mã nguồn ngày 31/12/2026
+
+**RM-016 — Nhân viên shop**
+
+Owner tạo/gỡ nhân viên, tài khoản độc lập. Kiểm tra liên kết đang hoạt động. Staff không xem ví, ngân hàng, hoa hồng, bảng kê hoặc quản lý nhân viên.
+
+Nguồn đối chiếu trong aspnet-core/src/testtttt88 hoặc Angular
+Domain/CuaHangs/NhanVienCuaHang.cs; angular/src/app/seller
+
+Phần cập nhật này thay thế nội dung cũ mâu thuẫn về nghiệp vụ. Các kịch bản còn phù hợp phía trên được giữ lại. Trạng thái thực hiện cần đối chiếu code và kiểm thử, không suy ra nghiệm thu toàn hệ thống từ nhãn Completed hoặc Chưa nghiệm thu cũ. Quy tắc xuyên phân hệ và hướng chuyển Java nằm tại [README](../../README.md).
