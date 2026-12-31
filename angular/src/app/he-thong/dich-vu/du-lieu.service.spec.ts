@@ -73,6 +73,21 @@ describe('DuLieuService', () => {
     httpMock.verify();
   });
 
+  it('đặt mã đơn trên đường dẫn ảnh kiện và chặng ở query theo Swagger', () => {
+    service.anhKien('order1', true).subscribe();
+    const request = httpMock.expectOne(r => r.urlWithParams.endsWith('/api/app/don-hang/anh-kien/order1?layHang=true'));
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob());
+  });
+
+  it('gửi mã shop trên đường dẫn lấy voucher của shop', () => {
+    const id = '9d682370-9fc2-457a-bd9a-b119e8dec0ab';
+    service.getDanhSachVoucherShop(id).subscribe();
+    const req = httpMock.expectOne(r => r.urlWithParams.endsWith('/api/app/voucher/danh-sach-voucher-shop/' + id));
+    expect(req.request.method).toBe('GET');
+    req.flush([]);
+  });
+
   it('nên khởi tạo service thành công với dữ liệu từ API backend', () => {
     service.getDanhSachSanPham().subscribe(sanPham => {
       expect(sanPham.length).toBe(1);

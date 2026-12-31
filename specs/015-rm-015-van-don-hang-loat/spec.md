@@ -28,21 +28,27 @@ Nhân viên shop tick chọn nhiều đơn ở trạng thái `cho_lay_hang` $\ri
 1. **Given** nhân viên chọn 5 đơn `cho_lay_hang`, **When** bấm "In phiếu giao hàng hàng loạt", **Then** mở giao diện xem trước & in 5 phiếu tem vận đơn có đầy đủ `MaVanDon` và số tiền COD chính xác.
 
 ### User Story 3 - Đồng Bộ Trạng Thái Tự Động Từ Shipper / Webhook ĐVVC (Priority: P1)
-Khi shipper J&T đến kho quét mã vận đơn hoặc giao hàng cho khách, J&T bắn tín hiệu Webhook về Endpoint của Sàn (`WebhookVanChuyenAsync`) để tự động chuyển trạng thái đơn hàng mà Shop không cần bấm tay:
-- **`PICKED_UP` (Shipper đã lấy hàng):** Chuyển `cho_lay_hang` $\rightarrow$ `dang_giao` (kèm `ThoiGianLayHang` và thông báo Buyer).
-- **`DELIVERED` (Giao thành công):** Chuyển `dang_giao` $\rightarrow$ `hoan_thanh`, tự động quyết toán Escrow sang Ví Shop (`DaQuyetToan = true`) và mời Buyer đánh giá.
-- **`DELIVERY_FAILED` / `RETURNED` (Khách bom hàng / Hoàn về kho):** Chuyển về `da_huy` (hoặc trạng thái hoàn), hoàn tồn kho sản phẩm, trừ Escrow shop và hoàn tiền Ví KDpay nếu khách đã trả trước.
+KDExpress xử lý các sự kiện từ nhân viên đúng nhiệm vụ, có mã sự kiện để chống lặp.
+- **PICKED_UP** xác nhận COD lấy đang giữ kiện. Bắt buộc nhập và xuất kho trước khi giao.
+- **DELIVERED** ghi giao thành công và nợ COD nếu có. Chờ phiên RM-022.
+- **DELIVERY_FAILED** ghi thất bại và chuyển nhánh giao lại hoặc hoàn qua RM-020. Chưa trả tồn hoặc hoàn tiền tại bước này.
 
-Để phục vụ demo/kiểm thử không cần API Key thật của J&T, cung cấp thêm **Bảng Mô Phỏng Shipper J&T** (dành cho Admin hoặc nút test nhanh theo `MaVanDon`) gọi thẳng endpoint Webhook này.
+Mô phỏng bằng tài khoản KDExpress trong môi trường thử nghiệm. Shop không được tự phát sự kiện giao hàng.
 
 **Acceptance Scenarios**:
-1. **Given** đơn hàng đang ở trạng thái `cho_lay_hang` với `MaVanDon = JT123456`, **When** J&T Webhook gửi sự kiện `PICKED_UP`, **Then** đơn tự động chuyển `dang_giao` và lưu thời gian lấy hàng.
-2. **Given** đơn đang `dang_giao`, **When** J&T Webhook gửi sự kiện `DELIVERED`, **Then** đơn chuyển `hoan_thanh` và quyết toán tiền thực nhận vào Ví Khả Dụng của Shop.
+1. Nhận sự kiện lấy hàng hợp lệ thì lưu giờ, người giữ và trạng thái chờ nhập kho.
+2. Khi giao thành công chỉ cập nhật giao và nghĩa vụ thu. Số dư khả dụng giữ nguyên.
 
 ---
 
 ## Requirements & Backend Integration
 - **FR-001**: Bổ sung vào Entity `DonHang`: `DonViVanChuyen` (`string?`), `MaVanDon` (`string?`), `ThoiGianLayHang` (`DateTime?`), `NguoiXuLy` (`string?`), và hằng số trạng thái `TrangThaiChoLayHang = "cho_lay_hang"`.
 - **FR-002**: `IDonHangAppService`: bổ sung `TaoVanDonHangLoatAsync(TaoVanDonHangLoatDto)` và `XuLyWebhookVanChuyenAsync(WebhookVanChuyenDto)`.
-- **FR-003**: Frontend `SellerDonHangComponent`: thêm tab **`Chờ lấy hàng (cho_lay_hang)`**, checkbox chọn nhiều đơn, nút **Tạo vận đơn hàng loạt**, **In phiếu hàng loạt**, và **Cổng mô phỏng Webhook J&T** (ở Admin/Seller test).
-- **FR-004**: Cập nhật Buyer `/don-hang-cua-toi`: hiển thị thêm bước `Chờ lấy hàng` và `Mã vận đơn J&T` để khách theo dõi hành trình; giữ nguyên quy tắc Buyer chỉ tự hủy được khi `cho_xu_ly` (đã tạo vận đơn `cho_lay_hang` hoặc `dang_giao` không được tự hủy ngang).
+- **FR-003**: Shop chọn nhiều đơn, tạo và in tem hàng loạt, xem danh sách chờ lấy. Chỉ nhân viên được phân công mới cập nhật giao nhận.
+- **FR-004**: Khách xem mã vận đơn KDExpress, chặng thực và sự kiện công khai. Chỉ tự hủy khi chờ xử lý.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Gom kiện theo shop, in tem, phân công COD lấy, quét mã và ghi lý do lấy thất bại. Sự kiện vận đơn phải kiểm tra chặng và nhân viên, hàng qua kho RM-020.
+
+[Mục 05](../../docs/kdexpress-checklist.md#k05) · [Mục 07](../../docs/kdexpress-checklist.md#k07) · [Các việc cần làm](tasks.md)

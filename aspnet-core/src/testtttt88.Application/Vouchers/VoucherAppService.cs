@@ -46,7 +46,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         return await _cuaHangRepository.FindAsync(staff.CuaHangId);
     }
 
-    private static VoucherDto MapToDto(Voucher x, string? tenCuaHang = null)
+    private static VoucherDto MapToDto(Voucher x, string? tenCuaHang = null, bool internalView = false)
     {
         return new VoucherDto
         {
@@ -64,6 +64,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
             GiamToiDa = x.GiamToiDa,
             SoLuong = x.SoLuong,
             SoLuongDaDung = x.SoLuongDaDung,
+            NganSach = internalView ? x.Budget() : 0, DaGiu = internalView ? x.Reserved() : 0, DaChi = internalView ? x.Spent() : 0, TyLeExpress = x.CarrierPercent(),
             NgayBatDau = x.NgayBatDau,
             NgayKetThuc = x.NgayKetThuc,
             CuaHangId = x.CuaHangId,
@@ -184,7 +185,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         var shops = await _cuaHangRepository.GetListAsync(x => shopIds.Contains(x.Id));
         var shopDict = shops.ToDictionary(x => x.Id, x => x.Ten);
 
-        return list.Select(x => MapToDto(x, x.CuaHangId.HasValue && shopDict.TryGetValue(x.CuaHangId.Value, out var name) ? name : (!x.CuaHangId.HasValue ? "Sàn Thương Mại" : null))).ToList();
+        return list.Select(x => MapToDto(x, x.CuaHangId.HasValue && shopDict.TryGetValue(x.CuaHangId.Value, out var name) ? name : (!x.CuaHangId.HasValue ? "Sàn Thương Mại" : null), true)).ToList();
     }
 
     /// <summary>
@@ -199,7 +200,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         var query = await _voucherRepository.GetQueryableAsync();
         var list = await AsyncExecuter.ToListAsync(
             query.Where(x => x.CuaHangId == shop.Id).OrderByDescending(x => x.CreationTime));
-        return list.Select(x => MapToDto(x, shop.Ten)).ToList();
+        return list.Select(x => MapToDto(x, shop.Ten, true)).ToList();
     }
 
     /// <summary>
@@ -278,6 +279,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
             input.MoTa
         );
 
+        voucher.ConfigureFunding(input.NganSach, input.TyLeExpress);
         await _voucherRepository.InsertAsync(voucher);
         if (voucher.CuaHangId.HasValue)
         {
@@ -325,6 +327,7 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         voucher.NgayBatDau = input.NgayBatDau;
         voucher.NgayKetThuc = input.NgayKetThuc;
         voucher.KichHoat = input.KichHoat;
+        voucher.ConfigureFunding(input.NganSach, input.TyLeExpress);
 
         await _voucherRepository.UpdateAsync(voucher);
         if (voucher.CuaHangId.HasValue)
@@ -378,6 +381,8 @@ public class VoucherAppService : testtttt88AppService, IVoucherAppService
         }
 
         await KiemTraQuyenSoHuuVoucherAsync(voucher);
+        if (voucher.Reserved() > 0 || voucher.Spent() > 0)
+            throw new UserFriendlyException("Voucher đã phát sinh ngân sách. Hãy tắt mã để giữ lịch sử.");
         await _voucherRepository.DeleteAsync(id);
         if (voucher.CuaHangId.HasValue)
         {

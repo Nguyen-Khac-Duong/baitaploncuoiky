@@ -26,27 +26,27 @@ Hiện tại ở bản RM-015, các nút cập nhật trạng thái giao nhận 
 - Hiển thị danh sách các đơn hàng Shop đã lên vận đơn nhưng Shipper chưa đến lấy:
   - Mã vận đơn, Tên ĐVVC, Tên Shop & địa chỉ lấy hàng, danh sách sản phẩm tóm tắt.
 - **Hành động:** Bấm nút **📦 Xác nhận đã lấy hàng** -> gọi API cập nhật sự kiện `PICKED_UP`:
-  - Đơn chuyển từ `cho_lay_hang` -> `dang_giao`.
+  - Lưu chặng đã lấy, chờ nhập kho. Nếu dùng trạng thái tổng quát dang_giao, phải kiểm tra chặng chi tiết trước khi hiển thị hoặc cho phép giao.
   - Lưu `ThoiGianLayHang = Clock.Now`.
   - Bắn thông báo cho Buyer biết Shipper đã lấy kiện hàng.
 
 ### US3 — Tab 2: Đang Đi Giao (`dang_giao`)
-- Hiển thị danh sách các đơn đang trên đường giao đến khách:
+- Chỉ hiển thị kiện đã xuất kho giao khách và đúng người giữ trong danh sách đang giao.
   - Tên khách, SĐT, Địa chỉ giao, Mã vận đơn.
   - **Thẻ Thu Hộ (COD) nổi bật:**
     - Nếu đơn thanh toán COD: hiển thị đỏ/cam rõ ràng `Thu hộ COD: XX.XXX.XXX ₫`.
     - Nếu đơn đã thanh toán VietQR/KDpay: hiển thị xanh `0 ₫ (Đã thanh toán trước)`.
 - **Hành động 1 — ✅ Giao Thành Công (`DELIVERED`):**
   - Mở hộp thoại xác nhận thu tiền COD (nếu là đơn COD) + ghi chú giao hàng (tùy chọn).
-  - Gọi API cập nhật sự kiện `DELIVERED` -> đơn chuyển `hoan_thanh` và **tự động quyết toán Escrow vào Ví Shop**.
+  - Ghi giao thành công và phát sinh công nợ nếu có thu COD. Chờ đối soát RM-022.
 - **Hành động 2 — ❌ Giao Thất Bại (`RETRY` hoặc `DELIVERY_FAILED`):**
   - Mở hộp thoại chọn lý do (`Khách không nghe máy`, `Khách từ chối nhận`, `Sai địa chỉ / SĐT`).
   - Cho phép chọn 1 trong 2 hướng:
-    - **Hẹn giao lại (lưu ghi chú):** Giữ đơn ở trạng thái `dang_giao`, ghi lại lý do/lần giao thất bại vào ghi chú vận chuyển.
-    - **Xác nhận Hoàn hàng về Shop (`DELIVERY_FAILED`):** Chuyển đơn sang `da_huy`, tự động hoàn tồn kho sản phẩm và hoàn tiền KDpay (nếu đơn đã thanh toán online).
+    - **Hẹn lại** lưu sự kiện theo từng lần, thời điểm hẹn, lý do và bàn giao lại kho trước lượt mới.
+    - **DELIVERY_FAILED** chuyển kiện về kho hoàn, giao COD lấy trả shop. Chờ xác nhận và kiểm định trước khi cộng tồn.
 
 ### US4 — Tab 3: Lịch Sử & Đối Soát Tiền COD
-- Hiển thị các đơn đã xử lý xong (`hoan_thanh`, `da_huy` do giao lỗi).
+- Hiển thị riêng kiện đã giao, giao lại và chuyển hoàn. Phiếu lập ở ứng dụng phải chờ kiểm đếm tại RM-021.
 - Thẻ thống kê nhanh trong ca: **Số đơn giao thành công**, **Số đơn hoàn**, và **Tổng tiền mặt COD đã thu hộ**.
 
 ### US5 — Dọn dẹp màn hình Shop (`/seller/don-hang`), Xuất File J&T & Đồng bộ DTO
@@ -65,7 +65,7 @@ Hiện tại ở bản RM-015, các nút cập nhật trạng thái giao nhận 
 - `DonHang.cs`: Bổ sung `GhiChuVanChuyen` (`string?`, max 500) để lưu lịch sử ghi chú giao lại / lý do giao thất bại của Shipper (tạo EF Core migration `Added_ShippingNote_Shipper`).
 - `DonHangDto.cs` & `DonHangAppService.cs`:
   - Trả về `GhiChuVanChuyen`, `TenShop`, `DiaChiShop` (để App Shipper hiển thị địa chỉ lấy hàng của Shop).
-  - Bổ sung API `GetShipperOrdersAsync(string? donViVanChuyen)` cho phép App Shipper lấy danh sách các đơn có `MaVanDon != null` (thuộc `cho_lay_hang`, `dang_giao`, `hoan_thanh`, `da_huy`).
+  - GetShipperOrdersAsync giới hạn đúng nhiệm vụ, lấy phương thức từ đơn tổng. Thiếu dữ liệu không mặc định thu COD.
   - Mở rộng `XuLyWebhookVanChuyenAsync` hỗ trợ thêm sự kiện `RETRY_DELIVERY` (lưu ghi chú hẹn giao lại, giữ `dang_giao`) bên cạnh `PICKED_UP`, `DELIVERED`, `DELIVERY_FAILED`.
 
 ### Frontend (`angular`)
@@ -73,3 +73,17 @@ Hiện tại ở bản RM-015, các nút cập nhật trạng thái giao nhận 
 - Cập nhật `du-lieu.model.ts` & `du-lieu.service.ts` sửa đúng payload `suKien` và thêm `getShipperOrders()`.
 - Cập nhật `SellerDonHangComponent` bỏ các nút Webhook khỏi giao diện Shop, thêm nút mở nhanh App Shipper.
 - Cập nhật `DonHangCuaToiComponent` hiển thị thêm `ThoiGianLayHang` và `GhiChuVanChuyen` (nếu có).
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Giữ giao diện shipper và điều phối. Phân nhiệm vụ lấy, giao, trả shop. Quét, POD, giao lại và đối chiếu từng đơn theo người giữ. RM-020 ghi kho, RM-021 xác nhận tiền.
+
+[Mục 05](../../docs/kdexpress-checklist.md#k05) · [Mục 06](../../docs/kdexpress-checklist.md#k06) · [Mục 07](../../docs/kdexpress-checklist.md#k07) · [Mục 09](../../docs/kdexpress-checklist.md#k09) · [Các việc cần làm](tasks.md)
+
+## Bàn giao và trách nhiệm theo từng kiện
+
+1. `codlay` nhận từ shop rồi bấm bàn giao (HAND_IN). Đến khi `buucuc` xác nhận IN, trách nhiệm vẫn thuộc COD lấy.
+2. Bưu cục chọn bàn giao (DISPATCH). Kiện vẫn ở kho trong OUT_WAIT. Chỉ `codgiao` được nhận OUT. Khi đó đơn COD 5 triệu hiển thị −5 triệu.
+3. Giao thành công chuyển nghĩa vụ giữ kiện sang giữ tiền. Lập phiếu chưa giảm nợ. Bưu cục nhận 3 triệu thì còn −2 triệu, nhận nốt thì về 0. Đối soát shop là bước riêng sau khi đủ điều kiện.
+4. Giao lại qua HAND_IN → IN. Chuyển hoàn qua HAND_IN → RETURN_IN → DISPATCH_RETURN → RETURN_OUT → RETURN_HANDOFF. Shop xác nhận hoặc kiểm định để kết thúc. Kiện trả trước hoặc thu hồi sau giao chỉ theo dõi giá trị hàng khi giữ, không thu khách lần nữa.
+5. Mất kiện cần biên bản và xác nhận của bưu cục. Kho chịu trách nhiệm trước khi nhân viên nhận. Nếu nhân viên đang giữ, KdeLossDebt ghi số COD dương của chiều đi hoặc giá trị hàng với đơn khác. LOSS_RECEIVE ghi nhận đủ bồi thường một lần, tách khỏi quỹ COD và khoản trả shop.

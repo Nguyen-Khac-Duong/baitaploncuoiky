@@ -67,6 +67,7 @@ describe('KhungKhachHangComponent', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    xacThucMock.laAdmin.mockReturnValue(false);
 
     await TestBed.configureTestingModule({
       imports: [KhungKhachHangComponent],
@@ -84,10 +85,10 @@ describe('KhungKhachHangComponent', () => {
 
     fixture = TestBed.createComponent(KhungKhachHangComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
   });
 
   it('nên khởi tạo KhungKhachHangComponent và nạp thông báo người mua', () => {
+    fixture.detectChanges();
     expect(component).toBeTruthy();
     expect(duLieuMock.getDanhSachThongBao).toHaveBeenCalledWith('buyer');
     expect(duLieuMock.getViKDpay).toHaveBeenCalled();

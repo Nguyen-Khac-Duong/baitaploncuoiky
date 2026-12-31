@@ -17,11 +17,11 @@ Khi có đơn hàng mới phát sinh, tiền hàng được ghi nhận vào qu�
 1. **Given** đơn hàng mới tạo cho Shop, **When** gọi `ViCuaHangManager.GhiNhanDonHangMoiAsync`, **Then** `ViCuaHang.SoDuTamGiu` tăng tương ứng và ghi 1 dòng `GiaoDichVi` (`CongTamGiu`).
 2. **Given** đơn hàng bị hủy trước khi giao, **When** gọi `HuyDonTamGiuAsync`, **Then** `ViCuaHang.SoDuTamGiu` giảm tương ứng (`>= 0`) và ghi nhận `TruTamGiuHuyDon`.
 
-### User Story 2 - Quyết Toán Tự Động Sang Số Dư Khả Dụng & Đồng Bộ Ví KDpay (Priority: P1)
-Khi đơn hàng giao thành công (`hoan_thanh`), hệ thống giải phóng tiền thực nhận (sau hoa hồng sàn) từ `SoDuTamGiu` sang `SoDuKhaDung` và đồng bộ số dư khả dụng sang `ViKDpay` của Chủ shop.
+### User Story 2 — Giải phóng tiền theo chứng từ RM-022
+Giao thành công chuyển khoản dự kiến sang chờ đối soát. Chỉ giải phóng tạm giữ và ghi có khả dụng khi xác nhận thanh toán phiên thành công.
 
 **Acceptance Scenarios**:
-1. **Given** đơn hàng chuyển sang `hoan_thanh`, **When** gọi `QuyetToanDonHangAsync`, **Then** `SoDuTamGiu` trừ đúng `tongTienDon`, `SoDuKhaDung` cộng `soTienThucNhan`, đồng thời `ViKDpay.SoDuKhaDung` được đồng bộ khớp hoàn toàn.
+1. Đơn hoàn thành chưa thanh toán phiên không làm tăng khả dụng. Xác nhận phiên hợp lệ hai lần chỉ giải phóng tạm giữ và ghi có thực nhận một lần.
 
 ### User Story 3 - Đối Soát Ledger & Điều Hướng Rút Tiền Thống Nhất Qua Ví KDpay (Priority: P1)
 Tại `/seller/vi-tien`, chủ shop theo dõi 4 chỉ số (`Số dư khả dụng`, `Tạm giữ Escrow`, `Đang chờ duyệt rút`, `Đã rút thành công`), cập nhật tài khoản ngân hàng mặc định và đối soát 2 bảng Ledger (`Lịch sử biến động` + `Lịch sử yêu cầu rút tiền`). Thao tác rút tiền được chuyển thẳng sang Cổng Ví KDpay (`/vi-kdpay?returnUrl=/seller/vi-tien`) thay vì mở modal rút tiền trùng lặp tại Seller Center.
@@ -34,6 +34,12 @@ Tại `/seller/vi-tien`, chủ shop theo dõi 4 chỉ số (`Số dư khả dụ
 
 ## Requirements & Backend Integration
 - **FR-001**: Thực thể Domain: `ViCuaHang`, `GiaoDichVi`, `YeuCauRutTien` kế thừa `FullAuditedAggregateRoot<Guid>`.
-- **FR-002**: `ViCuaHangManager.DongBoSangKDpayAsync` chỉ đồng bộ `SoDuKhaDung` và `TongTienDaRut`, tuyệt đối không ghi đè `ViKDpay.SoDuDongBang` bằng `ViCuaHang.SoDuTamGiu`.
+- **FR-002**: Tách sổ ví Shop và KDpay. Không sao chép số dư hoặc tiền tạm giữ từ ví này sang ví khác.
 - **FR-003**: `ViCuaHangAppService.GetLichSuGiaoDichAsync` hợp nhất lịch sử `GiaoDichVi` và `GiaoDichKDpay` của chủ shop để đối soát minh bạch.
 - **FR-004**: `SellerViTienComponent` sử dụng Angular 18 Signals, Reactive Forms (cho cập nhật ngân hàng) và loại bỏ modal rút tiền trùng lặp.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Tách tiền dự kiến, tạm giữ, khả dụng và đã rút. Nhận lệnh ghi có từ phiên RM-022 khi thanh toán thành công, kiểm tra mã giao dịch duy nhất và xử lý đảo có tham chiếu.
+
+[Mục 10](../../docs/kdexpress-checklist.md#k10) · [Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)

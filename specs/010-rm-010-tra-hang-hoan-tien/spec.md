@@ -11,24 +11,30 @@
 ## User Scenarios & Testing
 
 ### User Story 1 - Khách Hàng Gửi Yêu Cầu Trả Hàng / Hoàn Tiền Trong 7 Ngày (Priority: P1)
-Khách hàng từ `/don-hang-cua-toi` có thể gửi yêu cầu trả hàng/hoàn tiền khi đơn đang giao (`dang_giao`) hoặc đã hoàn thành (`hoan_thanh`) trong thời hạn **7 ngày** kể từ thời điểm hoàn thành giao hàng, kèm lý do, mô tả và hình ảnh minh họa.
+Khách có thể gửi yêu cầu trả hàng sau giao trong 7 ngày tính từ mốc giao thực tế. Từ chối trước khi nhận dùng quy trình chuyển hoàn qua kho.
 
 **Acceptance Scenarios**:
-1. **Given** đơn hàng ở trạng thái `dang_giao` hoặc `hoan_thanh` trong vòng 7 ngày, **When** Buyer gửi `YeuCauTraHangDto`, **Then** trạng thái chuyển `yeu_cau_tra_hang`, lưu lý do, ghi chú, hình ảnh và thông báo cho Seller.
+1. Đơn đã giao trong hạn cho phép mở hồ sơ kèm lý do và bằng chứng. Đơn chưa giao dùng luồng chuyển hoàn.
 2. **Given** đơn hàng đã `hoan_thanh` quá 7 ngày, **When** Buyer gọi `YeuCauTraHangAsync`, **Then** hệ thống ném `UserFriendlyException` từ chối vì quá thời hạn đổi trả.
 3. **Given** khách cố gửi yêu cầu trả hàng cho đơn của người khác, **When** gọi API, **Then** hệ thống ném `UserFriendlyException` chặn truy cập trái phép.
 
 ### User Story 2 - Người Bán / Admin Tiếp Nhận, Duyệt Hoặc Từ Chối Trả Hàng (Priority: P1)
 Người bán tại `/seller/don-hang` hoặc Admin tại `/admin/don-hang` xem bằng chứng và gọi `XuLyTraHangAsync`:
-- **Chấp thuận (`DongY = true`):** Đơn chuyển `tra_hang`, hoàn lại tồn kho sản phẩm, đối soát trừ quỹ Shop (hoặc giảm Escrow nếu chưa quyết toán) và hoàn 100% tiền về `ViKDpay` của Buyer nếu đã thanh toán online.
+- **Chấp thuận** mở nhiệm vụ thu hồi. Sau xác nhận và kiểm định, chỉ cộng tồn hàng đủ điều kiện. Ghi hoàn tiền và điều chỉnh phần các bên đúng một lần.
 - **Từ chối (`DongY = false`):** Đơn chuyển `tu_choi_tra_hang` kèm lý do phản hồi gửi thông báo cho Buyer.
 
 **Acceptance Scenarios**:
-1. **Given** đơn hàng đang ở trạng thái `yeu_cau_tra_hang` đã thanh toán bằng KDpay/VietQR, **When** Seller/Admin duyệt đồng ý trả hàng, **Then** tồn kho được hoàn lại (`TangSoLuongTon`) và `ViKDpayManager.HoanTienHuyDonAsync` hoàn tiền ngay vào Ví KDpay của Buyer.
+1. Duyệt trả hàng chỉ mở hồ sơ. Khi có biên bản nhận và kiểm định, hoàn theo nguồn đã xác minh và ghi điều chỉnh đúng một lần. Nếu hàng hỏng, không cộng tồn bán được.
 
 ---
 
 ## Requirements & Backend Integration
 - **FR-001**: API ABP `IDonHangAppService.YeuCauTraHangAsync` (kiểm tra mốc 7 ngày `Clock.Now - (LastModificationTime ?? CreationTime) <= 7 ngày`) & `XuLyTraHangAsync`.
 - **FR-002**: Tự động hoàn kho cho toàn bộ chi tiết đơn hàng (`SanPham.TangSoLuongTon`).
-- **FR-003**: Tự động hoàn tiền về `ViKDpay` qua `ViKDpayManager.HoanTienHuyDonAsync` và đối soát `ViCuaHang`.
+- **FR-003**: Hoàn theo nguồn thanh toán đã xác minh, xử lý riêng COD đã thu. Điều chỉnh tạm giữ hoặc bút toán đã chốt theo RM-009, RM-014 và RM-022.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Tách chuyển hoàn trước giao khỏi trả hàng sau giao. Hàng đi ngược qua RM-020. Kiểm định trước khi cộng tồn và xử lý hoàn tiền, phí, hoa hồng, ngân sách theo bên chịu trách nhiệm.
+
+[Mục 08](../../docs/kdexpress-checklist.md#k08) · [Các việc cần làm](tasks.md)

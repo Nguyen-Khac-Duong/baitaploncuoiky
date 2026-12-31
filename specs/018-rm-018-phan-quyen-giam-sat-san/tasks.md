@@ -17,3 +17,11 @@
 - [x] T006 Viết 6 file `.spec.ts` còn thiếu (`xac-thuc.guard.spec.ts`, `xac-thuc.service.spec.ts`, `seller-state.service.spec.ts`, `xac-thuc.interceptor.spec.ts`, `thong-bao.service.spec.ts`, `gemini.service.spec.ts`).
 - [x] T007 Bổ sung test case theo từng Role vào `khung-seller.component.spec.ts`, `khung-khach-hang.component.spec.ts`, `don-hang.component.spec.ts`, `van-chuyen-portal.component.spec.ts`, `shipper-app.component.spec.ts`.
 - [x] T008 Đồng bộ `README.md`, `CAU_TRUC_THU_MUC.md` và `docs/roadmap.md` với toàn bộ cấu trúc cây thư mục thực tế.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [ ] Ràng buộc theo ID bưu cục, shop và nhiệm vụ. Không dựa riêng vào tên hãng. Chặn người nộp tự duyệt và truy cập chéo đơn, ảnh, báo cáo, API và kênh thời gian thực.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 01](../../docs/kdexpress-checklist.md#k01) · [Mục 12](../../docs/kdexpress-checklist.md#k12)
+
+Đã kiểm tra quyền truy cập sổ tài chính và ảnh lấy hàng mới. Chưa chuyển đổi ảnh cũ. [Bằng chứng ngày 31/12](../../docs/kdexpress-checklist.md#kd3112).

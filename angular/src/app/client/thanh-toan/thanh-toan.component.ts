@@ -1,8 +1,9 @@
+import { CuocKien } from '../../shared/models/kd-express';
 import { Component, DestroyRef, inject, OnInit, effect, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
-import { debounceTime } from 'rxjs';
+import { debounceTime, switchMap } from 'rxjs';
 import { ReactiveFormsModule, FormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { XacThucService } from '../../he-thong/dich-vu/xac-thuc.service';
@@ -41,12 +42,30 @@ export class ThanhToanComponent implements OnInit {
 
   // 1. Voucher Gian Hàng (Shop Voucher)
   readonly voucherShopDaChon = signal<VoucherItem | null>(null);
-  readonly tienGiamVoucherShop = signal<number>(0);
+  readonly giaShop = signal(0);
+  readonly tienGiamVoucherShop = computed(() => {
+    const v = this.voucherShopDaChon();
+    if (v?.loaiGiamGia !== 'Freeship') return this.giaShop();
+    return Math.min(v.giaTriGiam, this.baoGia().find(x => x.cuaHangId === v.cuaHangId)?.phi ?? 0);
+  });
   readonly danhSachVoucherShop = signal<VoucherItem[]>([]);
 
   // 2. Voucher Sàn Thương Mại (Platform Voucher)
   readonly voucherSanDaChon = signal<VoucherItem | null>(null);
-  readonly tienGiamVoucherSan = signal<number>(0);
+  readonly giaSan = signal(0);
+  readonly diaChiCuoc = signal('');
+  readonly giaoNhanh = signal(false);
+  readonly baoGia = signal<CuocKien[]>([]);
+  readonly loiCuoc = signal('');
+  readonly phiVanChuyen = computed(() => this.baoGia().reduce((sum, x) => sum + x.phi, 0));
+  readonly tienGiamVoucherSan = computed(() => {
+    const v = this.voucherSanDaChon();
+    const shipDiscount = this.voucherShopDaChon()?.loaiGiamGia === 'Freeship' ? this.tienGiamVoucherShop() : 0;
+    if (v?.loaiGiamGia === 'Freeship') return Math.min(v.giaTriGiam, this.phiVanChuyen() - shipDiscount);
+    const goods = Math.max(0, this.duLieuService.tongTienDaChon() - this.tienGiamVoucherShop() + shipDiscount);
+    if (v?.loaiGiamGia === 'PhanTram') return Math.floor(Math.min(goods, v.giamToiDa ?? goods, goods * v.giaTriGiam / 100));
+    return Math.min(goods, this.giaSan());
+  });
   readonly danhSachVoucherSan = signal<VoucherItem[]>([]);
 
   readonly tongGiamVoucher = computed(() => {
@@ -56,7 +75,7 @@ export class ThanhToanComponent implements OnInit {
   readonly tongThanhToanSauGiam = computed(() => {
     const tong = Number(this.duLieuService.tongTienDaChon() || 0);
     const giam = this.tongGiamVoucher();
-    return Math.max(0, tong - giam);
+    return Math.max(0, tong + this.phiVanChuyen() - giam);
   });
 
   // === THANH TOÁN VIETQR & VÍ KDPAY ===
@@ -70,6 +89,19 @@ export class ThanhToanComponent implements OnInit {
   chuTaiKhoanShop: string = 'VI TRUNG GIAN SAN KD (ESCROW HOLD)';
 
   constructor() {
+    effect(onCleanup => {
+      const address = this.diaChiCuoc().trim();
+      const fast = this.giaoNhanh();
+      const items = this.duLieuService.cacMonDaChon();
+      this.baoGia.set([]);
+      this.loiCuoc.set('');
+      if (address.length < 5 || !items.length) return;
+      const sub = this.duLieuService.baoGia(address, fast).subscribe({
+        next: rows => this.baoGia.set(rows),
+        error: (err: unknown) => this.loiCuoc.set(trichXuatThongBaoLoi(err, 'Không tính được cước.'))
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
     effect(() => {
       const user = this.xacThucService.currentUser();
       if (user && this.formDatHang) {
@@ -83,6 +115,7 @@ export class ThanhToanComponent implements OnInit {
           soDienThoai: sdt,
           diaChi: diaChi
         }, { emitEvent: false });
+        this.diaChiCuoc.set(diaChi);
       }
     });
   }
@@ -96,6 +129,11 @@ export class ThanhToanComponent implements OnInit {
     }
 
     this.khoiTaoForm();
+    const address = this.formDatHang.get('diaChi')!;
+    this.diaChiCuoc.set(address.value ?? '');
+    address.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: string) => {
+      this.diaChiCuoc.set(value ?? '');
+    });
     this.taiDanhSachVoucher();
     this.taiDanhSachDiaChi();
     this.capNhatThongTinNganHangThanhToan();
@@ -273,9 +311,9 @@ export class ThanhToanComponent implements OnInit {
           if (isSan) {
             // Áp dụng vào slot VOUCHER TOÀN SÀN
             this.voucherSanDaChon.set(res.voucher || null);
-            this.tienGiamVoucherSan.set(soTienGiam);
+            this.giaSan.set(soTienGiam);
             this.thongBaoService.thanhCong(
-              `Đã áp dụng Voucher Sàn ${code}! Giảm ${this.formatTien(soTienGiam)}.`,
+              `Đã áp dụng Voucher Sàn ${code}! Giảm ${this.formatTien(this.tienGiamVoucherSan())}.`,
               'Voucher Toàn Sàn'
             );
           } else {
@@ -293,7 +331,7 @@ export class ThanhToanComponent implements OnInit {
             const shopTotal = shopMatch.tongTienDaChon ?? shopMatch.tongTien;
             let shopDiscount = soTienGiam;
             if (res.voucher?.loaiGiamGia === 'PhanTram') {
-              shopDiscount = Math.round(shopTotal * (res.voucher.giaTriGiam / 100));
+              shopDiscount = Math.floor(Math.min(shopTotal, shopTotal * res.voucher.giaTriGiam / 100));
               if (res.voucher.giamToiDa && shopDiscount > res.voucher.giamToiDa) {
                 shopDiscount = res.voucher.giamToiDa;
               }
@@ -302,9 +340,9 @@ export class ThanhToanComponent implements OnInit {
             }
 
             this.voucherShopDaChon.set(res.voucher || null);
-            this.tienGiamVoucherShop.set(shopDiscount);
+            this.giaShop.set(shopDiscount);
             this.thongBaoService.thanhCong(
-              `Đã áp dụng Voucher Shop ${code} của ${res.voucher?.tenCuaHang || 'gian hàng'}! Giảm ${this.formatTien(shopDiscount)}.`,
+              `Đã áp dụng Voucher Shop ${code} của ${res.voucher?.tenCuaHang || 'gian hàng'}! Giảm ${this.formatTien(this.tienGiamVoucherShop())}.`,
               'Voucher Gian Hàng'
             );
           }
@@ -312,7 +350,7 @@ export class ThanhToanComponent implements OnInit {
           this.maVoucherNhap.set('');
           this.thongBaoVoucher.set({
             hopLe: true,
-            tinNhan: `Áp dụng thành công mã ${code}! Đã giảm ${this.formatTien(soTienGiam)}.`
+            tinNhan: `Áp dụng thành công mã ${code}! Đã giảm ${this.formatTien(this.tienGiamVoucherSan())}.`
           });
         } else {
           this.thongBaoVoucher.set({ hopLe: false, tinNhan: res.thongBao || 'Mã giảm giá không hợp lệ!' });
@@ -330,13 +368,13 @@ export class ThanhToanComponent implements OnInit {
 
   boChonVoucherShop(): void {
     this.voucherShopDaChon.set(null);
-    this.tienGiamVoucherShop.set(0);
+    this.giaShop.set(0);
     this.thongBaoService.thongTin('Đã hủy áp dụng Voucher của Shop.', 'Voucher');
   }
 
   boChonVoucherSan(): void {
     this.voucherSanDaChon.set(null);
-    this.tienGiamVoucherSan.set(0);
+    this.giaSan.set(0);
     this.thongBaoService.thongTin('Đã hủy áp dụng Voucher của Sàn.', 'Voucher');
   }
 
@@ -377,16 +415,19 @@ export class ThanhToanComponent implements OnInit {
       soDienThoai: val.soDienThoai,
       diaChi: val.diaChi,
       ghiChu: val.ghiChu ? `${val.ghiChu} [VietQR: ${this.maChuyenKhoanTam}]` : `[VietQR: ${this.maChuyenKhoanTam}]`,
+      phienBanCuoc: this.baoGia()[0]?.phienBan,
+      tongDuKien: this.tongThanhToanSauGiam(),
+      giaoNhanh: this.giaoNhanh(),
       maVoucherSan: this.voucherSanDaChon()?.maVoucher,
       tienGiamVoucherSan: this.tienGiamVoucherSan(),
       maVoucherShop: this.voucherShopDaChon()?.maVoucher,
       tienGiamVoucherShop: this.tienGiamVoucherShop(),
       maVoucher: this.voucherSanDaChon()?.maVoucher || this.voucherShopDaChon()?.maVoucher,
       tienGiamVoucher: this.tongGiamVoucher(),
-      phuongThucThanhToan: 'ChuyenKhoan',
-      daThanhToan: true,
-      trangThai: 'DaThanhToan'
-    }).subscribe({
+      phuongThucThanhToan: 'ChuyenKhoan'
+    }).pipe(
+      switchMap(order => this.duLieuService.xacNhanThanhToanVietQr(order.id))
+    ).subscribe({
       next: (donHangTong) => {
         this.dangXacNhanChuyenKhoan = false;
         this.hienModalVietQR = false;
@@ -446,7 +487,7 @@ export class ThanhToanComponent implements OnInit {
     }
 
     // 5. Kiểm tra form
-    if (this.formDatHang.invalid) {
+    if (this.formDatHang.invalid || !this.baoGia().length) {
       this.formDatHang.markAllAsTouched();
       this.thongBaoService.thatBai('Vui lòng kiểm tra lại thông tin nhận hàng!', 'Đặt hàng');
       return;
@@ -500,6 +541,9 @@ export class ThanhToanComponent implements OnInit {
       soDienThoai: val.soDienThoai,
       diaChi: val.diaChi,
       ghiChu: val.ghiChu,
+      phienBanCuoc: this.baoGia()[0]?.phienBan,
+      tongDuKien: this.tongThanhToanSauGiam(),
+      giaoNhanh: this.giaoNhanh(),
       maVoucherSan: this.voucherSanDaChon()?.maVoucher,
       tienGiamVoucherSan: this.tienGiamVoucherSan(),
       maVoucherShop: this.voucherShopDaChon()?.maVoucher,

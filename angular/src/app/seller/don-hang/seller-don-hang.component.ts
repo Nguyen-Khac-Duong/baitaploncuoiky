@@ -1,3 +1,7 @@
+import { AnhKienComponent } from '../../shared/anh-kien.component';
+import { watchOrders } from '../../shared/order-updates';
+import { BangKeComponent } from '../../shared/bang-ke.component';
+import { stages } from '../../shared/models/kd-express';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +14,7 @@ import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzCheckboxModule } from 'ng-zorro-antd/checkbox';
-import { NzSelectModule } from 'ng-zorro-antd/select';
+
 
 import { DuLieuService } from '../../he-thong/dich-vu/du-lieu.service';
 import { SellerStateService } from '../services/seller-state.service';
@@ -21,7 +25,7 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
 @Component({
   selector: 'app-seller-don-hang',
   standalone: true,
-  imports: [
+  imports: [AnhKienComponent,BangKeComponent,
     CommonModule,
     FormsModule,
     NzTableModule,
@@ -31,15 +35,35 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
     NzModalModule,
     NzInputModule,
     NzCheckboxModule,
-    NzSelectModule
+
   ],
   templateUrl: './seller-don-hang.component.html',
   styleUrl: './seller-don-hang.component.scss'
 })
 export class SellerDonHangComponent implements OnInit {
+  private readonly orderUpdates = watchOrders(() => this.taiDanhSach());
   private readonly duLieuService = inject(DuLieuService);
   readonly sellerState = inject(SellerStateService);
   private readonly route = inject(ActivatedRoute);
+  readonly stages = stages;
+  readonly dangDieuPhoi = signal(false);
+
+  dieuPhoi(dh: DonHang, action: string, amount = 0, orders = [dh]): void {
+    if (this.dangDieuPhoi()) return;
+    this.dangDieuPhoi.set(true);
+    this.duLieuService.dieuPhoi(orders, action, amount).subscribe({
+      next: () => {
+        this.dangDieuPhoi.set(false);
+        this.message.success('Đã cập nhật vận đơn');
+        this.taiDanhSach();
+      },
+      error: (err: unknown) => {
+        this.dangDieuPhoi.set(false);
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể cập nhật vận đơn'));
+      }
+    });
+  }
+
   private readonly message = inject(NzMessageService);
 
   readonly danhSach = signal<DonHang[]>([]);
@@ -70,7 +94,7 @@ export class SellerDonHangComponent implements OnInit {
   });
 
   readonly selectedIds = signal<Set<string>>(new Set());
-  donViVanChuyenMacDinh = 'J&T Express';
+  readonly donViVanChuyenMacDinh = 'KDExpress';
   dangTaoVanDon = false;
   dangGiaLapWebhook = false;
 
@@ -157,10 +181,16 @@ export class SellerDonHangComponent implements OnInit {
 
   xuatFileCsvDvvc(): void {
     const ids = this.selectedIds();
-    const list = ids.size > 0
+    const candidates = ids.size > 0
       ? this.danhSach().filter(dh => ids.has(dh.id))
       : this.danhSach().filter(dh => dh.trangThai === 'cho_xu_ly' || dh.trangThai === 'cho_lay_hang');
 
+    const list = candidates.filter(dh => dh.trangThai === 'cho_xu_ly' &&
+      (dh.phuongThucThanhToan === 'COD' || dh.daThanhToan));
+    if (list.length !== candidates.length) {
+      this.message.warning(`Bỏ qua ${candidates.length - list.length} đơn. Kiểm tra trạng thái đơn và xác nhận thanh toán trước khi xuất.`);
+      if (!list.length) return;
+    }
     if (list.length === 0) {
       this.message.warning('Không có đơn hàng nào để xuất file CSV!');
       return;
@@ -175,7 +205,7 @@ export class SellerDonHangComponent implements OnInit {
     const rows = list.map(dh => {
       const spText = dh.chiTiet.map(ct => `${ct.tenSanPham} x${ct.soLuong}`).join('; ');
       const tongSl = dh.chiTiet.reduce((sum, ct) => sum + ct.soLuong, 0);
-      const cod = dh.daThanhToan ? 0 : dh.tongTien;
+      const cod = dh.phuongThucThanhToan === 'COD' ? dh.tongTien : 0;
       return [
         esc(dh.maDon),
         esc(dh.maVanDon || ''),
@@ -230,7 +260,7 @@ export class SellerDonHangComponent implements OnInit {
       next: () => {
         this.dangGiaLapWebhook = false;
         const msgMap: Record<string, string> = {
-          PICKED_UP: `J&T đã lấy hàng cho vận đơn ${dh.maVanDon} -> Đang giao hàng!`,
+          PICKED_UP: `KDExpress đã lấy hàng cho vận đơn ${dh.maVanDon} -> Đang giao hàng!`,
           DELIVERED: `Webhook Giao thành công ${dh.maVanDon} -> Đã quyết toán Escrow vào ví Shop!`,
           DELIVERY_FAILED: `Webhook Giao thất bại ${dh.maVanDon} -> Đã hoàn kho và hủy đơn!`
         };
@@ -317,6 +347,26 @@ export class SellerDonHangComponent implements OnInit {
     this.hienModalDuyet = true;
   }
 
+  kiemDinh(dh: DonHang, banLai: boolean): void {
+    if (this.dangXuLyTraHang || !confirm(banLai
+      ? 'Đã nhận hàng, nhập lại kho và hoàn tiền khách?'
+      : 'Đã nhận hàng, hoàn tiền khách và giữ hàng ngoài tồn bán?')) return;
+    this.dangXuLyTraHang = true;
+    this.duLieuService.xuLyTraHang(dh.id, { dongY: true, banLai,
+      phanHoi: banLai ? 'Hàng bán lại được' : 'Không nhập lại tồn bán' }).subscribe({
+      next: () => {
+        this.dangXuLyTraHang = false;
+        this.message.success('Đã kiểm định và ghi nhận khoản hoàn theo nguồn thanh toán');
+        this.taiDanhSach();
+        this.sellerState.taiDuLieuPhu();
+      },
+      error: (err: unknown) => {
+        this.dangXuLyTraHang = false;
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể xác nhận kiểm định'));
+      }
+    });
+  }
+
   xacNhanXuLyTraHang(dongY: boolean): void {
     if (!this.dhDangXetDuyet) return;
 
@@ -333,7 +383,7 @@ export class SellerDonHangComponent implements OnInit {
       next: () => {
         this.dangXuLyTraHang = false;
         this.hienModalDuyet = false;
-        this.message.success(dongY ? 'Đã duyệt hoàn tiền thành công! Hàng đã được cộng lại kho.' : 'Đã từ chối yêu cầu trả hàng.');
+        this.message.success(dongY ? 'Đã duyệt thu hồi. Chờ nhận và kiểm định hàng trước khi hoàn tiền.' : 'Đã từ chối yêu cầu trả hàng.');
         this.taiDanhSach();
         this.sellerState.taiDuLieuPhu();
       },

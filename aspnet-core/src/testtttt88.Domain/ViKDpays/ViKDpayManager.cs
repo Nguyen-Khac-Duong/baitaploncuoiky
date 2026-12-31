@@ -111,16 +111,12 @@ public class ViKDpayManager : DomainService
             await _viKDpayRepository.UpdateAsync(wallet);
         }
 
-        if (wallet.DaKichHoat)
-        {
-            await DongBoVoiGianHangAsync(wallet);
-        }
 
         return wallet;
     }
 
     /// <summary>
-    /// Kích hoạt Ví KDpay tường minh (kèm SĐT liên kết, mã PIN 6 số, và hợp nhất số dư Shop nếu đã mở gian hàng trước đó)
+    /// Kích hoạt Ví KDpay tường minh (kèm SĐT liên kết, mã PIN 6 số)
     /// </summary>
     public async Task<ViKDpay> KichHoatViAsync(
         Guid nguoiDungId,
@@ -186,8 +182,7 @@ public class ViKDpayManager : DomainService
             await _viKDpayRepository.UpdateAsync(wallet);
         }
 
-        // Trường hợp (d): Nếu người dùng đã mở Gian hàng trước khi kích hoạt Ví KDpay -> Hợp nhất ngay số dư Shop vào Ví KDpay
-        await DongBoVoiGianHangAsync(wallet);
+
 
         var moTaKichHoat = wallet.SoDuKhaDung > 0
             ? $"⚡ Kích hoạt Ví KDpay thành công (SĐT: {cleanPhone}) & Hợp nhất {wallet.SoDuKhaDung:N0}đ từ Gian hàng"
@@ -225,55 +220,6 @@ public class ViKDpayManager : DomainService
         return wallet;
     }
 
-    private async Task DongBoVoiGianHangAsync(ViKDpay wallet)
-    {
-        var shop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == wallet.NguoiDungId);
-        if (shop != null)
-        {
-            var viCuaHang = await _viCuaHangRepository.FirstOrDefaultAsync(x => x.CuaHangId == shop.Id);
-            if (viCuaHang != null)
-            {
-                // Lấy số dư lớn nhất giữa 2 bên để không làm mất tiền doanh thu bán hàng đã tích lũy của Shop
-                var maxKhaDung = Math.Max(wallet.SoDuKhaDung, viCuaHang.SoDuKhaDung);
-                var changed = false;
-
-                if (wallet.SoDuKhaDung != maxKhaDung || wallet.TongTienDaRut < viCuaHang.TongTienDaRut)
-                {
-                    wallet.SoDuKhaDung = maxKhaDung;
-                    wallet.TongTienDaRut = Math.Max(wallet.TongTienDaRut, viCuaHang.TongTienDaRut);
-                    changed = true;
-                }
-
-                if (viCuaHang.SoDuKhaDung != maxKhaDung)
-                {
-                    viCuaHang.SoDuKhaDung = maxKhaDung;
-                    await _viCuaHangRepository.UpdateAsync(viCuaHang);
-                }
-
-                if (changed)
-                {
-                    await _viKDpayRepository.UpdateAsync(wallet);
-                }
-            }
-        }
-    }
-
-    private async Task DongBoSangGianHangSauBienDongAsync(ViKDpay wallet)
-    {
-        var shop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == wallet.NguoiDungId);
-        if (shop != null)
-        {
-            var viCuaHang = await _viCuaHangRepository.FirstOrDefaultAsync(x => x.CuaHangId == shop.Id);
-            if (viCuaHang != null)
-            {
-                // Chỉ đồng bộ Số dư khả dụng & Tổng đã rút; giữ nguyên SoDuTamGiu (Escrow đơn hàng) của Shop
-                viCuaHang.SoDuKhaDung = wallet.SoDuKhaDung;
-                viCuaHang.TongTienDaRut = Math.Max(viCuaHang.TongTienDaRut, wallet.TongTienDaRut);
-                await _viCuaHangRepository.UpdateAsync(viCuaHang);
-            }
-        }
-    }
-
     /// <summary>
     /// Nạp tiền vào Ví KDpay
     /// </summary>
@@ -301,7 +247,6 @@ public class ViKDpayManager : DomainService
         await _giaoDichKDpayRepository.InsertAsync(tx, autoSave: true);
 
         // Đồng bộ sang gian hàng
-        await DongBoSangGianHangSauBienDongAsync(wallet);
 
         return wallet;
     }
@@ -333,7 +278,6 @@ public class ViKDpayManager : DomainService
         await _giaoDichKDpayRepository.InsertAsync(tx);
 
         // Đồng bộ số dư mới sang gian hàng (nếu tài khoản này sở hữu shop)
-        await DongBoSangGianHangSauBienDongAsync(wallet);
 
         return wallet;
     }
@@ -365,7 +309,6 @@ public class ViKDpayManager : DomainService
         await _giaoDichKDpayRepository.InsertAsync(tx);
 
         // Đồng bộ sang gian hàng
-        await DongBoSangGianHangSauBienDongAsync(wallet);
 
         return wallet;
     }
@@ -398,7 +341,6 @@ public class ViKDpayManager : DomainService
         await _giaoDichKDpayRepository.InsertAsync(tx);
 
         // Đồng bộ sang gian hàng
-        await DongBoSangGianHangSauBienDongAsync(wallet);
 
         return wallet;
     }
@@ -442,7 +384,6 @@ public class ViKDpayManager : DomainService
         );
         await _giaoDichKDpayRepository.InsertAsync(tx, autoSave: true);
 
-        await DongBoSangGianHangSauBienDongAsync(wallet);
         return wallet;
     }
 
@@ -479,7 +420,6 @@ public class ViKDpayManager : DomainService
         await _giaoDichKDpayRepository.InsertAsync(tx, autoSave: true);
 
         // Đồng bộ sang gian hàng
-        await DongBoSangGianHangSauBienDongAsync(wallet);
 
         return wallet;
     }

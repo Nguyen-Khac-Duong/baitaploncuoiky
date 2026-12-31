@@ -36,3 +36,9 @@ Admin truy cập `/admin/rut-tien` để xem tất cả yêu cầu rút tiền �
 - **FR-001**: Bảo vệ toàn bộ `/admin/*` bởi `adminGuard` và phân quyền ABP `testtttt88Permissions`.
 - **FR-002**: `ViCuaHangAppService.GetAdminPayoutRequestsAsync` và `XuLyRutTienAsync` xử lý đồng bộ cả `YeuCauRutTien` (Chủ shop) và `GiaoDichKDpay` (Buyer thuần).
 - **FR-003**: Giao diện Standalone Components: `AdminDanhMucComponent`, `AdminGianHangComponent`, `AdminRutTienComponent`, `AdminVoucherComponent`, `AdminTaiKhoanComponent`.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Quản lý tỷ lệ hoa hồng mặc định 5% trên cơ sở tiền hàng, ngân sách và chi thực tế. Tách doanh thu đã thu, chờ thu và công nợ KDExpress. Không mặc định tạo ví Admin.
+
+[Mục 04](../../docs/kdexpress-checklist.md#k04) · [Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)

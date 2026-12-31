@@ -4,8 +4,17 @@ using Volo.Abp.Application.Dtos;
 
 namespace testtttt88.ViCuaHangs;
 
+public class ChuyenDoanhThuDto
+{
+    [Required]
+    public string PhienBan { get; set; } = "";
+    public decimal SoTien { get; set; }
+}
+
 public class ViCuaHangDto : FullAuditedEntityDto<Guid>
 {
+    public string PhienBan { get; set; } = "";
+    public decimal CoTheChuyen { get; set; }
     public Guid CuaHangId { get; set; }
     public decimal SoDuKhaDung { get; set; }
     public decimal SoDuTamGiu { get; set; }
@@ -60,6 +69,8 @@ public class XuLyRutTienDto
 public class AdminFinancialSummaryDto
 {
     public decimal TongDoanhThuSan { get; set; }
+    public decimal HoaHongChoDoiSoat { get; set; }
+    public decimal TaiTroDaGhiSo { get; set; }
     public decimal TongHoaHongSan { get; set; }
     public decimal TongTienEscrowTamGiu { get; set; }
     public decimal TongSoDuKhaDungShop { get; set; }

@@ -120,4 +120,18 @@ describe('KhungSellerComponent', () => {
     component.dangXuat();
     expect(xacThucMock.dangXuat).toHaveBeenCalled();
   });
+  it('giữ phiên khi nhân viên không còn liên kết shop và cho đổi tài khoản', () => {
+    xacThucMock.isShopStaff.mockReturnValue(true);
+    const state = TestBed.inject(SellerStateService);
+    vi.mocked(state.taiThongTinShop).mockReturnValueOnce(of(null));
+    fixture.destroy();
+    fixture = TestBed.createComponent(KhungSellerComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    expect(component.trangThaiShop()).toBe('missing');
+    expect(xacThucMock.dangXuat).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('router-outlet')).toBeNull();
+    component.doiTaiKhoan();
+    expect(xacThucMock.dangXuat).toHaveBeenCalledWith(true);
+  });
 });

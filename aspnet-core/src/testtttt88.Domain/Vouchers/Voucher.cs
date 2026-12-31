@@ -1,5 +1,6 @@
 using System;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities.Auditing;
 
 namespace testtttt88.Vouchers;
@@ -115,7 +116,38 @@ public class Voucher : FullAuditedAggregateRoot<Guid>
         }
 
         // Không cho phép giảm vượt quá tổng tiền hàng
-        return Math.Min(tienGiam, tongTienHang);
+        return Math.Floor(Math.Min(tienGiam, tongTienHang));
+    }
+
+    public decimal Budget() => this.GetProperty<decimal>("KdeBudget");
+    public decimal Reserved() => this.GetProperty<decimal>("KdeReserved");
+    public decimal Spent() => this.GetProperty<decimal>("KdeSpent");
+    public int CarrierPercent() => this.GetProperty<int>("KdeCarrierPercent");
+
+    public void ConfigureFunding(decimal cap, int carrierPercent)
+    {
+        if (cap < 0 || cap != decimal.Truncate(cap) || (cap > 0 && cap < Reserved() + Spent()))
+            throw new UserFriendlyException("Ngân sách không được thấp hơn phần đã giữ và đã chi.");
+        if (carrierPercent is < 0 or > 100 || (carrierPercent != 0 && (CuaHangId.HasValue || LoaiGiamGia != "Freeship")))
+            throw new UserFriendlyException("KDExpress chỉ tài trợ voucher freeship của sàn.");
+        this.SetProperty("KdeBudget", cap);
+        this.SetProperty("KdeCarrierPercent", carrierPercent);
+    }
+
+    public void Reserve(decimal amount)
+    {
+        if (amount <= 0 || SoLuongDaDung >= SoLuong || (Budget() > 0 && Reserved() + Spent() + amount > Budget()))
+            throw new UserFriendlyException("Mã hết lượt hoặc không đủ ngân sách.");
+        this.SetProperty("KdeReserved", Reserved() + amount);
+        SuDung();
+    }
+
+    public void MoveBudget(decimal amount, bool settle, bool reverseSpent)
+    {
+        if (amount <= 0 || (settle && reverseSpent) || amount > (reverseSpent ? Spent() : Reserved()))
+            throw new UserFriendlyException("Đối chiếu lại ngân sách trước khi xử lý voucher.");
+        if (!reverseSpent) this.SetProperty("KdeReserved", Reserved() - amount);
+        if (settle || reverseSpent) this.SetProperty("KdeSpent", Spent() + (settle ? amount : -amount));
     }
 
     public void SuDung()

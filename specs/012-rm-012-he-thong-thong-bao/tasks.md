@@ -11,3 +11,9 @@
 ## Phase 2: Frontend Bell Dropdowns
 - [x] T003 Tích hợp chuông thông báo `buyer` trong `KhungKhachHangComponent`.
 - [x] T004 Tích hợp chuông thông báo `seller` trong `KhungSellerComponent`.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [ ] Phát sự kiện sau commit cho đúng nhóm người nhận, chống trùng và tải bù khi kết nối lại. Có thông báo lấy, giao lại, chuyển hoàn, thanh toán và ngoại lệ.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 02](../../docs/kdexpress-checklist.md#k02)

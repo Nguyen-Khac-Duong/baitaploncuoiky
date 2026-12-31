@@ -138,6 +138,17 @@
               <button nz-button nzType="text" nzDanger (click)="form.patchValue({ hinhAnh: '' })" style="margin-left: auto;">✕ Xóa</button></div>
           }</div>
 
+        <fieldset class="pack">
+          <legend>Đóng gói mỗi sản phẩm</legend>
+          @for (field of ['gram','daiCm','rongCm','caoCm']; track field; let i = $index) {
+            <label>{{ ['Khối lượng (g)', 'Dài (cm)', 'Rộng (cm)', 'Cao (cm)'][i] }}
+              <input nz-input type="number" [formControlName]="field" min="1" />
+              @if (form.get(field)?.invalid && form.get(field)?.touched) {
+                <small>Nhập số nguyên từ 1 đến {{ i === 0 ? '1.000.000' : '1.000' }}.</small>
+              }
+            </label>
+          }
+        </fieldset>
         <div class="form-group">
           <label>Mô Tả Sản Phẩm</label>
           <textarea nz-input rows="3" formControlName="moTa" placeholder="Thông số kỹ thuật, bảo hành..."></textarea></div>

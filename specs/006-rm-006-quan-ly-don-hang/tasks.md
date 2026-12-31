@@ -15,3 +15,9 @@
 - [x] T006 [Frontend] Nâng cấp `SellerDonHangComponent`: thêm 6 tab trạng thái có badge đếm số lượng và hỗ trợ `?tab=...` từ URL.
 - [x] T007 [Frontend] Thêm ô tìm kiếm nhanh theo Mã đơn / Tên khách / SĐT trên `/seller/don-hang`.
 - [x] T008 [Frontend] Thêm Modal Chi tiết đơn hàng & nút In phiếu giao hàng (`window.print()`) cho Seller.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [ ] Tách trạng thái đơn, vận chuyển, thanh toán, COD, đối soát và trả hàng. Hiển thị hành trình có thời gian, lần giao và nhánh hoàn. Khách chỉ đọc sự kiện công khai của mình.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 01](../../docs/kdexpress-checklist.md#k01) · [Mục 02](../../docs/kdexpress-checklist.md#k02)

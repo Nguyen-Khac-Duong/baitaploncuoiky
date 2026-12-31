@@ -40,6 +40,7 @@ export class SellerCaiDatComponent implements OnInit {
             soDienThoai: shop.soDienThoai,
             email: shop.email,
             diaChi: shop.diaChi,
+            diaChiNhanHoan: shop.diaChiNhanHoan ?? '',
             moTa: shop.moTa || ''
           });
 
@@ -59,7 +60,8 @@ export class SellerCaiDatComponent implements OnInit {
       slug: [''],
       soDienThoai: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
-      diaChi: ['', [Validators.required]],
+      diaChi: ['', [Validators.required, Validators.maxLength(512)]],
+      diaChiNhanHoan: ['', [Validators.maxLength(512)]],
       moTa: ['']
     });
 

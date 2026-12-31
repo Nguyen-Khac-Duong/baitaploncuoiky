@@ -55,3 +55,9 @@ Mọi thao tác xử lý đơn hàng (`DoiTrangThaiAsync`, `TaoVanDonHangLoatAsy
   - `GetOwnerShopAsync()` (bắt buộc `ChuSoHuuId == userId`): dùng cho `ViCuaHangAppService`, `CuaHangAppService.UpdateMyShopAsync`, `NhanVienCuaHangAppService`, `SanPhamAppService.DeleteAsync`.
   - `GetAuthorizedShopAsync()` (cho phép `Owner` hoặc `Staff` đang `DangHoatDong`): dùng cho `DonHangAppService` (xử lý đơn), `SanPhamAppService` (xem/tạo/sửa/tồn kho), `DanhGiaAppService` (phản hồi đánh giá).
 - **FR-004**: Frontend `ownerGuard` bảo vệ `/seller/vi-tien`, `/seller/cai-dat`, `/seller/nhan-vien`; `KhungSellerComponent` ẩn menu theo `sellerState.laChuShop()`.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Tách quyền chuẩn bị, bàn giao, nhận hoàn và xem tài chính của Owner và Staff. Nhân viên không có quyền tài chính không được truy cập bảng kê bằng ID.
+
+[Mục 05](../../docs/kdexpress-checklist.md#k05) · [Mục 08](../../docs/kdexpress-checklist.md#k08) · [Mục 12](../../docs/kdexpress-checklist.md#k12) · [Các việc cần làm](tasks.md)

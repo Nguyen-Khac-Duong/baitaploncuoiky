@@ -6,6 +6,7 @@ using testtttt88.Permissions;
 using testtttt88.ViCuaHangs;
 using testtttt88.ViKDpays;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
@@ -43,6 +44,7 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
             Ten = x.Ten,
             Slug = x.Slug,
             ChuSoHuuId = x.ChuSoHuuId,
+            DiaChiNhanHoan = x.GetProperty<string>("KdeReturnAddress"),
             SoDienThoai = x.SoDienThoai,
             Email = x.Email,
             DiaChi = x.DiaChi,
@@ -152,6 +154,8 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
             moTa: input.MoTa
         );
 
+        cuaHang.SetReturnAddress(input.DiaChiNhanHoan);
+
         // Khởi tạo ví cho gian hàng nếu chưa có & liên thông 1:1 với Ví KDpay
         var kdpay = await _viKDpayManager.GetWalletOrNullAsync(userId);
         if (kdpay == null || !kdpay.DaKichHoat)
@@ -168,11 +172,7 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
         var existingWallet = await _viCuaHangRepository.FirstOrDefaultAsync(x => x.CuaHangId == cuaHang.Id);
         if (existingWallet == null)
         {
-            // Trường hợp (c): Nếu user đã có số dư trong Ví KDpay -> Ví Gian hàng kế thừa đồng bộ ngay
-            var viMoi = new ViCuaHang(GuidGenerator.Create(), cuaHang.Id)
-            {
-                SoDuKhaDung = kdpay.SoDuKhaDung
-            };
+            var viMoi = new ViCuaHang(GuidGenerator.Create(), cuaHang.Id);
             await _viCuaHangRepository.InsertAsync(viMoi);
         }
 
@@ -195,6 +195,7 @@ public class CuaHangAppService : testtttt88AppService, ICuaHangAppService
         cuaHang.SoDienThoai = input.SoDienThoai;
         cuaHang.Email = input.Email;
         cuaHang.DiaChi = input.DiaChi;
+        if (input.DiaChiNhanHoan != null) cuaHang.SetReturnAddress(input.DiaChiNhanHoan);
         cuaHang.Logo = input.Logo;
         cuaHang.Banner = input.Banner;
         cuaHang.MoTa = input.MoTa;

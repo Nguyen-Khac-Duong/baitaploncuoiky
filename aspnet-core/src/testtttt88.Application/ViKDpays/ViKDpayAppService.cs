@@ -81,20 +81,13 @@ public class ViKDpayAppService : testtttt88AppService, IViKDpayAppService
 
         if (wallet == null || !wallet.DaKichHoat)
         {
-            decimal shopBalance = 0;
-            if (shop != null)
-            {
-                var viCuaHang = await _viCuaHangRepository.FirstOrDefaultAsync(x => x.CuaHangId == shop.Id);
-                shopBalance = viCuaHang?.SoDuKhaDung ?? 0;
-            }
-
             return new ViKDpayDto
             {
                 Id = wallet?.Id ?? Guid.Empty,
                 NguoiDungId = userId,
                 MaVi = wallet?.MaVi ?? "CHUA-KICH-HOAT",
                 DaKichHoat = false,
-                SoDuKhaDung = shopBalance,
+                SoDuKhaDung = 0,
                 CoShopLienKet = shop != null,
                 TenShopLienKet = shop?.Ten,
                 GiaoDichGanNhat = new List<GiaoDichKDpayDto>()
@@ -104,15 +97,6 @@ public class ViKDpayAppService : testtttt88AppService, IViKDpayAppService
         var recentTxs = await GetLichSuGiaoDichAsync("all");
 
         decimal choDuyetRut = wallet.SoDuDongBang;
-        if (shop != null)
-        {
-            var rutQuery = await _yeuCauRutTienRepository.GetQueryableAsync();
-            choDuyetRut += await AsyncExecuter.SumAsync(
-                rutQuery.Where(x => x.CuaHangId == shop.Id && x.TrangThai == YeuCauRutTien.TrangThaiChoDuyet),
-                x => (decimal?)x.SoTien
-            ) ?? 0m;
-        }
-
         var tongDaRutTrongNgay = await GetTongDaRutTrongNgayAsync(userId);
 
         return new ViKDpayDto
@@ -453,12 +437,10 @@ public class ViKDpayAppService : testtttt88AppService, IViKDpayAppService
         var cleanStk = input.SoTaiKhoan.Trim();
         var cleanBank = input.TenNganHang.Trim();
         var cleanOwner = input.TenChuTaiKhoan.Trim().ToUpperInvariant();
-        var shop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
-
         if (tongCongDonNgay < NguongAdminDuyet)
         {
             var phuongThuc = tongCongDonNgay >= NguongOtp ? "PIN + Email OTP" : "PIN 6 số";
-            var updatedWallet = await _viKDpayManager.RutTienTuDongThanhCongAsync(
+            await _viKDpayManager.RutTienTuDongThanhCongAsync(
                 userId,
                 input.SoTien,
                 cleanStk,
@@ -467,76 +449,10 @@ public class ViKDpayAppService : testtttt88AppService, IViKDpayAppService
                 phuongThuc
             );
 
-            if (shop != null)
-            {
-                var viCuaHang = await _viCuaHangRepository.FirstOrDefaultAsync(x => x.CuaHangId == shop.Id);
-                if (viCuaHang != null)
-                {
-                    await _giaoDichViRepository.InsertAsync(new GiaoDichVi(
-                        GuidGenerator.Create(),
-                        viCuaHang.Id,
-                        shop.Id,
-                        GiaoDichVi.LoaiRutTien,
-                        -input.SoTien,
-                        updatedWallet.SoDuKhaDung,
-                        $"[KDpay Giải ngân tức thì - {phuongThuc}] Rút về {cleanBank} ({cleanStk} - {cleanOwner})"
-                    ));
-                }
-
-                var yeuCauAuto = new YeuCauRutTien(
-                    GuidGenerator.Create(),
-                    shop.Id,
-                    input.SoTien,
-                    cleanBank,
-                    cleanStk,
-                    cleanOwner,
-                    $"[Tự động giải ngân KDpay - {phuongThuc}]"
-                );
-                yeuCauAuto.PheDuyet();
-                await _yeuCauRutTienRepository.InsertAsync(yeuCauAuto);
-            }
         }
         else
         {
-            if (shop != null)
-            {
-                var yeuCau = await _viCuaHangManager.TaoYeuCauRutTienAsync(
-                    shop.Id,
-                    input.SoTien,
-                    cleanBank,
-                    cleanStk,
-                    cleanOwner,
-                    "Rút tiền từ Ví KDpay (>= 50tr - Đã xác thực PIN + Email OTP)"
-                );
-
-                wallet.SoTaiKhoanNganHang = cleanStk;
-                wallet.TenNganHang = cleanBank;
-                wallet.TenChuTaiKhoan = cleanOwner;
-                await _viKDpayRepository.UpdateAsync(wallet);
-
-                await _giaoDichKDpayRepository.InsertAsync(new GiaoDichKDpay(
-                    GuidGenerator.Create(),
-                    wallet.Id,
-                    userId,
-                    $"TXN{Clock.Now:yyMMddHHmmss}{Random.Shared.Next(100, 999)}",
-                    GiaoDichKDpay.LoaiRutTien,
-                    -input.SoTien,
-                    wallet.SoDuKhaDung,
-                    $"⏳ [Chờ Admin duyệt] Rút tiền về {cleanBank} ({cleanStk} - {cleanOwner}) [#{yeuCau.Id.ToString()[..8]}]",
-                    null,
-                    "ChoXuLy"
-                ), autoSave: true);
-            }
-            else
-            {
-                await _viKDpayManager.RutTienAsync(
-                    userId,
-                    input.SoTien,
-                    cleanStk,
-                    cleanBank,
-                    cleanOwner
-                );
-            }
+            await _viKDpayManager.RutTienAsync(userId, input.SoTien, cleanStk, cleanBank, cleanOwner);
         }
 
         try
@@ -583,61 +499,6 @@ public class ViKDpayAppService : testtttt88AppService, IViKDpayAppService
             TrangThai = t.TrangThai,
             CreationTime = t.CreationTime
         }).ToList();
-
-        // Nếu người dùng sở hữu shop, hợp nhất thêm các giao dịch quyết toán / hoàn tiền từ gian hàng
-        var shop = await _cuaHangRepository.FirstOrDefaultAsync(x => x.ChuSoHuuId == userId);
-        if (shop != null)
-        {
-            var queryVi = await _giaoDichViRepository.GetQueryableAsync();
-            var gdViList = await AsyncExecuter.ToListAsync(
-                queryVi.Where(x => x.CuaHangId == shop.Id)
-                       .OrderByDescending(x => x.CreationTime)
-                       .Take(50)
-            );
-
-            foreach (var gd in gdViList)
-            {
-                // Tránh trùng lặp nếu đã có ghi nhận mã đơn hoặc đã ghi nhận GiaoDichKDpay cùng loại rút tiền
-                if (!string.IsNullOrEmpty(gd.MaDonHangLienQuan) &&
-                    result.Any(r => r.MaDonHangLienQuan == gd.MaDonHangLienQuan && Math.Abs(r.SoTien) == Math.Abs(gd.SoTien)))
-                {
-                    continue;
-                }
-                if (gd.LoaiGiaoDich == GiaoDichVi.LoaiRutTien &&
-                    result.Any(r => r.LoaiGiaoDich == GiaoDichKDpay.LoaiRutTien && Math.Abs(r.SoTien) == Math.Abs(gd.SoTien) && Math.Abs((r.CreationTime - gd.CreationTime).TotalMinutes) < 2))
-                {
-                    continue;
-                }
-
-                var loaiKd = gd.LoaiGiaoDich switch
-                {
-                    GiaoDichVi.LoaiQuyetToan => GiaoDichKDpay.LoaiNhanTienBanHang,
-                    GiaoDichVi.LoaiRutTien => GiaoDichKDpay.LoaiRutTien,
-                    GiaoDichVi.LoaiTruTamGiuHuyDon => GiaoDichKDpay.LoaiHoanTienHuyDon,
-                    _ => gd.LoaiGiaoDich
-                };
-
-                if (!string.IsNullOrWhiteSpace(loai) && loai != "all" && loaiKd != loai)
-                {
-                    continue;
-                }
-
-                result.Add(new GiaoDichKDpayDto
-                {
-                    Id = gd.Id,
-                    ViKDpayId = Guid.Empty,
-                    NguoiDungId = userId,
-                    MaGiaoDich = $"SHOP{gd.CreationTime:yyMMddHHmmss}",
-                    LoaiGiaoDich = loaiKd,
-                    SoTien = gd.SoTien,
-                    SoDuSauGiaoDich = gd.SoDuSauGiaoDich,
-                    MoTa = gd.MoTa,
-                    MaDonHangLienQuan = gd.MaDonHangLienQuan,
-                    TrangThai = "ThanhCong",
-                    CreationTime = gd.CreationTime
-                });
-            }
-        }
 
         return result.OrderByDescending(x => x.CreationTime).Take(100).ToList();
     }

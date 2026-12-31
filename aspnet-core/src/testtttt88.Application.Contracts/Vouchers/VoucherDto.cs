@@ -15,6 +15,10 @@ public class VoucherDto : FullAuditedEntityDto<Guid>
     public decimal GiaTriDonToiThieu { get; set; }
     public decimal? GiamToiDa { get; set; }
     public int SoLuong { get; set; }
+    public decimal NganSach { get; set; }
+    public decimal DaGiu { get; set; }
+    public decimal DaChi { get; set; }
+    public int TyLeExpress { get; set; }
     public int SoLuongDaDung { get; set; }
     public int SoLuongConLai => Math.Max(0, SoLuong - SoLuongDaDung);
     public DateTime NgayBatDau { get; set; }
@@ -45,6 +49,8 @@ public class KetQuaKiemTraVoucherDto
 
 public class TaoCapNhatVoucherDto : IValidatableObject
 {
+    public decimal NganSach { get; set; }
+    public int TyLeExpress { get; set; }
     [Required]
     [MaxLength(64)]
     public string MaVoucher { get; set; } = string.Empty;

@@ -34,3 +34,9 @@ Hộp thoại Chatbot AI Gemini nổi ở góc màn hình phục vụ tư vấn 
 - **FR-001**: API ABP `DonHangAppService.GetThongKeDashboardAsync` và `GetThongKeMyStoreAsync` tổng hợp chỉ số đơn hàng, doanh thu và cảnh báo tồn kho.
 - **FR-002**: Tích hợp Google Gemini AI qua `GeminiService` phía Angular client (`angular/src/app/services/gemini.service.ts`).
 - **FR-003**: Component `ChatBotComponent` độc lập, hiển thị mượt mà trên giao diện người mua.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Báo cáo theo ngày, tháng, năm từ chứng từ đã chốt. Lọc theo đối tác, mở tới dòng đối soát và phân biệt doanh thu với tiền đang giữ hộ.
+
+[Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)

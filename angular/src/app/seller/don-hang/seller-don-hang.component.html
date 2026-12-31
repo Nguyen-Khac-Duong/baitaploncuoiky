@@ -26,11 +26,7 @@
   <div style="background: #f8fafc; padding: 12px 16px; border-radius: 10px; border: 1px dashed #cbd5e1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
       <span style="font-weight: 600; color: #334155;">ĐVVC:</span>
-      <nz-select [(ngModel)]="donViVanChuyenMacDinh" style="width: 190px;" nzSize="small">
-        <nz-option nzValue="J&T Express" nzLabel="J&T Express"></nz-option>
-        <nz-option nzValue="Giao Hàng Nhanh (GHN)" nzLabel="Giao Hàng Nhanh (GHN)"></nz-option>
-        <nz-option nzValue="Viettel Post" nzLabel="Viettel Post"></nz-option>
-      </nz-select>
+      <strong>{{ donViVanChuyenMacDinh }}</strong>
       <span style="font-size: 13px; color: #64748b;">Đã chọn: <strong>{{ selectedIds().size }}</strong>đơn</span></div>
 
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -106,11 +102,31 @@
               </ul></td>
             <td>
               <div>Tiền hàng: <strong>{{ formatTien(dh.tienHang || dh.tongTien) }}</strong></div>
+              @if (dh.duocXemTaiChinhShop) {
               <small class="text-danger">Hoa hồng sàn: -{{ formatTien(dh.tienHoaHongSan) }}</small>
-              <div class="text-success font-bold">Shop thực nhận: {{ formatTien(dh.thucNhanCuaShop || dh.tongTien) }}</div></td>
+              <div class="text-success font-bold">Shop thực nhận: {{ formatTien(dh.thucNhanCuaShop ?? 0) }}</div>
+              }</td>
             <td>
               <nz-tag [nzColor]="layMauTrangThai(dh.trangThai)">{{ layTenTrangThai(dh.trangThai) }}
               </nz-tag>
+              @if (dh.changVanChuyen === 'LOST') { <p>Đã bồi thường {{ dh.boiThuong | number }} đ</p> }
+              @if (dh.benChiuPhiHoan) { <p>Phí hoàn {{ dh.phiHoan | number }} đ · {{ dh.benChiuPhiHoan }}</p> }
+              @if (dh.changVanChuyen === 'RETURN_WAIT' && !dh.dangThuHoi) {
+                <button nz-button (click)="dieuPhoi(dh, 'RETURN_ACCEPT')">Xác nhận đã nhận lại hàng</button>
+              }
+              @if (dh.coAnhLay) { <app-anh-kien [orderId]="dh.id" [pickup]="true" /> }
+              @if (dh.coAnhGiao) { <app-anh-kien [orderId]="dh.id" /> }
+              @if (dh.lyDoLayThatBai) { <p>Chưa lấy được hàng · {{ dh.lyDoLayThatBai }}</p> }
+              @if (dh.duocXemTaiChinhShop && ['hoan_thanh','tu_choi_tra_hang'].includes(dh.trangThai)) {
+                <div>{{ dh.daQuyetToan ? 'Đã ghi có' : 'Chờ đối soát' }} · {{ dh.thucNhanCuaShop | number }}đ</div>
+                @if (dh.phienDoiSoat; as batch) {
+                    <app-bang-ke [phien]="batch" [state]="dh.tinhTrangDoiSoat" role="shop" (updated)="taiDanhSach()"></app-bang-ke>
+                  } @else if (!dh.daQuyetToan && dh.daChotVanChuyen) {
+                    <button nz-button nzSize="small" [disabled]="dangDieuPhoi()" (click)="dieuPhoi(dh,'DRAFT')">Lập bảng kê với sàn</button>
+                  } @else if (!dh.daQuyetToan) {
+                    <small>Chờ KDExpress chốt với sàn</small>
+                  }
+              }
               @if (dh.lyDoTraHang) {
                 <div class="return-note-cell">
                   <small><strong>Lý do:</strong>{{ dh.lyDoTraHang }}</small></div>
@@ -125,13 +141,20 @@
                   <span style="color: #0284c7; font-size: 12px; font-weight: 600;">Chờ Shipper ĐVVC lấy hàng</span>
                 } @else if (dh.trangThai === 'dang_giao') {
                   @if (dh.maVanDon) {
-                    <span style="color: #d97706; font-size: 12px; font-weight: 600;">Shipper ĐVVC đang giao</span>
+                    <span style="color: #d97706; font-size: 12px; font-weight: 600;">{{ stages[dh.changVanChuyen ?? ''] }}</span>
                     @if (dh.ghiChuVanChuyen) {
                       <small style="color: #b45309;">{{ dh.ghiChuVanChuyen }}</small>
                     }
                   } @else {
                     <button nz-button nzSize="small" nzType="primary" style="background: #10b981; border-color: #10b981;" (click)="chuyenTrangThai(dh, 'hoan_thanh')">Hoàn Tất</button>
                   }
+                } @else if (dh.dangThuHoi) {
+                  @if (dh.changVanChuyen === 'LOST') { <p>Đã bồi thường {{ dh.boiThuong | number }} đ</p> }
+              @if (dh.benChiuPhiHoan) { <p>Phí hoàn {{ dh.phiHoan | number }} đ · {{ dh.benChiuPhiHoan }}</p> }
+              @if (dh.changVanChuyen === 'RETURN_WAIT') {
+                    <button nz-button (click)="kiemDinh(dh,true)">Hoàn tiền và nhập lại kho</button>
+                    <button nz-button nzDanger (click)="kiemDinh(dh,false)">Hoàn tiền, hàng không bán lại</button>
+                  } @else { <span>Chờ KDExpress thu hồi hàng</span> }
                 } @else if (dh.trangThai === 'yeu_cau_tra_hang') {
                   <button nz-button nzSize="small" nzType="primary" nzDanger (click)="moModalDuyetTraHang(dh)">Duyệt Trả Hàng</button>
                 } @else {
@@ -196,7 +219,7 @@
               [nzLoading]="dangXuLyTraHang"
               (click)="xacNhanXuLyTraHang(true)"
             >
-              ✓ Chấp Nhận & Hoàn Tiền</button>
+              ✓ Duyệt thu hồi hàng</button>
           </div></div>
       }
     </ng-container>
@@ -253,10 +276,11 @@
           <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <div>Tiền hàng: <strong>{{ formatTien(dhChiTiet.tienHang || dhChiTiet.tongTien) }}</strong></div>
-              <small style="color: #dc2626;">Hoa hồng sàn: -{{ formatTien(dhChiTiet.tienHoaHongSan) }}</small></div>
+              @if (dhChiTiet.duocXemTaiChinhShop) { <small style="color: #dc2626;">Hoa hồng sàn: -{{ formatTien(dhChiTiet.tienHoaHongSan) }}</small> }</div>
+            @if (dhChiTiet.duocXemTaiChinhShop) {
             <div style="text-align: right;">
               <div style="color: #64748b; font-size: 12px;">Shop thực nhận</div>
-              <strong style="color: #15803d; font-size: 17px;">{{ formatTien(dhChiTiet.thucNhanCuaShop || dhChiTiet.tongTien) }}</strong></div>
+              <strong style="color: #15803d; font-size: 17px;">{{ formatTien(dhChiTiet.thucNhanCuaShop ?? 0) }}</strong></div> }
           </div>
 
           <!-- NHẬT KÝ ĐƠN HÀNG TỪ ĐẦU ĐẾN ĐUÔI -->

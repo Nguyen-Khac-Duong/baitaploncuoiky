@@ -43,3 +43,9 @@ Route `/vi-kdpay` được tách ra khỏi `KhungKhachHangComponent` thành rout
 - **FR-001**: 3 Standalone Layout Components (`KhungKhachHangComponent`, `KhungSellerComponent`, `KhungChinhComponent`) và Cổng Ví độc lập (`/vi-kdpay`) sử dụng Angular 18+ Standalone & Signals.
 - **FR-002**: 3 Route Guards (`adminGuard`, `sellerGuard`, `khachHangGuard`) trong `xac-thuc.guard.ts` kiểm tra JWT/Session và vai trò người dùng trước khi kích hoạt tuyến đường.
 - **FR-003**: Đồng bộ trạng thái đăng nhập và `CuaHang` sở hữu qua `XacThucService` và `DuLieuService`.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Giới hạn đường dẫn theo vai trò và trạng thái hoạt động. Guard phải chặn truy cập chéo trước khi tải dữ liệu, API kiểm tra độc lập.
+
+[Mục 12](../../docs/kdexpress-checklist.md#k12) · [Các việc cần làm](tasks.md)

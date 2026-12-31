@@ -73,6 +73,13 @@ public class testtttt88HttpApiHostModule : AbpModule
         var configuration = context.Services.GetConfiguration();
         var hostingEnvironment = context.Services.GetHostingEnvironment();
 
+        if (hostingEnvironment.IsDevelopment())
+        {
+            context.Services.AddHostedService<LocalAdminPasswordService>();
+            context.Services.AddHostedService<LocalKdExpressService>();
+        }
+
+        context.Services.AddSignalR();
         ConfigureAuthentication(context);
         context.Services.AddHttpClient();
         Configure<AbpOpenIddictExtensionGrantsOptions>(options =>
@@ -212,6 +219,7 @@ public class testtttt88HttpApiHostModule : AbpModule
         app.UseStaticFiles();
         app.UseRouting();
         app.UseCors();
+        app.UseMiddleware<LocalLoginConcurrencyMiddleware>();
         app.UseAuthentication();
         app.UseAbpOpenIddictValidation();
 
@@ -235,7 +243,7 @@ public class testtttt88HttpApiHostModule : AbpModule
 
         app.UseAuditing();
         app.UseAbpSerilogEnrichers();
-        app.UseConfiguredEndpoints();
+        app.UseConfiguredEndpoints(endpoints => endpoints.MapHub<OrderUpdatesHub>("/hubs/orders"));
 
         EnsureGoogleGrantPermission(context.ServiceProvider);
     }

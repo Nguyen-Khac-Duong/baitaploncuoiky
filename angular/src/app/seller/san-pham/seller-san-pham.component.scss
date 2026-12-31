@@ -45,3 +45,8 @@
     color: var(--text-primary, #1e293b);
   }
 }
+
+.pack { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; border:none; padding:0;
+  legend { font-size:14px; font-weight:600; }
+  small { color:#b91c1c; }
+}

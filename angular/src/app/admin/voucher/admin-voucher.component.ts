@@ -68,6 +68,8 @@ export class AdminVoucherComponent implements OnInit {
       giaTriGiam: [30000, [Validators.required, Validators.min(1)]],
       giaTriDonToiThieu: [100000, [Validators.required, Validators.min(0)]],
       giamToiDa: [null],
+      nganSach: [0, [Validators.required, Validators.min(0), Validators.pattern(/^[0-9]{1,15}$/)]],
+      tyLeExpress: [0, [Validators.required, Validators.min(0), Validators.max(100), Validators.pattern(/^[0-9]+$/)]],
       soLuong: [500, [Validators.required, Validators.min(1)]],
       ngayBatDau: [today, [Validators.required]],
       ngayKetThuc: [nextYear, [Validators.required]]
@@ -106,6 +108,8 @@ export class AdminVoucherComponent implements OnInit {
       giaTriGiam: v.giaTriGiam,
       giaTriDonToiThieu: v.giaTriDonToiThieu,
       giamToiDa: v.giamToiDa,
+      nganSach: v.nganSach ?? 0,
+      tyLeExpress: v.tyLeExpress ?? 0,
       soLuong: v.soLuong,
       ngayBatDau: startStr,
       ngayKetThuc: endStr
@@ -139,6 +143,8 @@ export class AdminVoucherComponent implements OnInit {
       giaTriGiam: Number(this.form.value.giaTriGiam || 0),
       giaTriDonToiThieu: Number(this.form.value.giaTriDonToiThieu || 0),
       giamToiDa: this.form.value.giamToiDa ? Number(this.form.value.giamToiDa) : undefined,
+      nganSach: Number(this.form.value.nganSach),
+      tyLeExpress: this.form.value.loaiGiamGia === 'Freeship' ? Number(this.form.value.tyLeExpress) : 0,
       soLuong: Number(this.form.value.soLuong || 100),
       ngayBatDau: new Date(this.form.value.ngayBatDau).toISOString(),
       ngayKetThuc: new Date(this.form.value.ngayKetThuc).toISOString(),

@@ -46,7 +46,36 @@ public class DonHangDto : FullAuditedEntityDto<Guid>
     public string? GhiChuVanChuyen { get; set; }
     public string? DiaChiShop { get; set; }
     public string? SoDienThoaiShop { get; set; }
+    [Volo.Abp.Auditing.DisableAuditing]
     public string? AnhPOD { get; set; }
+    public bool DaQuyetToan { get; set; }
+    public DateTime? ThoiGianGiao { get; set; }
+    public bool KhachDaNhan { get; set; }
+    public string? TrangThaiHoanTien { get; set; }
+    public string? BenChiuPhiHoan { get; set; }
+    public decimal PhiHoan { get; set; }
+    public decimal? BoiThuong { get; set; }
+    public string? NgoaiLeKho { get; set; }
+    public DateTime? DuKienGiao { get; set; }
+    public DateTime? NhapKhoLuc { get; set; }
+    public decimal TienThua { get; set; }
+    public bool DangThuHoi { get; set; }
+    public decimal TrachNhiem { get; set; }
+    public bool DaChotVanChuyen { get; set; }
+    public decimal GiaTriDangGiu { get; set; }
+    public string? DiaChiNhanHoan { get; set; }
+    public string? NganHangHoan { get; set; }
+    public bool CoAnhLay { get; set; }
+    public bool CoAnhGiao { get; set; }
+    public bool DuocXemTaiChinhShop { get; set; }
+    public string? LyDoLayThatBai { get; set; }
+    public string ChangVanChuyen { get; set; } = "";
+    public string? PhieuCod { get; set; }
+    public string? TinhTrangDoiSoat { get; set; }
+    public string? PhienDoiSoat { get; set; }
+    public decimal CodDaNhan { get; set; }
+    public decimal TaiTroExpress { get; set; }
+    public decimal TaiTroSan { get; set; }
     public bool DaNopCod { get; set; }
     public DateTime? ThoiGianNopCod { get; set; }
     public Guid? ShipperId { get; set; }
@@ -83,6 +112,9 @@ public class DonHangTongDto : FullAuditedEntityDto<Guid>
 
 public class CreateDonHangDto
 {
+    public bool GiaoNhanh { get; set; }
+    public int? PhienBanCuoc { get; set; }
+    public decimal? TongDuKien { get; set; }
     public string? NguoiDungId { get; set; }
 
     [Required]
@@ -150,11 +182,14 @@ public class WebhookVanChuyenDto
     public string MaVanDon { get; set; } = string.Empty;
     public string SuKien { get; set; } = string.Empty; // PICKED_UP | DELIVERED | DELIVERY_FAILED
     public string? GhiChu { get; set; }
+    [Volo.Abp.Auditing.DisableAuditing]
     public string? AnhPOD { get; set; }
 }
 
 public class QuetLayHangDto
 {
+    [Volo.Abp.Auditing.DisableAuditing]
+    public string? AnhLay { get; set; }
     [Required]
     [MaxLength(64)]
     public string MaVanDon { get; set; } = string.Empty;
@@ -193,6 +228,7 @@ public class YeuCauTraHangDto
 
 public class XuLyTraHangDto
 {
+    public bool? BanLai { get; set; }
     public bool DongY { get; set; }
 
     public string? PhanHoi { get; set; }

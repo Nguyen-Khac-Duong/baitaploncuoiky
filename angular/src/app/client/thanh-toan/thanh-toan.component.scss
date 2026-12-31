@@ -1359,3 +1359,13 @@
       }
     }
   }
+
+.shipping-quote {
+  background:#f6f8fc; padding:14px; border-radius:12px; margin:14px 0; font-size:14px;
+  summary { cursor:pointer; padding:8px 0; }
+  small { display:block; color:#805407; line-height:1.5; }
+  .shipping-methods { display:flex; gap:6px; margin:10px 0; }
+  button { flex:1; color:#44546b; background:white; border:1px solid #d2dae6; padding:8px; border-radius:8px; cursor:pointer; }
+  button[aria-pressed=true] { background:#e6efff; color:#144ba1; border-color:#3878df; }
+  .summary-line { margin:12px 0 0; }
+}

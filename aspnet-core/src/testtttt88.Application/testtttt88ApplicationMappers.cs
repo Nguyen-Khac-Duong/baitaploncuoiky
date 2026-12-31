@@ -33,3 +33,32 @@ public partial class ChiTietDonHangToDtoMapper : MapperBase<ChiTietDonHang, ChiT
 }
 
 
+
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.None)]
+public partial class BangCuocToBangCuocDtoMapper : MapperBase<BangCuoc, BangCuocDto>
+{
+    public override partial BangCuocDto Map(BangCuoc source);
+    public override partial void Map(BangCuoc source, BangCuocDto destination);
+}
+
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.None)]
+public partial class BangCuocDtoToBangCuocMapper : MapperBase<BangCuocDto, BangCuoc>
+{
+    public override partial BangCuoc Map(BangCuocDto source);
+    public override partial void Map(BangCuocDto source, BangCuoc destination);
+}
+
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.None)]
+public partial class CuocKienToCuocKienDtoMapper : MapperBase<CuocKien, CuocKienDto>
+{
+    public override partial CuocKienDto Map(CuocKien source);
+    public override partial void Map(CuocKien source, CuocKienDto destination);
+}
+
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.None)]
+public partial class ButToanMapper : MapperBase<ButToanVanChuyen, ButToanDto>
+{
+    public override partial ButToanDto Map(ButToanVanChuyen source);
+    public override partial void Map(ButToanVanChuyen source, ButToanDto destination);
+}
+

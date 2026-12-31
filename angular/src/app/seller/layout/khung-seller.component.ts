@@ -13,6 +13,7 @@ import { SellerStateService } from '../services/seller-state.service';
 import { ThongBaoItem } from '../../shared/mo-hinh/du-lieu.model';
 
 // NG-ZORRO Modules
+import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzMenuModule } from 'ng-zorro-antd/menu';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { NzTooltipModule } from 'ng-zorro-antd/tooltip';
@@ -30,6 +31,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
     ReactiveFormsModule,
     RouterLink,
     RouterOutlet,
+    NzButtonModule,
     NzMenuModule,
     NzIconModule,
     NzTooltipModule,
@@ -90,6 +92,34 @@ export class KhungSellerComponent implements OnInit {
     return this.sellerState.laChuShop() ? baseItems : baseItems.filter(i => !i.ownerOnly);
   });
 
+  readonly trangThaiShop = signal<'loading' | 'active' | 'missing' | 'inactive' | 'error'>('loading');
+
+  doiTaiKhoan(): void {
+    this.xacThucService.dangXuat(true);
+    this.router.navigate(['/dang-nhap']);
+  }
+
+  kiemTraShop(): void {
+    this.trangThaiShop.set('loading');
+    this.sellerState.taiThongTinShop().subscribe({
+      next: (shop) => {
+        this.trangThaiShop.set(shop?.trangThai === 'HoatDong' ? 'active' : shop ? 'inactive' : 'missing');
+        const urlHienTai = this.router.url;
+        if (!shop || shop.trangThai !== 'HoatDong') {
+          if (this.xacThucService.isShopStaff()) return;
+          if (!urlHienTai.includes('/seller/dang-ky')) {
+            this.router.navigate(['/seller/dang-ky']);
+          }
+        } else {
+          if (urlHienTai === '/seller' || urlHienTai === '/seller/' || urlHienTai.includes('/seller/dang-ky')) {
+            this.router.navigate([this.xacThucService.isShopStaff() ? '/seller/don-hang' : '/seller/tong-quan']);
+          }
+        }
+      },
+      error: () => this.trangThaiShop.set('error')
+    });
+  }
+
   ngOnInit(): void {
     if (!this.xacThucService.daDangNhap()) {
       this.router.navigate(['/dang-nhap'], { queryParams: { returnUrl: '/seller' } });
@@ -107,29 +137,7 @@ export class KhungSellerComponent implements OnInit {
       return;
     }
 
-    this.sellerState.taiThongTinShop().subscribe({
-      next: (shop) => {
-        const urlHienTai = this.router.url;
-        if (!shop || shop.trangThai !== 'HoatDong') {
-          if (this.xacThucService.isShopStaff()) {
-            this.thongBaoService.canhBao(
-              'Tài khoản nhân viên của bạn hiện đang bị tạm khóa hoặc gian hàng chưa hoạt động!',
-              'Không thể truy cập'
-            );
-            this.xacThucService.dangXuat();
-            this.router.navigate(['/dang-nhap']);
-            return;
-          }
-          if (!urlHienTai.includes('/seller/dang-ky')) {
-            this.router.navigate(['/seller/dang-ky']);
-          }
-        } else {
-          if (urlHienTai === '/seller' || urlHienTai === '/seller/' || urlHienTai.includes('/seller/dang-ky')) {
-            this.router.navigate([this.xacThucService.isShopStaff() ? '/seller/don-hang' : '/seller/tong-quan']);
-          }
-        }
-      }
-    });
+    this.kiemTraShop();
 
     this.capNhatTieuDe(this.router.url);
     this.router.events

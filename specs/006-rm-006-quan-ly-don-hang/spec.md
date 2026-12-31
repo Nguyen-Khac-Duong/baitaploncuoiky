@@ -12,8 +12,8 @@
 
 ### User Story 1 - Khách Hàng Theo Dõi, Hủy Đơn & Xác Nhận Nhận Hàng (`/don-hang-cua-toi`) (Priority: P1) [Đã hoàn thành]
 - Buyer chỉ tự hủy được khi đơn ở trạng thái `cho_xu_ly` (đã ẩn nút hủy và chặn ở API khi `dang_giao`).
-- Khi hủy đơn đã thanh toán online: hoàn tồn kho, giảm Escrow shop và hoàn 100% về Ví KDpay.
-- Khi đơn `dang_giao`, Buyer bấm "Đã nhận được hàng" $\rightarrow$ chuyển `hoan_thanh`, quyết toán Escrow sang Ví Shop (`DaQuyetToan = true`).
+- Hủy trước giao phải đối chiếu nguồn đã thanh toán, tồn, ngân sách và tạm giữ theo RM-010 và RM-014.
+- Khách xác nhận đã nhận sau khi nhân viên ghi nhận giao thành công. Không cho tự xác nhận thay nhân viên hoặc ghi có ví từ nút này.
 
 ---
 
@@ -47,3 +47,9 @@ Admin truy cập `/admin/don-hang` để tra cứu, lọc và giám sát toàn b
 - **FR-001**: API ABP `IDonHangAppService`: `GetDonHangTongByNguoiDungAsync`, `GetMyStoreOrdersAsync`, `GetPagedListAsync`, `DoiTrangThaiAsync`, `HuyDonHangAsync`, `XacNhanDaNhanHangAsync`.
 - **FR-002**: `DonHangAppService.DoiTrangThaiAsync` chặn chuyển trạng thái ngược từ đơn đã đóng (`hoan_thanh`, `da_huy`, `tra_hang`).
 - **FR-003**: `SellerDonHangComponent` dùng Angular Signals (`computed` filter theo tab + từ khóa + queryParam `tab`), bổ sung Modal Chi tiết & In phiếu giao hàng.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Tách trạng thái đơn, vận chuyển, thanh toán, COD, đối soát và trả hàng. Hiển thị hành trình có thời gian, lần giao và nhánh hoàn. Khách chỉ đọc sự kiện công khai của mình.
+
+[Mục 01](../../docs/kdexpress-checklist.md#k01) · [Mục 02](../../docs/kdexpress-checklist.md#k02) · [Các việc cần làm](tasks.md)

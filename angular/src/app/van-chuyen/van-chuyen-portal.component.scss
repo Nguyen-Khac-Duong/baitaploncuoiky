@@ -33,3 +33,35 @@
   .csv-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 }
 .mini-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; th, td { padding: 8px 10px; border: 1px solid #e2e8f0; text-align: left; } thead { background: #f8fafc; } }
+
+
+.card-box {
+  button[nz-button],select { border-radius:8px; min-height:34px; height:auto; padding:6px 12px; font:inherit; font-size:13px; font-weight:600; line-height:1.4; white-space:normal; }
+  select { background:white; border:1px solid #cbd5e1; max-width:100%; }
+  td button[nz-button], .count-zone button { margin:3px; }
+  button[nz-button]:focus-visible, select:focus-visible { outline:3px solid #93c5fd; }
+  summary { cursor:pointer; padding:10px 0; font-weight:650; color:#253958; }
+  input[nz-input] { border-radius:8px; min-height:36px; }
+}
+.money-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:12px; font-variant-numeric:tabular-nums;
+  section { background:#f6f8fc; border:1px solid #e5ebf3; padding:18px; border-radius:14px; color:#182b45; }
+  h3 { font-size:14px; color:inherit; font-weight:700; margin:0 0 8px; }
+  strong { font-size:25px; letter-spacing:-.6px; display:block; overflow-wrap:anywhere; }
+  small { display:block; opacity:.83; margin:4px 0 12px; }
+  div { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:13px; padding:5px 0; }
+  .earned { background:#123934; color:white; border-color:#123934; strong {color:#90f1c6} }
+}
+.money-note { color:#53667e; font-size:13px; margin:12px 0; }
+.receipts > div { display:grid; grid-template-columns:2fr repeat(3,1fr) auto; align-items:center; gap:12px; padding:12px 0; border-top:1px solid #edf1f6; font-size:13px; font-variant-numeric:tabular-nums;
+  small { display:block; color:#52647a; font-size:12px; }
+  b { color:#a33614; }
+  @media(max-width:850px) { grid-template-columns:repeat(2,minmax(0,1fr)); span:first-child {grid-column:1/-1;} }
+}
+.count-zone { p {margin:10px 0;} input {margin-top:5px; height:42px; font-size:17px; border-radius:8px;}
+  .shortfall {color:#963710; background:#fff6ed; padding:10px;}
+  button {border-radius:8px; margin:4px 6px 0 0; white-space:normal; height:auto; padding:8px 12px;}
+}
+.ledger-search { max-width:390px; margin:8px 0; }
+@media(max-width:600px) { .card-box {padding:12px; min-width:0} .money-grid section {padding:14px} }
+
+.cash-split { display:grid; gap:4px; padding:14px 16px; border-left:3px solid #14785e; margin-top:12px; background:#edf9f5; color:#164b40; border-radius:8px; font-size:14px; font-variant-numeric:tabular-nums; small {color:#42605a;} }

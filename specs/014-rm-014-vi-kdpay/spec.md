@@ -47,3 +47,9 @@ Tại `/vi-kdpay`, hiển thị rõ số tiền đang chờ Admin duyệt rút n
 - **FR-002**: `ViKDpayManager` quản lý hash/verify PIN (`SHA256`), giải ngân tức thì (`RutTienTuDongThanhCongAsync`), đóng băng chờ duyệt (`RutTienAsync`), thanh toán (`ThanhToanDonHangAsync`), hoàn tiền (`HoanTienHuyDonAsync`) và đồng bộ 2 chiều với `ViCuaHang`.
 - **FR-003**: `ViKDpayAppService` cài đặt chống brute-force PIN/OTP (sai 5 lần khóa/hủy via `IMemoryCache`), gửi Email OTP thật qua `System.Net.Mail.SmtpClient` (`SmtpSettings` trong `appsettings.json`), và cộng dồn hạn mức tự động trong ngày (`GetTongDaRutTrongNgayAsync`).
 - **FR-004**: `ViKdpayComponent` (route độc lập `/vi-kdpay`) sử dụng Angular 18+ Standalone, Signals, Reactive Forms (kích hoạt ví, quản lý PIN) và Modal Stepper 3 bước.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Ghi nhận thanh toán có tham chiếu, hoàn theo nguồn đủ điều kiện. Chuyển giữa ví Shop và KDpay bằng giao dịch cân hai vế, không ghi đè số dư cá nhân.
+
+[Mục 10](../../docs/kdexpress-checklist.md#k10) · [Mục 11](../../docs/kdexpress-checklist.md#k11) · [Các việc cần làm](tasks.md)

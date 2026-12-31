@@ -1,3 +1,4 @@
+import { LogisticsState, KichThuoc } from '../models/kd-express';
 export type VaiTroNguoiDung = 'admin' | 'khach_hang';
 
 export interface NguoiDungHeThong {
@@ -46,6 +47,7 @@ export interface DoiMatKhauInput {
 }
 
 export interface CuaHang {
+  diaChiNhanHoan?: string;
   id: string;
   ten: string;
   slug: string;
@@ -84,6 +86,7 @@ export interface TaoNhanVienCuaHangInput {
 }
 
 export interface DangKyCuaHangInput {
+  diaChiNhanHoan?: string;
   ten: string;
   slug: string;
   soDienThoai: string;
@@ -101,6 +104,8 @@ export interface CapNhatNganHangInput {
 }
 
 export interface ViCuaHang {
+  phienBan?: string;
+  coTheChuyen?: number;
   id: string;
   cuaHangId: string;
   soDuKhaDung: number;
@@ -163,7 +168,7 @@ export interface DanhMucTree extends DanhMuc {
   children: DanhMucTree[];
 }
 
-export interface SanPham {
+export interface SanPham extends KichThuoc {
   id: string;
   cuaHangId?: string;
   tenCuaHang?: string;
@@ -201,7 +206,7 @@ export interface ChiTietDonHang {
   hinhAnh?: string;
 }
 
-export interface DonHang {
+export interface DonHang extends LogisticsState {
   id: string;
   cuaHangId?: string;
   tenCuaHang?: string;
@@ -268,6 +273,7 @@ export interface WebhookVanChuyenInput {
 }
 
 export interface QuetLayHangInput {
+  anhLay?: string;
   maVanDon: string;
   shipperId?: string;
 }
@@ -278,6 +284,7 @@ export interface NopTienCodInput {
 }
 
 export interface NhanVienVanChuyen {
+  nhiemVu?: 'OFFICE' | 'PICKUP' | 'DELIVERY';
   id: string;
   nguoiDungId: string;
   leadId?: string;
@@ -315,6 +322,7 @@ export interface YeuCauTraHangDto {
 }
 
 export interface XuLyTraHangDto {
+  banLai?: boolean;
   dongY: boolean;
   phanHoi?: string;
 }
@@ -341,6 +349,9 @@ export interface CreateChiTietDonHangInput {
 }
 
 export interface CreateDonHangInput {
+  giaoNhanh?: boolean;
+  phienBanCuoc?: number;
+  tongDuKien?: number;
   nguoiDungId?: string;
   tenKhachHang: string;
   soDienThoai: string;
@@ -455,6 +466,10 @@ export interface TepTinUploadResult {
 }
 
 export interface VoucherItem {
+  nganSach?: number;
+  daGiu?: number;
+  daChi?: number;
+  tyLeExpress?: number;
   id: string;
   maVoucher: string;
   tieuDe: string;
@@ -485,6 +500,8 @@ export interface KetQuaKiemTraVoucher {
 }
 
 export interface TaoCapNhatVoucherInput {
+  nganSach?: number;
+  tyLeExpress?: number;
   maVoucher: string;
   tieuDe: string;
   moTa?: string;
@@ -624,6 +641,8 @@ export interface ThongKeNhanVien {
 export interface AdminFinancialSummary {
   tongDoanhThuSan: number;
   tongHoaHongSan: number;
+  hoaHongChoDoiSoat?: number;
+  taiTroDaGhiSo?: number;
   tongTienEscrowTamGiu: number;
   tongSoDuKhaDungShop: number;
   tongTienDaGiaiNgan: number;

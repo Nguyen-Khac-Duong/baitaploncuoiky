@@ -1,3 +1,4 @@
+import { SoDoiSoatComponent } from '../../shared/so-doi-soat.component';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -22,7 +23,7 @@ import { trichXuatThongBaoLoi } from '../../he-thong/tien-ich/loi-api.helper';
 @Component({
   selector: 'app-seller-vi-tien',
   standalone: true,
-  imports: [
+  imports: [SoDoiSoatComponent,
     CommonModule,
     RouterLink,
     ReactiveFormsModule,
@@ -99,6 +100,25 @@ export class SellerViTienComponent implements OnInit {
       error: (e) => {
         console.warn('Lỗi rút tiền:', e);
         this.dangTai.set(false);
+      }
+    });
+  }
+
+  chuyenDoanhThu(): void {
+    const wallet = this.sellerState.viCuaHang();
+    if (!wallet?.coTheChuyen || !wallet.phienBan || this.dangRut) return;
+    if (!window.confirm('Chuyển ' + this.formatTien(wallet.coTheChuyen) + ' sang KDpay cá nhân?')) return;
+    this.dangRut = true;
+    this.duLieuService.chuyenDoanhThu(wallet.coTheChuyen, wallet.phienBan).subscribe({
+      next: () => {
+        this.dangRut = false;
+        this.message.success('Đã chuyển doanh thu sang KDpay');
+        this.taiDuLieu();
+      },
+      error: (err: unknown) => {
+        this.dangRut = false;
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể chuyển tiền'));
+        this.taiDuLieu();
       }
     });
   }

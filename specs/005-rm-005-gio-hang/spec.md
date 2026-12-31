@@ -38,3 +38,9 @@ Khi gọi `TaoDonHangTongAsync`, hệ thống kiểm tra bảo mật chống gia
 - **FR-002**: Kiểm tra chặn Admin (`CurrentUser.IsInRole("admin")`) và chặn tự mua (`ChuSoHuuId == currentUserId`).
 - **FR-003**: Áp dụng phân tách Voucher Shop (`MaVoucherShop`) và Voucher Sàn (`MaVoucherSan`), hỗ trợ tương thích ngược `MaVoucher`.
 - **FR-004**: Tích hợp `ViKDpayManager.ThanhToanDonHangAsync` và `ViCuaHangManager.GhiNhanDonHangMoiAsync` trong cùng chu trình nghiệp vụ.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Checkout gọi RM-019 theo từng shop. Tách giảm giá hàng và Freeship. Lưu phần tài trợ từng bên, phân bổ xuống kiện, giữ và hoàn ngân sách đúng phần. Tổng đơn con khớp đơn tổng, QR, KDpay và COD.
+
+[Mục 03](../../docs/kdexpress-checklist.md#k03) · [Mục 04](../../docs/kdexpress-checklist.md#k04) · [Các việc cần làm](tasks.md)

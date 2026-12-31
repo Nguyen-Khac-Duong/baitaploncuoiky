@@ -5,6 +5,10 @@ namespace testtttt88.SanPhams;
 
 public class SanPhamDto : FullAuditedEntityDto<Guid>
 {
+    public int? Gram { get; set; }
+    public int? DaiCm { get; set; }
+    public int? RongCm { get; set; }
+    public int? CaoCm { get; set; }
     public Guid CuaHangId { get; set; }
     public string? TenCuaHang { get; set; }
     public string? CuaHangSlug { get; set; }

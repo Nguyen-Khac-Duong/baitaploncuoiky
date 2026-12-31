@@ -1,3 +1,22 @@
+@if (xacThucService.isShopStaff() && trangThaiShop() !== 'active') {
+  <main style="max-width:540px;margin:12vh auto;padding:28px;line-height:1.6" aria-live="polite">
+    @if (trangThaiShop() === 'loading') {
+      <p>Đang kiểm tra quyền nhân viên…</p>
+    } @else {
+      <h2>Chưa thể mở gian hàng</h2>
+      <p>Bạn đã đăng nhập bằng <strong>{{ xacThucService.currentUser()?.tenDangNhap }}</strong>.</p>
+      @switch (trangThaiShop()) {
+        @case ('missing') {
+          <p>Tài khoản này chưa có liên kết nhân viên đang hoạt động. Hãy dùng đúng tên đăng nhập do chủ shop cấp hoặc nhờ chủ shop kiểm tra quyền.</p>
+        }
+        @case ('inactive') { <p>Gian hàng hiện chưa hoạt động. Vui lòng liên hệ chủ shop.</p> }
+        @case ('error') { <p>Không tải được thông tin gian hàng. Vui lòng thử lại.</p> }
+      }
+      <button nz-button nzType="primary" (click)="doiTaiKhoan()">Đổi tài khoản</button>
+      <button nz-button style="margin-left:10px" (click)="kiemTraShop()">Kiểm tra lại</button>
+    }
+  </main>
+} @else {
 <div class="layout-wrapper" [class.dark-mode]="giaoDienService.cheDoToi()">
   <!-- SIDEBAR SELLER CENTER -->
   @if (sellerState.cuaHang()?.trangThai === 'HoatDong') {
@@ -248,3 +267,4 @@
     </form>
   </ng-container>
 </nz-modal>
+}

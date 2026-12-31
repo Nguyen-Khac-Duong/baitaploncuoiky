@@ -1,3 +1,11 @@
+import { catchError, forkJoin, of } from 'rxjs';
+import { AnhKienComponent } from '../shared/anh-kien.component';
+import { SoDoiSoatComponent } from '../shared/so-doi-soat.component';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { watchOrders } from '../shared/order-updates';
+import { BienNhanCodComponent } from './bien-nhan-cod.component';
+
+import { ButToan, stages } from '../shared/models/kd-express';
 import { Component, OnInit, ViewChild, ElementRef, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -28,8 +36,9 @@ interface CsvParsedRow {
 @Component({
   selector: 'app-van-chuyen-portal',
   standalone: true,
-  imports: [
+  imports: [AnhKienComponent,SoDoiSoatComponent,
     CommonModule,
+    BienNhanCodComponent,
     FormsModule,
     ReactiveFormsModule,
     RouterLink,
@@ -46,12 +55,142 @@ interface CsvParsedRow {
   styleUrl: './van-chuyen-portal.component.scss'
 })
 export class VanChuyenPortalComponent implements OnInit {
+  private readonly orderUpdates = watchOrders(() => this.taiDuLieu());
   @ViewChild('barcodeCanvas') barcodeCanvas?: ElementRef<HTMLCanvasElement>;
 
   private readonly duLieuService = inject(DuLieuService);
   readonly xacThucService = inject(XacThucService);
-  private readonly message = inject(NzMessageService);
   private readonly fb = inject(FormBuilder);
+  readonly giaForm = this.fb.nonNullable.group({
+    phienBan: 0,
+    khuVucXa: ['', Validators.maxLength(512)],
+    noiThanh: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+    noiTinh: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+    lienTinh: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+    vungXa: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+    buoc500G: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+    giaoNhanh: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+    congKenh: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+    gioiHanGiao: [3, [Validators.required, Validators.min(1), Validators.max(10), Validators.pattern(/^[0-9]+$/)]],
+    phiHoan: [0, [Validators.required, Validators.min(0), Validators.max(10000000), Validators.pattern(/^\d+$/)]],
+  });
+
+  taiGia(): void {
+    this.duLieuService.bangCuoc().subscribe({
+      next: data => this.giaForm.reset(data),
+      error: () => this.message.error('Không tải được bảng giá')
+    });
+  }
+
+  luuGia(): void {
+    if (this.giaForm.invalid || !this.giaForm.controls.phienBan.value) return;
+    this.duLieuService.luuBangCuoc(this.giaForm.getRawValue()).subscribe({
+      next: data => {
+        this.giaForm.reset(data);
+        this.message.success('Bảng giá đã áp dụng cho đơn mới');
+      },
+      error: (err: unknown) => this.message.error(trichXuatThongBaoLoi(err, 'Không lưu được bảng giá'))
+    });
+  }
+
+  readonly nhanTien = this.fb.nonNullable.control(0, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]);
+  readonly phieu = signal<DonHang | null>(null);
+
+  readonly so = signal<ButToan[]>([]);
+  readonly loiSo = signal(false);
+  readonly timSo = this.fb.nonNullable.control('');
+  private readonly tuKhoaSo = toSignal(this.timSo.valueChanges, { initialValue: '' });
+  readonly lichSu = computed(() => {
+    const key = this.tuKhoaSo().trim().toLowerCase();
+    if (!key) return this.so();
+    const ids = new Set(this.danhSach().filter(d => d.maVanDon?.toLowerCase().includes(key)).map(d => d.id));
+    return this.so().filter(l => ids.has(l.donHangId) ||
+      [l.maDon, l.chungTu, l.tenShop, l.loai].some(x => x?.toLowerCase().includes(key)));
+  });
+  readonly choKiem = computed(() => this.danhSach().filter(d => d.phieuCod && !d.daNopCod &&
+    d.tongTien > (d.codDaNhan ?? 0) && !d.daQuyetToan && d.trangThai !== 'da_huy'));
+  readonly tong = computed(() => {
+    const cho = this.danhSach().filter(x => ['hoan_thanh', 'tu_choi_tra_hang'].includes(x.trangThai) && !x.daChotVanChuyen && !x.daQuyetToan);
+    const totals = this.so().reduce((t, line) => {
+      t.no += line.noShipper;
+      t.thuBoiThuong += line.thuBoiThuong ?? 0;
+      t.quy += line.quyCod;
+      if (line.loai === 'RECEIVE') t.daNhan += line.quyCod;
+      if (line.loai === 'EXCESS' || line.loai === 'EXCESS_RETURN') t.treo += line.quyCod;
+      if (line.loai === 'LOSS' || line.loai === 'LOSS_STOCK') t.boiThuong += line.tienShop;
+      if (line.loai === 'RETURN_FEE') t.hoan += line.cuoc;
+      else t.cuoc += line.cuoc;
+
+      return t;
+    }, { no: 0, thuBoiThuong: 0, quy: 0, daNhan: 0, treo: 0, cuoc: 0, hoan: 0, boiThuong: 0 });
+    return { ...totals,
+      rong: totals.cuoc + totals.hoan + totals.thuBoiThuong - totals.boiThuong,
+      codChoChot: this.choChot().reduce((n,d) => n + (d.phuongThucThanhToan === 'COD' ? d.tongTien : 0), 0),
+      cuocChoChot: this.choChot().reduce((n,d) => n + (d.phiVanChuyen ?? 0) - (d.taiTroExpress ?? 0), 0),
+      traSan: this.choChot().reduce((n,d) => n + Math.max(0, this.chuyenSan(d)), 0),
+      sanTra: this.choChot().reduce((n,d) => n + Math.max(0, -this.chuyenSan(d)), 0),
+      duKien: cho.reduce((n,d) => n + (d.phiVanChuyen ?? 0) - (d.taiTroExpress ?? 0), 0)
+    };
+  });
+
+  moKiemDem(d: DonHang): void {
+    if (this.dangDieuPhoi() || this.dangTai() || this.loiSo()) return;
+    const current = this.choKiem().find(x => x.id === d.id);
+    if (!current) return;
+    this.nhanTien.reset(current.tongTien - (current.codDaNhan ?? 0));
+    this.phieu.set(current);
+  }
+
+  duDieuKien(d: DonHang): boolean {
+    return !d.ngoaiLeKho && ['hoan_thanh', 'tu_choi_tra_hang'].includes(d.trangThai) && !d.daChotVanChuyen && !d.daQuyetToan &&
+      d.changVanChuyen === 'DELIVERED' && !d.trangThaiHoanTien && !d.dangThuHoi &&
+      (d.phuongThucThanhToan === 'COD' ? !!d.daNopCod || d.tongTien === 0 : !!d.daThanhToan);
+  }
+
+  readonly choChot = computed(() => this.danhSach().filter(d => this.duDieuKien(d)));
+  readonly khoGiu = computed(() => this.danhSach().filter(d => this.taiKho(d))
+    .reduce((sum,d) => sum + (d.giaTriDangGiu ?? 0), 0));
+  taiKho(d: DonHang): boolean {
+    return ['WAREHOUSE', 'OUT_WAIT', 'RETURN_STOCK', 'RETURN_OUT_WAIT'].includes(d.changVanChuyen ?? '');
+  }
+  chuyenSan(d: DonHang): number {
+    return (d.phuongThucThanhToan === 'COD' ? d.tongTien : 0) - (d.phiVanChuyen ?? 0) + (d.taiTroExpress ?? 0);
+  }
+  dongTien(d: DonHang): string {
+    const amount = this.chuyenSan(d);
+    if (!amount) return 'Không phát sinh chuyển tiền';
+    return (amount > 0 ? 'Chuyển sàn ' : 'Sàn trả cước ') + Math.abs(amount).toLocaleString('vi-VN') + ' đ';
+  }
+
+  readonly stages = stages;
+  readonly dangDieuPhoi = signal(false);
+
+  dieuPhoi(dh: DonHang, action: string, amount = 0, orders = [dh]): void {
+    if (this.dangDieuPhoi()) return;
+    this.dangDieuPhoi.set(true);
+    const reason = action === 'LOSS' || action === 'HOLD' || action === 'RESOLVE' || action.startsWith('FEE_') ? this.noiDung.value.trim() : undefined;
+    this.duLieuService.dieuPhoi(orders, action, amount, reason).subscribe({
+      next: count => {
+        this.dangDieuPhoi.set(false);
+        this.phieu.set(null);
+        this.bienBan.set(null);
+
+        if (action === 'RECEIVE' || action === 'RECEIVE_EXTRA') {
+          const left = dh.tongTien - (dh.codDaNhan ?? 0) - amount;
+          if (!count) this.message.warning('Khoản này đã được ghi nhận trước đó. Đang tải lại phiếu.');
+          else if (left > 0) this.message.success(`Đã nhận ${amount.toLocaleString('vi-VN')} đ. Phiếu còn thiếu ${left.toLocaleString('vi-VN')} đ.`);
+          else this.message.success(`Đã nhận đủ COD cho ${dh.maVanDon}. Phiếu đã đóng.`);
+        } else this.message.success('Đã cập nhật vận đơn');
+        this.taiDuLieu();
+      },
+      error: (err: unknown) => {
+        this.dangDieuPhoi.set(false);
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể cập nhật vận đơn'));
+      }
+    });
+  }
+
+  private readonly message = inject(NzMessageService);
 
   readonly authTab = signal<'login' | 'register'>('login');
   readonly activeTab = signal<'orders' | 'shippers'>('orders');
@@ -60,6 +199,25 @@ export class VanChuyenPortalComponent implements OnInit {
 
   readonly tuKhoa = signal<string>('');
   readonly danhSach = signal<DonHang[]>([]);
+  readonly maKiemKe = this.fb.nonNullable.control('');
+  private readonly danhSachKiem = toSignal(this.maKiemKe.valueChanges, { initialValue: '' });
+  readonly kiemKe = computed(() => {
+    const expected = new Set(this.danhSach()
+      .filter(d => ['WAREHOUSE', 'RETURN_STOCK', 'OUT_WAIT', 'RETURN_OUT_WAIT'].includes(d.changVanChuyen ?? ''))
+      .map(d => d.maVanDon?.trim().toUpperCase() ?? '').filter(Boolean));
+    const counted = new Set<string>();
+    const duplicate = new Set<string>();
+    for (const code of this.danhSachKiem().trim().toUpperCase().split(/[\s,;]+/).filter(Boolean)) {
+      if (counted.has(code)) duplicate.add(code);
+      counted.add(code);
+    }
+    return {
+      expected: expected.size, counted: counted.size, duplicate: [...duplicate],
+      missing: [...expected].filter(code => !counted.has(code)),
+      extra: [...counted].filter(code => !expected.has(code))
+    };
+  });
+
   readonly danhSachShipper = signal<NhanVienVanChuyen[]>([]);
   readonly dangTai = signal<boolean>(false);
   readonly dangTaoVanDon = signal<boolean>(false);
@@ -76,7 +234,7 @@ export class VanChuyenPortalComponent implements OnInit {
   donXemTem: DonHang | null = null;
 
   readonly formLogin: FormGroup = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required]],
     matKhau: ['', [Validators.required]]
   });
 
@@ -98,10 +256,59 @@ export class VanChuyenPortalComponent implements OnInit {
   });
 
   readonly danhSachShipperHoatDong = computed(() => this.danhSachShipper().filter(s => s.dangHoatDong));
+  readonly maNhap = this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(128)]);
+  quetNhapKho(): void {
+    if (this.dangDieuPhoi() || this.maNhap.invalid) return;
+    const code = this.maNhap.value.trim().toUpperCase();
+    const rows = this.danhSach().filter(d => d.maVanDon?.trim().toUpperCase() === code);
+    if (!code || rows.length !== 1) {
+      this.message.error('Không xác định được một vận đơn duy nhất của bưu cục');
+      return;
+    }
+    const row = rows[0];
+    const stage = row.changVanChuyen;
+    if (row.ngoaiLeKho || (stage !== 'IN_WAIT' && stage !== 'RETURN_IN_WAIT')) {
+      this.message.error('Kiện đang bị giữ hoặc chưa đến bước nhập kho');
+      return;
+    }
+    this.maNhap.reset();
+    this.dieuPhoi(row, stage === 'RETURN_IN_WAIT' ? 'RETURN_IN' : 'IN');
+  }
+
+  readonly locKho = signal('');
+  readonly tuoiKho = signal(0);
+  readonly soLanNhap = computed(() => {
+    const counts = new Map<string, number>();
+    for (const entry of this.so()) {
+      if (entry.loai === 'IN') counts.set(entry.donHangId, (counts.get(entry.donHangId) ?? 0) + 1);
+    }
+    return counts;
+  });
+  gioTon(dh: DonHang): number {
+    if (!dh.nhapKhoLuc || !['WAREHOUSE', 'RETURN_STOCK', 'OUT_WAIT', 'RETURN_OUT_WAIT'].includes(dh.changVanChuyen ?? '')) return -1;
+    const time = Date.parse(dh.nhapKhoLuc);
+    return Number.isFinite(time) ? Math.max(0, Math.floor((Date.now() - time) / 3600000)) : -1;
+  }
+  readonly benChiu = this.fb.nonNullable.control('PLATFORM', Validators.required);
+  readonly bienBan = signal<DonHang | null>(null);
+  readonly noiDung = this.fb.nonNullable.control('', [Validators.required, Validators.minLength(5), Validators.maxLength(500)]);
   readonly danhSachLoc = computed(() => {
     const kw = this.tuKhoa().trim().toLowerCase();
-    return this.danhSach().filter(dh =>
-      !kw ||
+    const area = this.locKho();
+    const hours = this.tuoiKho();
+    const counts = this.soLanNhap();
+    return this.danhSach().filter(dh => {
+      if (hours > 0 && this.gioTon(dh) < hours) return false;
+      if (!area) return true;
+      if (area === 'HOLD') return !!dh.ngoaiLeKho;
+      if (dh.ngoaiLeKho) return false;
+      if (area === 'NEW' || area === 'REDISPATCH') {
+        const arrivals = counts.get(dh.id) ?? 0;
+        return ['WAREHOUSE', 'OUT_WAIT'].includes(dh.changVanChuyen ?? '') && (area === 'NEW' ? arrivals === 1 : arrivals > 1);
+      }
+      return dh.changVanChuyen === area;
+    }).filter(dh =>
+      !kw || (dh.tenCuaHang ?? '').toLowerCase().includes(kw) ||
       (dh.maVanDon || '').toLowerCase().includes(kw) ||
       dh.maDon.toLowerCase().includes(kw) ||
       dh.tenKhachHang.toLowerCase().includes(kw) ||
@@ -129,7 +336,7 @@ export class VanChuyenPortalComponent implements OnInit {
             this.xacThucService.dangXuat(true);
             this.message.error('Tài khoản này không có quyền Trưởng Bưu Cục (CarrierLead)!');
           } else {
-            this.message.error('Sai email hoặc mật khẩu!');
+            this.message.error('Sai tài khoản hoặc mật khẩu!');
           }
         },
         error: () => {
@@ -170,19 +377,26 @@ export class VanChuyenPortalComponent implements OnInit {
 
         taiDuLieu(): void {
           this.dangTai.set(true);
+          this.loiSo.set(false);
           this.duLieuService.getCarrierProfile().subscribe({
             next: (p) => this.profile.set(p)
           });
-          this.duLieuService.getShipperOrders().subscribe({
-            next: (res) => {
-              this.danhSach.set(res);
-              this.dangTai.set(false);
-            },
-            error: (err) => {
-              this.dangTai.set(false);
-              this.message.error(trichXuatThongBaoLoi(err, 'Không tải được vận đơn!'));
-            }
-          });
+          forkJoin({ lines: this.duLieuService.soVanChuyen().pipe(catchError(() => {
+            this.loiSo.set(true);
+            return of<ButToan[]>([]);
+          })), orders: this.duLieuService.getShipperOrders() })
+            .subscribe({
+              next: ({ lines, orders }) => {
+                this.so.set(lines);
+                this.danhSach.set(orders);
+                this.dangTai.set(false);
+              },
+              error: () => {
+                this.loiSo.set(true);
+                this.dangTai.set(false);
+                this.message.error('Không tải được sổ hoặc vận đơn. Vui lòng làm mới.');
+              }
+            });
           this.duLieuService.getMyShippers().subscribe({
             next: (list) => this.danhSachShipper.set(list)
           });
@@ -346,16 +560,23 @@ xoaFileCsv(): void {
 
 taoVanDonTuCsv(): void {
   const maDons = this.csvRows().map(r => r.maDon);
-  if(maDons.length === 0) return;
+  if (!maDons.length || this.dangTaoVanDon()) return;
   this.dangTaoVanDon.set(true);
   this.duLieuService.taoVanDonTuMaDon({
     maDons,
-      donViVanChuyen: this.profile()?.donViVanChuyen || 'J&T Express'
+      donViVanChuyen: 'KDExpress'
   }).subscribe({
     next: (res) => {
       this.dangTaoVanDon.set(false);
-      this.xoaFileCsv();
-      this.message.success(`Đã tiếp nhận & cấp ${res.length} mã vận đơn thành công!`);
+      const issued = new Set(res.map(d => d.maDon.toUpperCase()));
+      const pending = this.csvRows().filter(row => !issued.has(row.maDon.trim().replace(/^#+/, '').toUpperCase()));
+      if (pending.length) {
+        this.csvRows.set(pending.map(row => ({ ...row, cod: 'Chưa xác minh' })));
+        this.message.warning(`Đã cấp ${res.length} mã. Còn ${pending.length} đơn chưa cấp trong bảng. Kiểm tra mã đơn, trạng thái và xác nhận thanh toán.`);
+      } else {
+        this.xoaFileCsv();
+        this.message.success(`Đã tiếp nhận và cấp ${res.length} mã vận đơn!`);
+      }
       this.taiDuLieu();
     },
     error: (err) => {

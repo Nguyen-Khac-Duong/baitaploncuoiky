@@ -28,6 +28,7 @@ yarn-error.log*
 *.pdb
 
 # Local Database Files
+/admin.local.txt
 *.mdf
 *.ldf
 
@@ -38,3 +39,6 @@ yarn-error.log*
 # OS Files
 .DS_Store
 Thumbs.db
+
+/kdexpress.local.txt
+**/App_Data/KDProofs/

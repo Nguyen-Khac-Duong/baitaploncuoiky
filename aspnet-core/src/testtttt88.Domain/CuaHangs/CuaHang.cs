@@ -1,5 +1,6 @@
 using System;
 using Volo.Abp;
+using Volo.Abp.Data;
 using Volo.Abp.Domain.Entities.Auditing;
 
 namespace testtttt88.CuaHangs;
@@ -61,6 +62,19 @@ public class CuaHang : FullAuditedAggregateRoot<Guid>
         MoTa = moTa;
         PhanTramHoaHong = phanTramHoaHong;
         TrangThai = trangThai;
+    }
+
+    public string ReturnAddress() => this.GetProperty<string>("KdeReturnAddress") ?? DiaChi;
+
+    public void SetReturnAddress(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            this.RemoveProperty("KdeReturnAddress");
+            return;
+        }
+        if (address.Trim().Length > 512) throw new UserFriendlyException("Địa chỉ nhận hoàn tối đa 512 ký tự.");
+        this.SetProperty("KdeReturnAddress", address.Trim());
     }
 
     public void SetTen(string ten)

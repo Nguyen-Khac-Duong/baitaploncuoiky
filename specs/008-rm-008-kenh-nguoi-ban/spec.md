@@ -75,3 +75,9 @@ Chủ shop tạo/tắt các mã giảm giá riêng của shop tại `/seller/vou
 - **FR-003**: `DonHangAppService.TaoDonHangTongAsync` kiểm tra `shop.TrangThai == CuaHang.TrangThaiDangHoatDong` trước khi cho phép tạo đơn.
 - **FR-004**: `DonHangAppService.GetThongKeMyStoreAsync` trả về thêm các bộ đếm cho Action Center (`DonChoXacNhan`, `DonYeuCauTraHang`, `SanPhamSapHet`).
 - **FR-005**: Frontend `SellerTongQuanComponent` và `SellerSanPhamComponent` dùng Angular 18 Signals (`computed` filter theo tên, danh mục, mức tồn kho, query params).
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Shop khai địa chỉ lấy và trả, báo sẵn sàng, bàn giao và xác nhận nhận hoàn. Hiển thị hành trình, tài chính, hoạt động và khiếu nại bảng kê.
+
+[Mục 03](../../docs/kdexpress-checklist.md#k03) · [Mục 05](../../docs/kdexpress-checklist.md#k05) · [Mục 08](../../docs/kdexpress-checklist.md#k08) · [Mục 10](../../docs/kdexpress-checklist.md#k10) · [Các việc cần làm](tasks.md)

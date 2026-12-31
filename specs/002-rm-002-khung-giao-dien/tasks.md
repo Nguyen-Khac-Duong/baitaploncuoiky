@@ -35,3 +35,9 @@
 ## Phase 5: Verification & Polish
 - [x] T011 Kiểm tra responsive trên các kích thước màn hình.
 - [x] T012 Chạy typecheck `npx tsc -p tsconfig.app.json --noEmit` -> Đạt 0 lỗi.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [ ] Giới hạn đường dẫn theo vai trò và trạng thái hoạt động. Guard phải chặn truy cập chéo trước khi tải dữ liệu, API kiểm tra độc lập.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 12](../../docs/kdexpress-checklist.md#k12)

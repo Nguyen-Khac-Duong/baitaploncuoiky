@@ -38,7 +38,7 @@ public class SanPhamManager : DomainService
         var existing = await _sanPhamRepository.FirstOrDefaultAsync(x => x.MaSp == maSp);
         if (existing != null)
         {
-            throw new UserFriendlyException($"Mã sản phẩm '{maSp}' đã tồn tại trên hệ thống. Vui lòng chọn mã sản phẩm khác!");
+            throw new UserFriendlyException($"Mã sản phẩm '{maSp}' đã tồn tại trên hệ thống. Vui lòng chọn mã sản phẩm khác!", code: testtttt88DomainErrorCodes.SanPhamDaTonTai);
         }
 
         var sanPham = new SanPham(

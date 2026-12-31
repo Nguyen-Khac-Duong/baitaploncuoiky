@@ -13,3 +13,9 @@
 ## Phase 2: Frontend Cart & Checkout
 - [x] T005 Hoàn thiện `GioHangComponent` nhóm sản phẩm theo gian hàng.
 - [x] T006 Hoàn thiện `ThanhToanComponent` với Reactive Form địa chỉ, chọn Voucher 2 tầng và 3 phương thức thanh toán.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [ ] Checkout gọi RM-019 theo từng shop. Tách giảm giá hàng và Freeship. Lưu phần tài trợ từng bên, phân bổ xuống kiện, giữ và hoàn ngân sách đúng phần. Tổng đơn con khớp đơn tổng, QR, KDpay và COD.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 03](../../docs/kdexpress-checklist.md#k03) · [Mục 04](../../docs/kdexpress-checklist.md#k04)

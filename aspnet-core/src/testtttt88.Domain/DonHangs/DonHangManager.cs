@@ -91,6 +91,10 @@ public class DonHangManager : DomainService
                     .WithData("Id", item.sanPhamId);
             }
 
+            if (donHang.ChiTiet.Count == 0) donHang.CuaHangId = sanPham.CuaHangId;
+            if (donHang.CuaHangId != sanPham.CuaHangId)
+                throw new UserFriendlyException("Đơn con chỉ chứa sản phẩm của một gian hàng.");
+
             // Trừ tồn kho và bảo toàn invariant (ném ngoại lệ BusinessException nếu kho không đủ)
             sanPham.GiamSoLuongTon(item.soLuong);
             await _sanPhamRepository.UpdateAsync(sanPham);

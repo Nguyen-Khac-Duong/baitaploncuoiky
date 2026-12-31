@@ -1,3 +1,4 @@
+import { SoDoiSoatComponent } from '../../shared/so-doi-soat.component';
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -18,7 +19,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 @Component({
   selector: 'app-tong-quan',
   standalone: true,
-  imports: [
+  imports: [SoDoiSoatComponent,
     CommonModule,
     RouterLink,
     NzStatisticModule,

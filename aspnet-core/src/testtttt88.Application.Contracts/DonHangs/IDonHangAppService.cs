@@ -23,7 +23,17 @@ public interface IDonHangAppService : IApplicationService
     Task<List<DonHangDto>> TaoVanDonHangLoatAsync(TaoVanDonHangLoatDto input);
     Task<List<DonHangDto>> TaoVanDonTuMaDonAsync(TaoVanDonTuMaDonDto input);
     Task<List<DonHangDto>> GetShipperOrdersAsync(string? donViVanChuyen = null);
+    Task<Volo.Abp.Content.IRemoteStreamContent> GetAnhKienAsync(Guid donHangId, bool layHang);
     Task<DonHangDto> QuetLayHangAsync(QuetLayHangDto input);
+    Task<BangCuocDto> GetBangCuocAsync();
+    Task<BangCuocDto> LuuBangCuocAsync(BangCuocDto input);
+    Task<List<CuocKienDto>> BaoGiaAsync(BaoGiaInput input);
+    Task<List<ButToanDto>> GetSoVanChuyenAsync();
+    Task<List<ButToanDto>> GetSoDoiSoatShopAsync();
+    Task<List<ButToanDto>> GetBienNhanCodAsync(Guid donHangId);
+    Task<Volo.Abp.Content.IRemoteStreamContent> GetExcelBangKeAsync(string phien);
+    Task<List<DonHangDto>> GetBangKeAsync(string phien);
+    Task<int> DieuPhoiAsync(DieuPhoiDto input);
     Task<int> NopTienCodAsync(NopTienCodDto input);
     Task<DonHangDto> XuLyWebhookVanChuyenAsync(WebhookVanChuyenDto input);
     Task<DonHangDto> HuyDonHangAsync(Guid id, HuyDonHangInputDto input);

@@ -12,3 +12,9 @@
 ## Phase 2: Frontend Admin UI
 - [x] T004 Xây dựng `AdminSanPhamComponent` (`/admin/san-pham`) với bảng phân trang và modal Reactive Form.
 - [x] T005 Gắn `adminGuard` và hiển thị validation chi tiết trên form thêm/sửa sản phẩm.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [x] Bổ sung gram và ba kích thước cm cho sản phẩm. Kiểm tra số dương và cảnh báo sản phẩm cũ thiếu dữ liệu trước báo giá RM-019.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 03](../../docs/kdexpress-checklist.md#k03)

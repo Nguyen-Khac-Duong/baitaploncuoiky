@@ -1,3 +1,5 @@
+import { BangKeComponent } from '../../shared/bang-ke.component';
+import { NzPopconfirmModule } from 'ng-zorro-antd/popconfirm';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule, FormsModule } from '@angular/forms';
@@ -26,7 +28,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 @Component({
   selector: 'app-don-hang',
   standalone: true,
-  imports: [
+  imports: [NzPopconfirmModule, BangKeComponent,
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
@@ -53,6 +55,39 @@ export class DonHangComponent implements OnInit {
   readonly searchControl = new FormControl<string>('', { nonNullable: true });
   readonly statusFilterControl = new FormControl<string>('all', { nonNullable: true });
   readonly shopFilterControl = new FormControl<string>('all', { nonNullable: true });
+
+  readonly dangHoan = signal(false);
+  thuLaiPhiHoan(dh: DonHang): void {
+    if (this.dangHoan() || dh.benChiuPhiHoan !== 'PLATFORM') return;
+    this.dangHoan.set(true);
+    this.duLieuService.dieuPhoi([dh], 'FEE_SHOP').subscribe({
+      next: () => {
+        this.dangHoan.set(false);
+        this.duLieuService.taiLaiDonHangAdmin();
+        this.msg.success('Sàn đã thu lại phí hoàn từ shop.');
+      },
+      error: (err: unknown) => {
+        this.dangHoan.set(false);
+        this.msg.error(trichXuatThongBaoLoi(err, 'Không thể thu lại phí hoàn'));
+      }
+    });
+  }
+
+  xacNhanHoan(dh: DonHang): void {
+    if (this.dangHoan() || dh.trangThaiHoanTien !== 'CANCEL_BANK_PENDING') return;
+    this.dangHoan.set(true);
+    this.duLieuService.dieuPhoi([dh], 'CANCEL_REFUND', dh.tongTien).subscribe({
+      next: () => {
+        this.dangHoan.set(false);
+        this.duLieuService.taiLaiDonHangAdmin();
+        this.msg.success('Đã ghi nhận hoàn tiền đơn hủy');
+      },
+      error: (err: unknown) => {
+        this.dangHoan.set(false);
+        this.msg.error(trichXuatThongBaoLoi(err, 'Không thể ghi nhận hoàn tiền'));
+      }
+    });
+  }
 
   readonly danhSachShop = signal<CuaHang[]>([]);
   readonly nhatKyDonHang = signal<NhatKyHoatDongShop[]>([]);

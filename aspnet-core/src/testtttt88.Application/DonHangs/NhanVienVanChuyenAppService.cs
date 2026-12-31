@@ -53,7 +53,7 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
     private NhanVienVanChuyenDto MapToDto(NhanVienVanChuyen x, bool includePassword)
     {
         string? matKhau = null;
-        if (includePassword && !string.IsNullOrWhiteSpace(x.MatKhauMaHoa))
+        if (includePassword && x.Duty() == null && !string.IsNullOrWhiteSpace(x.MatKhauMaHoa))
         {
             try
             {
@@ -73,6 +73,7 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
             HoTen = x.HoTen,
             Email = x.Email,
             DonViVanChuyen = x.DonViVanChuyen,
+            NhiemVu = x.Duty(),
             VaiTro = x.VaiTro,
             DangHoatDong = x.DangHoatDong,
             MatKhau = matKhau,
@@ -92,12 +93,14 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
         return lead;
     }
 
-    [AllowAnonymous]
+    [Authorize(Roles = "admin")]
     public async Task<NhanVienVanChuyenDto> DangKyLeadAsync(DangKyLeadVanChuyenDto input)
     {
         var cleanEmail = input.Email.Trim().ToLowerInvariant();
         var cleanName = input.HoTen.Trim();
-        var dvvc = string.IsNullOrWhiteSpace(input.DonViVanChuyen) ? "J&T Express" : input.DonViVanChuyen.Trim();
+        if (await _carrierRepo.AnyAsync(x => x.VaiTro == NhanVienVanChuyen.RoleLead))
+            throw new UserFriendlyException("Bưu cục trung tâm đã tồn tại.");
+        const string dvvc = "KDExpress";
 
         var existingUser = await _userManager.FindByEmailAsync(cleanEmail);
         if (existingUser != null)
@@ -149,6 +152,7 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
     public async Task<NhanVienVanChuyenDto> CreateShipperAsync(TaoShipperDto input)
     {
         var lead = await GetCurrentLeadAsync();
+        if (lead.Duty() == "OFFICE") throw new UserFriendlyException("Bưu cục đang dùng hai tài khoản COD cố định.");
         var cleanEmail = input.Email.Trim().ToLowerInvariant();
         var cleanName = input.HoTen.Trim();
 
@@ -210,6 +214,7 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
     {
         var lead = await GetCurrentLeadAsync();
         var shipper = await _carrierRepo.GetAsync(id);
+        if (shipper.Duty() != null) throw new UserFriendlyException("Tài khoản COD cố định được quản lý tại cấu hình local.");
         if (shipper.LeadId != lead.Id)
         {
             throw new UserFriendlyException("Bạn không có quyền thao tác trên Shipper của bưu cục khác!");
@@ -232,6 +237,7 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
     {
         var lead = await GetCurrentLeadAsync();
         var shipper = await _carrierRepo.GetAsync(id);
+        if (shipper.Duty() != null) throw new UserFriendlyException("Tài khoản COD cố định được quản lý tại cấu hình local.");
         if (shipper.LeadId != lead.Id)
         {
             throw new UserFriendlyException("Bạn không có quyền đặt lại mật khẩu Shipper của bưu cục khác!");
@@ -263,6 +269,7 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
     {
         var lead = await GetCurrentLeadAsync();
         var shipper = await _carrierRepo.GetAsync(id);
+        if (shipper.Duty() != null) throw new UserFriendlyException("Tài khoản COD cố định được quản lý tại cấu hình local.");
         if (shipper.LeadId != lead.Id)
         {
             throw new UserFriendlyException("Bạn không có quyền xóa Shipper của bưu cục khác!");
@@ -276,6 +283,12 @@ public class NhanVienVanChuyenAppService : testtttt88AppService, INhanVienVanChu
         var lead = await GetCurrentLeadAsync();
         var donHang = await _donHangRepo.GetAsync(input.DonHangId);
 
+        KdExpressManager.RequireCarrier(donHang, lead, true);
+        donHang.CheckIncident();
+        if (lead.Duty() == "OFFICE") throw new UserFriendlyException("KDExpress tự phân công theo chặng.");
+        if (donHang.Stage() is not ("READY" or "WAREHOUSE" or "RETURN_STOCK" or "REVERSE_READY") ||
+            donHang.TrangThai is not (DonHang.TrangThaiChoLayHang or DonHang.TrangThaiDangGiao or DonHang.TrangThaiYeuCauTraHang))
+            throw new UserFriendlyException("Chỉ phân công kiện chờ lấy hoặc đang ở kho.");
         if (input.ShipperNhanVienId.HasValue)
         {
             var shipper = await _carrierRepo.GetAsync(input.ShipperNhanVienId.Value);

@@ -217,18 +217,7 @@ export class DangNhapComponent implements OnInit, AfterViewInit {
     }
 
     if (this.xacThucService.isShopStaff()) {
-      this.sellerState.taiThongTinShop().subscribe({
-        next: () => {
-          this.thongBaoService.thanhCong(
-            `Chào mừng Nhân viên ${user.hoTen} vào Kênh Người Bán!`,
-            'Đăng nhập thành công'
-          );
-          this.router.navigateByUrl('/seller/don-hang');
-        },
-        error: () => {
-          this.router.navigateByUrl('/seller/don-hang');
-        }
-      });
+      this.router.navigateByUrl('/seller/don-hang');
       return;
     }
 

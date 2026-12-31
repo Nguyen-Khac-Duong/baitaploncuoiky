@@ -11,3 +11,11 @@
 ## Phase 2: Gemini AI Chatbot
 - [x] T003 Xây dựng `GeminiService` nạp ngữ cảnh sản phẩm của sàn.
 - [x] T004 Hoàn thiện `ChatBotComponent` với lịch sử hội thoại và gợi ý sản phẩm trực quan.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [x] Báo cáo theo ngày, tháng, năm từ chứng từ đã chốt. Lọc theo đối tác, mở tới dòng đối soát và phân biệt doanh thu với tiền đang giữ hộ.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 11](../../docs/kdexpress-checklist.md#k11)
+
+[Phạm vi kiểm thử và bằng chứng 31/12/2026](../../docs/kdexpress-checklist.md#kd3112).

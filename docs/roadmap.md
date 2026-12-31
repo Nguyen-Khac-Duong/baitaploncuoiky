@@ -294,3 +294,33 @@
 - **Phụ thuộc**: RM-013, RM-016, RM-017
 - **Spec**: `specs/018-rm-018-phan-quyen-giam-sat-san/spec.md`
 - **Trạng thái**: xong
+
+## Nâng cấp KDExpress · cập nhật RM cũ và thêm RM-019 đến RM-022
+
+[Điểm tiếp tục và bảng phân công theo RM](kdexpress-handoff.md) · [Checklist nghiệp vụ và nghiệm thu](kdexpress-checklist.md)
+
+Trạng thái hoàn thành ở trên áp dụng cho phạm vi cũ. Tiến độ nâng cấp được theo dõi riêng trong checklist.
+
+### RM-019 — Bảng giá và báo giá vận chuyển
+
+Lead quản lý giá. Shop cung cấp dữ liệu kiện. Checkout nhận báo giá, không sửa đơn giá. RM-005 quản lý giỏ và xác nhận đặt hàng.
+
+[Đặc tả](../specs/019-rm-019-bang-gia-cuoc/spec.md) · [Công việc](../specs/019-rm-019-bang-gia-cuoc/tasks.md) · Chưa nghiệm thu
+
+### RM-020 — Kho bưu cục và bàn giao kiện
+
+Bưu cục kiểm nhận. Nhân viên lấy, giao hoặc trả shop ký nhận kiện được giao. RM-015 quản lý mã vận đơn, RM-017 quản lý nhiệm vụ.
+
+[Đặc tả](../specs/020-rm-020-kho-buu-cuc/spec.md) · [Công việc](../specs/020-rm-020-kho-buu-cuc/tasks.md) · Chưa nghiệm thu
+
+### RM-021 — Quỹ COD và công nợ nhân viên
+
+Shipper lập phiếu. Người kiểm đếm độc lập duyệt khoản thực nhận. RM-017 hiển thị phiếu cá nhân. RM-022 đọc số đã thu đủ.
+
+[Đặc tả](../specs/021-rm-021-quy-cod/spec.md) · [Công việc](../specs/021-rm-021-quy-cod/tasks.md) · Chưa nghiệm thu
+
+### RM-022 — Phiên đối soát KDExpress, Shop và sàn
+
+Bưu cục lập phiên, Shop đối chiếu, sàn giám sát và xác nhận phần liên quan. RM-009 quản lý ví Shop, RM-014 xử lý chuyển tiền. Không cần tạo ví Admin.
+
+[Đặc tả](../specs/022-rm-022-doi-soat-ba-ben/spec.md) · [Công việc](../specs/022-rm-022-doi-soat-ba-ben/tasks.md) · Chưa nghiệm thu

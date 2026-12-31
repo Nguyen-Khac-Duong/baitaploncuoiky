@@ -1,3 +1,5 @@
+using testtttt88.DonHangs;
+using Volo.Abp.Data;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -66,6 +68,11 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             DanhMucId = x.DanhMucId,
             HinhAnh = x.HinhAnh,
             MoTa = x.MoTa,
+            Gram = x.GetProperty<int?>("Gram"),
+            DaiCm = x.GetProperty<int?>("DaiCm"),
+            RongCm = x.GetProperty<int?>("RongCm"),
+            CaoCm = x.GetProperty<int?>("CaoCm"),
+
             NgayTao = x.CreationTime,
             IsDeleted = x.IsDeleted
         };
@@ -320,6 +327,12 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             danhMucId: input.DanhMucId
         );
 
+        if (input.Gram.HasValue || input.DaiCm.HasValue || input.RongCm.HasValue || input.CaoCm.HasValue)
+        {
+            BangCuoc.Package(createdSanPham, input.Gram ?? 0, input.DaiCm ?? 0, input.RongCm ?? 0, input.CaoCm ?? 0);
+            await _sanPhamRepository.UpdateAsync(createdSanPham);
+        }
+
         string? shopName = null;
         string? shopSlug = null;
         if (targetShopId != Guid.Empty)
@@ -385,6 +398,12 @@ public class SanPhamAppService : testtttt88AppService, ISanPhamAppService
             moTa: input.MoTa,
             danhMucId: input.DanhMucId
         );
+
+        if (input.Gram.HasValue || input.DaiCm.HasValue || input.RongCm.HasValue || input.CaoCm.HasValue)
+        {
+            BangCuoc.Package(updatedSanPham, input.Gram ?? 0, input.DaiCm ?? 0, input.RongCm ?? 0, input.CaoCm ?? 0);
+            await _sanPhamRepository.UpdateAsync(updatedSanPham);
+        }
 
         string? shopName = null;
         string? shopSlug = null;

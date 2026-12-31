@@ -14,6 +14,7 @@ public class NhanVienVanChuyenDto : FullAuditedEntityDto<Guid>
     public string HoTen { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string DonViVanChuyen { get; set; } = string.Empty;
+    public string? NhiemVu { get; set; }
     public string VaiTro { get; set; } = string.Empty;
     public bool DangHoatDong { get; set; }
     public string? MatKhau { get; set; }

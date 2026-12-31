@@ -8,6 +8,7 @@ namespace testtttt88.ViCuaHangs;
 public interface IViCuaHangAppService : IApplicationService
 {
     Task<ViCuaHangDto> GetMyWalletAsync();
+    Task ChuyenDoanhThuAsync(ChuyenDoanhThuDto input);
     Task<PagedResultDto<GiaoDichViDto>> GetMyTransactionsAsync(PagedAndSortedResultRequestDto input);
     Task<YeuCauRutTienDto> TaoYeuCauRutTienAsync(TaoYeuCauRutTienDto input);
     Task<PagedResultDto<YeuCauRutTienDto>> GetMyPayoutRequestsAsync(PagedAndSortedResultRequestDto input);

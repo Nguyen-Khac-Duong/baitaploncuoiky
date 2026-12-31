@@ -31,3 +31,9 @@ Admin mở modal thêm mới hoặc chỉnh sửa sản phẩm với Reactive Fo
 - **FR-002**: `SanPhamManager` kiểm tra ràng buộc toàn vẹn tồn kho (`GiamSoLuongTon`, `TangSoLuongTon`) và ném `UserFriendlyException` khi vượt tồn kho.
 - **FR-003**: DTOs `SanPhamDto`, `CreateUpdateSanPhamDto` trong `Application.Contracts`, ánh xạ qua `ObjectMapper`.
 - **FR-004**: Giao diện Admin sử dụng Reactive Forms (`FormGroup`, `Validators`) và `adminGuard`.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Bổ sung gram và ba kích thước cm cho sản phẩm. Kiểm tra số dương và cảnh báo sản phẩm cũ thiếu dữ liệu trước báo giá RM-019.
+
+[Mục 03](../../docs/kdexpress-checklist.md#k03) · [Các việc cần làm](tasks.md)

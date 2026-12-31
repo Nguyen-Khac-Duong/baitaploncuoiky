@@ -70,7 +70,9 @@
           @for (dh of orderTable.data; track dh.id) {
             <tr>
               <td>
-                <span class="order-tag">#{{ dh.maDon }}</span>
+                <span class="order-tag">#{{ dh.maDon }}</span>@if (dh.phienDoiSoat; as batch) {
+                    <app-bang-ke [phien]="batch" [state]="dh.tinhTrangDoiSoat" role="admin" ></app-bang-ke>
+                  }
                 @if (dh.maVanDon) {
                   <div style="margin-top: 4px;"><small>{{ dh.maVanDon }}</small></div>
                 }</td>
@@ -101,6 +103,17 @@
                   (click)="xemChiTiet(dh)"
                 >
                   <span nz-icon nzType="eye" nzTheme="outline"></span>Chi tiết &amp; Nhật ký</button>
+                @if (dh.benChiuPhiHoan === 'PLATFORM' && dh.changVanChuyen === 'RETURNED' && dh.phiHoan) {
+                  <button nz-button nzSize="small" nz-popconfirm [disabled]="dangHoan()"
+                    nzPopconfirmTitle="Đã xác minh shop gửi sai hàng và đồng ý thu lại phí hoàn từ ví shop?"
+                    (nzOnConfirm)="thuLaiPhiHoan(dh)">Shop gửi sai · Thu lại {{ dh.phiHoan | number }} đ</button>
+                }
+                @if (dh.trangThaiHoanTien === 'CANCEL_BANK_PENDING') {
+                  <p>{{ dh.nganHangHoan || 'Hoàn về tài khoản chuyển khoản ban đầu' }}</p>
+                  <button nz-button nz-popconfirm [disabled]="dangHoan()"
+                    nzPopconfirmTitle="Đã hoàn đủ khoản này qua ngân hàng trong mô phỏng?"
+                    (nzOnConfirm)="xacNhanHoan(dh)">Xác nhận hoàn {{ dh.tongTien | number }} đ</button>
+                } @else if (dh.trangThaiHoanTien === 'BANK_PAID') { <p>Đã hoàn ngân hàng</p> }
               </td>
             </tr>
           }

@@ -32,3 +32,9 @@
 
 ### US4 — Phủ Đầy Đủ Test Spec Tất Cả Vai Trò (47/47 Spec Angular)
 - Viết bổ sung toàn bộ unit spec cho **RBAC Guards (`xac-thuc.guard.spec.ts`)**, **Auth & Role Service (`xac-thuc.service.spec.ts`)**, **Seller State (`seller-state.service.spec.ts`)**, **Auth HTTP Interceptor (`xac-thuc.interceptor.spec.ts`)**, **Toast (`thong-bao.service.spec.ts`)**, **AI (`gemini.service.spec.ts`)** và các kịch bản chuyên biệt từng role trong component spec.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Ràng buộc theo ID bưu cục, shop và nhiệm vụ. Không dựa riêng vào tên hãng. Chặn người nộp tự duyệt và truy cập chéo đơn, ảnh, báo cáo, API và kênh thời gian thực.
+
+[Mục 01](../../docs/kdexpress-checklist.md#k01) · [Mục 12](../../docs/kdexpress-checklist.md#k12) · [Các việc cần làm](tasks.md)

@@ -105,6 +105,8 @@
               <td>{{ v.giaTriDonToiThieu >0 ? formatTien(v.giaTriDonToiThieu) : 'Không giới hạn' }}</td>
               <td>
                 <div class="usage-col">
+                  <small>Giữ {{ v.daGiu || 0 | number }} đ · Chi {{ v.daChi || 0 | number }} đ</small>
+                  @if (v.nganSach) { <small>Trần {{ v.nganSach | number }} đ</small> }
                   <span><strong>{{ v.soLuongDaDung }}</strong> / {{ v.soLuong }}</span>
                   <div class="progress-bar-wrap">
                     <div class="progress-fill" [style.width.%]="tinhPhanTram(v.soLuongDaDung, v.soLuong)"></div></div>
@@ -175,6 +177,8 @@
               <td>{{ v.giaTriDonToiThieu >0 ? formatTien(v.giaTriDonToiThieu) : 'Không giới hạn' }}</td>
               <td>
                 <div class="usage-col">
+                  <small>Giữ {{ v.daGiu || 0 | number }} đ · Chi {{ v.daChi || 0 | number }} đ</small>
+                  @if (v.nganSach) { <small>Trần {{ v.nganSach | number }} đ</small> }
                   <span><strong>{{ v.soLuongDaDung }}</strong> / {{ v.soLuong }}</span>
                   <div class="progress-bar-wrap">
                     <div class="progress-fill shop" [style.width.%]="tinhPhanTram(v.soLuongDaDung, v.soLuong)"></div></div>
@@ -229,6 +233,7 @@
           <div class="form-group">
             <label>Loại Giảm Giá *</label>
             <nz-select formControlName="loaiGiamGia" style="width: 100%;">
+              <nz-option nzValue="Freeship" nzLabel="Giảm phí vận chuyển (VNĐ)"></nz-option>
               <nz-option nzValue="SoTien" nzLabel="Số tiền cố định (VNĐ)"></nz-option>
               <nz-option nzValue="PhanTram" nzLabel="Phần trăm (%) giá trị đơn"></nz-option>
             </nz-select></div>
@@ -277,6 +282,14 @@
           <div class="form-group">
             <label>Tổng Số Lượng Mã Phát Hành *</label>
             <input nz-input type="number" formControlName="soLuong" placeholder="VD: 500" /></div>
+          <label>Ngân sách chiến dịch (đ, 0 là không giới hạn)
+            <input nz-input type="number" formControlName="nganSach" /></label>
+          @if (form.get('nganSach')?.invalid) { <p>Nhập số nguyên không âm, tối đa 15 chữ số.</p> }
+          @if (form.get('loaiGiamGia')?.value === 'Freeship') {
+            <label>KDExpress tài trợ (%), phần còn lại do sàn trả
+              <input nz-input type="number" formControlName="tyLeExpress" /></label>
+            @if (form.get('tyLeExpress')?.invalid) { <p>Nhập số nguyên từ 0 đến 100.</p> }
+          }
         </div>
 
         <div class="form-row">

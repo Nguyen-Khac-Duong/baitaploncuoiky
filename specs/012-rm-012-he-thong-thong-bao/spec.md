@@ -37,3 +37,9 @@ Người dùng có thể đánh dấu đã đọc từng thông báo, đánh d�
 - **FR-001**: Thực thể Domain `ThongBao` kế thừa `FullAuditedAggregateRoot<Guid>`, có `DoiTuong`, `NguoiDungId`, `CuaHangId`, `DaDoc`, `DuongDan`.
 - **FR-002**: API ABP `IThongBaoAppService` hỗ trợ lọc theo `doiTuong` và đếm số chưa đọc.
 - **FR-003**: Frontend Angular Signals cập nhật badge số lượng chưa đọc tức thì trên cả `KhungKhachHangComponent` và `KhungSellerComponent`.
+
+## Mở rộng KDExpress · Chưa nghiệm thu
+
+Phát sự kiện sau commit cho đúng nhóm người nhận, chống trùng và tải bù khi kết nối lại. Có thông báo lấy, giao lại, chuyển hoàn, thanh toán và ngoại lệ.
+
+[Mục 02](../../docs/kdexpress-checklist.md#k02) · [Các việc cần làm](tasks.md)

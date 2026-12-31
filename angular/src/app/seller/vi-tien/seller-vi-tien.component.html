@@ -1,4 +1,5 @@
 <div class="seller-page-container">
+  <app-so-doi-soat [owner]="true" />
   <div class="page-header">
     <div>
       <h2>Quản Lý Dòng Tiền, Ví Shop & Đối Soát Escrow</h2>
@@ -7,7 +8,7 @@
       <button nz-button nzType="default" (click)="moModalNganHang()">
         <span nz-icon nzType="bank"></span>Tài Khoản Ngân Hàng</button>
       <a nz-button nzType="primary" routerLink="/vi-kdpay" [queryParams]="{ returnUrl: '/seller/vi-tien' }">
-        <span nz-icon nzType="wallet"></span>Rút Tiền Qua Ví KDpay</a>
+        <span nz-icon nzType="wallet"></span>Mở ví KDpay</a>
     </div></div>
 
   <!-- CARDS DÒNG TIỀN (CHUẨN BẸT BẸT ĐẸP NHƯ ADMIN) -->
@@ -19,9 +20,13 @@
           <span class="kpi-icon-badge badge-green">
             <span nz-icon nzType="wallet" nzTheme="outline"></span>
           </span>
-          <span class="kpi-card-title">Số Dư Khả Dụng</span></div>
+          <span class="kpi-card-title">Số dư ghi sổ</span></div>
         <div class="kpi-money-value text-green">{{ formatTien(sellerState.viCuaHang()?.soDuKhaDung) }}</div>
-        <div class="kpi-extra text-muted">Có thể rút về hoặc mua sắm ngay</div>
+        <div class="kpi-extra text-muted">Có thể chuyển {{ formatTien(sellerState.viCuaHang()?.coTheChuyen) }}</div>
+        @if ((sellerState.viCuaHang()?.soDuKhaDung ?? 0) > (sellerState.viCuaHang()?.coTheChuyen ?? 0)) {
+          <small>Chờ đối chiếu số dư cũ {{ formatTien((sellerState.viCuaHang()?.soDuKhaDung ?? 0) - (sellerState.viCuaHang()?.coTheChuyen ?? 0)) }}</small>
+        }
+        <div><button nz-button nzType="primary" [disabled]="!sellerState.viCuaHang()?.coTheChuyen || dangRut" (click)="chuyenDoanhThu()">Chuyển sang KDpay</button></div>
       </nz-card></div>
 
     <!-- Thẻ 2: Tạm Giữ Escrow -->

@@ -12,6 +12,8 @@ public class CuaHangDto : FullAuditedEntityDto<Guid>
     public string SoDienThoai { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string DiaChi { get; set; } = string.Empty;
+    [MaxLength(512)]
+    public string? DiaChiNhanHoan { get; set; }
     public string? Logo { get; set; }
     public string? Banner { get; set; }
     public string? MoTa { get; set; }
@@ -47,6 +49,8 @@ public class DangKyCuaHangDto
     [Required]
     [MaxLength(512)]
     public string DiaChi { get; set; } = string.Empty;
+    [MaxLength(512)]
+    public string? DiaChiNhanHoan { get; set; }
 
     [MaxLength(1024)]
     public string? Logo { get; set; }

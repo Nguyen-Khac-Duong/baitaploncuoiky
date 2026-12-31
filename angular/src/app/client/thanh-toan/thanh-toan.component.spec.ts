@@ -54,6 +54,7 @@ describe('ThanhToanComponent', () => {
     cacMonDaChon: signal<MonGioHang[]>(mockItems),
     nhomShopDaChon: signal<NhomGioHangShop[]>(mockGroups),
     tongTienDaChon: signal(1000000),
+    baoGia: vi.fn(() => of([])),
     tongSoLuongDaChon: signal(2),
     viKDpaySignal: signal<ViKDpay | null>(null),
     getViKDpay: vi.fn(() => of(null)),
@@ -105,6 +106,20 @@ describe('ThanhToanComponent', () => {
     expect(component).toBeTruthy();
     expect(component.formDatHang.value.tenKhachHang).toBe('Trần Khách Hàng');
     expect(component.formDatHang.value.soDienThoai).toBe('0987654321');
+    expect(component.tongThanhToanSauGiam()).toBe(1000000);
+  });
+
+  it('cộng cước từng shop và giới hạn voucher freeship theo phí thực tế', () => {
+    const quote = { cuaHangId: 's1', tenShop: 'A', vung: 'Nội thành', gram: 500, phi: 15000,
+      phienBan: 1, uocTinh: false, coBan: 15000, vuotCan: 0, congKenh: 0, giaoNhanh: 0 };
+    component.baoGia.set([quote, { ...quote, cuaHangId: 's2', phi: 30000 }]);
+    expect(component.tongThanhToanSauGiam()).toBe(1045000);
+    component.voucherSanDaChon.set({
+      id: 'v1', maVoucher: 'SHIP', tieuDe: 'Miễn phí', loaiGiamGia: 'Freeship',
+      giaTriGiam: 50000, giaTriDonToiThieu: 0, soLuong: 1, soLuongDaDung: 0,
+      ngayBatDau: '', ngayKetThuc: '', kichHoat: true
+    });
+    expect(component.tienGiamVoucherSan()).toBe(45000);
     expect(component.tongThanhToanSauGiam()).toBe(1000000);
   });
 });

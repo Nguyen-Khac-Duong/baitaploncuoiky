@@ -1,4 +1,5 @@
 <div class="dashboard-page">
+  <app-so-doi-soat />
   <div class="page-header">
     <div class="header-titles">
       <h1 class="page-title">
@@ -81,14 +82,16 @@
         <nz-card [nzBordered]="false" class="kpi-card card-green">
           <nz-statistic
             [nzValue]="formatTien(fin.tongHoaHongSan)"
-            [nzTitle]="'Hoa Hồng Sàn Đã Thu'"
+            [nzTitle]="'Hoa hồng đã ghi sổ KDExpress'"
             [nzPrefix]="iconCommission"
             [nzValueStyle]="{ color: '#059669', fontWeight: '700', fontSize: '20px' }"
           ></nz-statistic>
           <ng-template #iconCommission>
             <span nz-icon nzType="rise" nzTheme="outline" class="kpi-icon"></span>
           </ng-template>
-          <div class="kpi-extra">Doanh thu phí nền tảng từ đơn hoàn thành</div>
+          <div class="kpi-extra">Chờ đối soát {{ formatTien(fin.hoaHongChoDoiSoat ?? 0) }}<br>
+            Tài trợ đã ghi sổ {{ formatTien(fin.taiTroDaGhiSo ?? 0) }}<br>
+            Sau tài trợ {{ formatTien(fin.tongHoaHongSan - (fin.taiTroDaGhiSo ?? 0)) }}</div>
         </nz-card></div>
       <div nz-col [nzXs]="24" [nzSm]="12" [nzLg]="6">
         <nz-card [nzBordered]="false" class="kpi-card card-yellow">

@@ -201,6 +201,9 @@
                   <div class="applied-info">
                     <span class="v-code">{{ voucherSanDaChon()?.maVoucher }}</span>
                     <span class="v-desc">{{ voucherSanDaChon()?.tieuDe }}</span>
+                    @if (voucherSanDaChon()?.loaiGiamGia === 'Freeship') {
+                      <small>KDExpress tài trợ {{ voucherSanDaChon()?.tyLeExpress ?? 0 }}% · Sàn {{ 100 - (voucherSanDaChon()?.tyLeExpress ?? 0) }}%</small>
+                    }
                     <span class="v-val">-{{ formatTien(tienGiamVoucherSan()) }}</span>
                     <button type="button" class="btn-remove-v" (click)="boChonVoucherSan()" title="Hủy áp dụng">✕</button></div>
                 } @else {
@@ -328,9 +331,27 @@
                 <strong class="text-danger">-{{ formatTien(tienGiamVoucherSan()) }}</strong></div>
             }
 
-            <div class="summary-line">
-              <span>Phí vận chuyển:</span>
-              <span class="text-freeship">Miễn phí giao hàng</span></div>
+            <div class="shipping-quote">
+              <strong>KDExpress</strong>
+              <div class="shipping-methods">
+                <button type="button" [attr.aria-pressed]="!giaoNhanh()" (click)="giaoNhanh.set(false)">Tiêu chuẩn</button>
+                <button type="button" [attr.aria-pressed]="giaoNhanh()" (click)="giaoNhanh.set(true)">Giao nhanh</button>
+              </div>
+              @for (q of baoGia(); track q.cuaHangId) {
+                <details>
+                  <summary>{{ q.tenShop }} · {{ formatTien(q.phi) }}</summary>
+                  <div>{{ q.vung }} · {{ q.gram | number }} g tính cước</div>
+                  <div>Cơ bản {{ formatTien(q.coBan) }} · Vượt cân {{ formatTien(q.vuotCan) }}</div>
+                  <div>Cồng kềnh {{ formatTien(q.congKenh) }} · Giao nhanh {{ formatTien(q.giaoNhanh) }}</div>
+                </details>
+                @if (q.uocTinh) {
+                  <small>Ước tính khi thiếu dữ liệu. Mặc định 500 g/sản phẩm nếu thiếu cân nặng, cước liên tỉnh nếu địa chỉ thiếu cấp.</small>
+                }
+              } @empty {
+                <p>{{ loiCuoc() || (diaChiCuoc().trim().length < 5 ? 'Nhập địa chỉ gồm phường/xã, tỉnh/thành để tính cước.' : 'Đang tính cước…') }}</p>
+              }
+              <div class="summary-line"><span>Phí vận chuyển</span><strong>{{ baoGia().length ? formatTien(phiVanChuyen()) : '—' }}</strong></div>
+            </div>
 
             <div class="summary-divider"></div>
 
@@ -341,7 +362,7 @@
             <button 
               type="button" 
               class="btn-place-order" 
-              [disabled]="dangDatHang || !xacThucService.daDangNhap()"
+              [disabled]="!baoGia().length || dangDatHang || !xacThucService.daDangNhap()"
               (click)="tienHanhDatHang()"
             >
               @if (dangDatHang) {
@@ -423,11 +444,11 @@
         <div class="modal-footer qr-modal-footer">
           <button type="button" class="btn-cancel-transfer" [disabled]="dangXacNhanChuyenKhoan" (click)="dongModalQR()">
             ✕ Đóng / Chưa Chuyển Tiền</button>
-          <button type="button" class="btn-confirm-transfer" [disabled]="dangXacNhanChuyenKhoan" (click)="xacNhanDaChuyenKhoan()">
+          <button type="button" class="btn-confirm-transfer" [disabled]="!baoGia().length || dangXacNhanChuyenKhoan" (click)="xacNhanDaChuyenKhoan()">
             @if (dangXacNhanChuyenKhoan) {
               <span>Đang tạo đơn & xác nhận...</span>
             } @else {
-              ✓ Tôi Đã Chuyển Khoản Xong
+              ✓ Xác nhận thanh toán VietQR (giả lập)
             }</button>
         </div></div>
     </div>

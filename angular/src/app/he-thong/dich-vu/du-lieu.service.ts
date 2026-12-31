@@ -1,3 +1,4 @@
+import { ButToan, LogisticsState, BangCuoc, CuocKien, KichThuoc } from '../../shared/models/kd-express';
 import { Injectable, signal, computed, inject, effect } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, map, tap } from 'rxjs';
@@ -63,7 +64,7 @@ import { environment } from '../../../environments/environment';
 
 const STORAGE_GIO_HANG = 'user_du_lieu_gio_hang';
 
-interface SanPhamDtoResponse {
+interface SanPhamDtoResponse extends KichThuoc {
   id: string;
   cuaHangId?: string;
   tenCuaHang?: string;
@@ -91,7 +92,7 @@ interface ChiTietDonHangDtoResponse {
   hinhAnh?: string;
 }
 
-interface DonHangDtoResponse {
+interface DonHangDtoResponse extends LogisticsState {
   id: string;
   cuaHangId?: string;
   tenCuaHang?: string;
@@ -412,6 +413,10 @@ export class DuLieuService {
   }
 
   // === VÍ GIAN HÀNG & RÚT TIỀN (SELLER WALLET & PAYOUT) ===
+  chuyenDoanhThu(soTien: number, phienBan: string): Observable<void> {
+    return this.http.post<void>(this.apiUrl + '/api/app/vi-cua-hang/chuyen-doanh-thu', { soTien, phienBan });
+  }
+
   getMyWallet(): Observable<ViCuaHang> {
     return this.http.get<ViCuaHang>(`${this.apiUrl}/api/app/vi-cua-hang/my-wallet`);
   }
@@ -621,6 +626,21 @@ export class DuLieuService {
    * Đặt hàng Multi-vendor: Tự động gom nhóm theo shop và chia đơn hàng con
    * CHỈ đặt các món đã được đánh dấu checkbox (daChon !== false)
    */
+  baoGia(diaChi: string, giaoNhanh: boolean): Observable<CuocKien[]> {
+    return this.http.post<CuocKien[]>(this.apiUrl + '/api/app/don-hang/bao-gia', {
+      diaChi, giaoNhanh,
+      chiTiet: this.cacMonDaChon().map(x => ({ sanPhamId: x.sanPham.id, soLuong: x.soLuong }))
+    });
+  }
+
+  bangCuoc(): Observable<BangCuoc> {
+    return this.http.get<BangCuoc>(this.apiUrl + '/api/app/don-hang/bang-cuoc');
+  }
+
+  luuBangCuoc(input: BangCuoc): Observable<BangCuoc> {
+    return this.http.post<BangCuoc>(this.apiUrl + '/api/app/don-hang/luu-bang-cuoc', input);
+  }
+
   datHang(thongTin: CreateDonHangInput): Observable<DonHangTong> {
     const itemsToOrder = this.cacMonDaChon();
     if (itemsToOrder.length === 0) {
@@ -635,6 +655,9 @@ export class DuLieuService {
     }
 
     const createOrderPayload = {
+      phienBanCuoc: thongTin.phienBanCuoc,
+      tongDuKien: thongTin.tongDuKien,
+      giaoNhanh: thongTin.giaoNhanh,
       tenKhachHang: thongTin.tenKhachHang,
       soDienThoai: thongTin.soDienThoai,
       diaChi: thongTin.diaChi,
@@ -694,7 +717,7 @@ export class DuLieuService {
   }
 
   getDanhSachVoucherShop(cuaHangId: string): Observable<VoucherItem[]> {
-    return this.http.get<VoucherItem[]>(`${this.apiUrl}/api/app/voucher/danh-sach-voucher-shop?cuaHangId=${cuaHangId}`);
+    return this.http.get<VoucherItem[]>(`${this.apiUrl}/api/app/voucher/danh-sach-voucher-shop/${cuaHangId}`);
   }
 
   getMyStoreVouchers(): Observable<VoucherItem[]> {
@@ -730,6 +753,10 @@ export class DuLieuService {
       ten: sp.ten,
       gia: sp.gia,
       soLuongTon: sp.soLuongTon,
+      gram: sp.gram,
+      daiCm: sp.daiCm,
+      rongCm: sp.rongCm,
+      caoCm: sp.caoCm,
       danhMuc: sp.danhMuc,
       danhMucId: sp.danhMucId || null,
       hinhAnh: sp.hinhAnh || null,
@@ -752,6 +779,10 @@ export class DuLieuService {
       ten: duLieu.ten,
       gia: duLieu.gia,
       soLuongTon: duLieu.soLuongTon,
+      gram: duLieu.gram,
+      daiCm: duLieu.daiCm,
+      rongCm: duLieu.rongCm,
+      caoCm: duLieu.caoCm,
       danhMuc: duLieu.danhMuc,
       danhMucId: duLieu.danhMucId || null,
       hinhAnh: duLieu.hinhAnh || null,
@@ -799,6 +830,10 @@ export class DuLieuService {
       ten: dto.ten,
       gia: Number(dto.gia),
       soLuongTon: dto.soLuongTon,
+      gram: dto.gram,
+      daiCm: dto.daiCm,
+      rongCm: dto.rongCm,
+      caoCm: dto.caoCm,
       danhMuc: dto.danhMuc,
       danhMucId: dto.danhMucId,
       hinhAnh: dto.hinhAnh,
@@ -824,7 +859,7 @@ export class DuLieuService {
       tienHang: Number(dto.tienHang || dto.tongTien),
       phiVanChuyen: Number(dto.phiVanChuyen || 0),
       tienHoaHongSan: Number(dto.tienHoaHongSan || 0),
-      thucNhanCuaShop: Number(dto.thucNhanCuaShop || dto.tongTien),
+      thucNhanCuaShop: Number(dto.thucNhanCuaShop ?? dto.tongTien),
       tongTien: Number(dto.tongTien),
       trangThai: dto.trangThai,
       ngayTao: dto.ngayTao || dto.creationTime || new Date().toISOString(),
@@ -855,8 +890,36 @@ export class DuLieuService {
       nguoiXuLy: dto.nguoiXuLy,
       ghiChuVanChuyen: dto.ghiChuVanChuyen,
       diaChiShop: dto.diaChiShop,
+      diaChiNhanHoan: dto.diaChiNhanHoan,
       soDienThoaiShop: dto.soDienThoaiShop,
       anhPOD: dto.anhPOD,
+      coAnhLay: dto.coAnhLay,
+      coAnhGiao: dto.coAnhGiao,
+      trangThaiHoanTien: dto.trangThaiHoanTien,
+      nganHangHoan: dto.nganHangHoan,
+      phiHoan: dto.phiHoan,
+      benChiuPhiHoan: dto.benChiuPhiHoan,
+      boiThuong: dto.boiThuong,
+      ngoaiLeKho: dto.ngoaiLeKho,
+      duKienGiao: dto.duKienGiao,
+      nhapKhoLuc: dto.nhapKhoLuc,
+      tienThua: dto.tienThua,
+      dangThuHoi: dto.dangThuHoi,
+      changVanChuyen: dto.changVanChuyen,
+      lyDoLayThatBai: dto.lyDoLayThatBai,
+      duocXemTaiChinhShop: dto.duocXemTaiChinhShop,
+      trachNhiem: dto.trachNhiem,
+      giaTriDangGiu: dto.giaTriDangGiu,
+      thoiGianGiao: dto.thoiGianGiao,
+      khachDaNhan: dto.khachDaNhan,
+      phieuCod: dto.phieuCod,
+      phienDoiSoat: dto.phienDoiSoat,
+      tinhTrangDoiSoat: dto.tinhTrangDoiSoat,
+      daQuyetToan: dto.daQuyetToan,
+      daChotVanChuyen: dto.daChotVanChuyen,
+      codDaNhan: dto.codDaNhan,
+      taiTroSan: dto.taiTroSan,
+      taiTroExpress: dto.taiTroExpress,
       daNopCod: !!dto.daNopCod,
       thoiGianNopCod: dto.thoiGianNopCod,
       shipperId: dto.shipperId,
@@ -952,10 +1015,44 @@ export class DuLieuService {
     );
   }
 
+  anhKien(donHangId: string, layHang: boolean): Observable<Blob> {
+    return this.http.get(this.apiUrl + '/api/app/don-hang/anh-kien/' + encodeURIComponent(donHangId), {
+      params: {layHang}, responseType: 'blob'
+    });
+  }
+
   quetLayHang(input: QuetLayHangInput): Observable<DonHang> {
     return this.http.post<DonHangDtoResponse>(`${this.apiUrl}/api/app/don-hang/quet-lay-hang`, input).pipe(
       map(dto => this.mapDonHangDto(dto))
     );
+  }
+
+  bienNhanCod(donHangId: string): Observable<ButToan[]> {
+    return this.http.get<ButToan[]>(this.apiUrl + '/api/app/don-hang/bien-nhan-cod/' + encodeURIComponent(donHangId));
+  }
+
+  soDoiSoatShop(): Observable<ButToan[]> {
+    return this.http.get<ButToan[]>(this.apiUrl + '/api/app/don-hang/so-doi-soat-shop');
+  }
+
+  soVanChuyen(): Observable<ButToan[]> {
+    return this.http.get<ButToan[]>(this.apiUrl + '/api/app/don-hang/so-van-chuyen');
+  }
+
+  excelBangKe(phien: string): Observable<Blob> {
+    return this.http.get(this.apiUrl + '/api/app/don-hang/excel-bang-ke', { params: { phien }, responseType: 'blob' });
+  }
+
+  bangKe(phien: string): Observable<DonHang[]> {
+    return this.http.get<DonHangDtoResponse[]>(this.apiUrl + '/api/app/don-hang/bang-ke', { params: { phien } })
+      .pipe(map(rows => rows.map(x => this.mapDonHangDto(x))));
+  }
+
+  dieuPhoi(orders: DonHang[], thaoTac: string, soTien = 0, lyDo?: string): Observable<number> {
+    return this.http.post<number>(this.apiUrl + '/api/app/don-hang/dieu-phoi', {
+      donHangIds: orders.map(o => o.id), thaoTac, soTien, lyDo, phien: orders[0].phienDoiSoat,
+      phieuCod: orders[0].phieuCod, daNhan: orders[0].codDaNhan ?? 0
+    });
   }
 
   nopTienCod(input: NopTienCodInput): Observable<number> {

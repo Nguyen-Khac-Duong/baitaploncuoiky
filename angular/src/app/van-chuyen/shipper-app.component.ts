@@ -1,6 +1,11 @@
+import { from, catchError, concatMap, map, of, toArray } from 'rxjs';
+import { AnhKienComponent } from '../shared/anh-kien.component';
+import { watchOrders } from '../shared/order-updates';
+import { BienNhanCodComponent } from './bien-nhan-cod.component';
+import { stages } from '../shared/models/kd-express';
 import { Component, OnInit, OnDestroy, ViewChild, ElementRef, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import JsBarcode from 'jsbarcode';
@@ -40,9 +45,10 @@ const STORAGE_SHIPPER_SESSION = 'mock_shipper_session';
 @Component({
   selector: 'app-shipper-app',
   standalone: true,
-  imports: [
+  imports: [AnhKienComponent,
     CommonModule,
-    FormsModule,
+    BienNhanCodComponent,
+    FormsModule, ReactiveFormsModule,
     RouterLink,
     NzButtonModule,
     NzTagModule,
@@ -55,10 +61,43 @@ const STORAGE_SHIPPER_SESSION = 'mock_shipper_session';
   styleUrl: './shipper-app.component.scss'
 })
 export class ShipperAppComponent implements OnInit, OnDestroy {
+  private readonly orderUpdates = watchOrders(() => this.taiDonHang());
   @ViewChild('shipperBillCanvas') shipperBillCanvas?: ElementRef<HTMLCanvasElement>;
 
   private readonly duLieuService = inject(DuLieuService);
   readonly xacThucService = inject(XacThucService);
+  readonly stages = stages;
+  readonly dangDieuPhoi = signal(false);
+
+  readonly baoLoiKien = signal<string | null>(null);
+  readonly lyDoLay = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/^\S[\s\S]{3,}\S$/), Validators.maxLength(500)]
+  });
+
+  baoLayThatBai(dh: DonHang): void {
+    if (this.lyDoLay.invalid || this.baoLoiKien() !== dh.id) return;
+    this.dieuPhoi(dh, 'PICKUP_FAILED');
+  }
+
+  dieuPhoi(dh: DonHang, action: string, amount = 0, orders = [dh]): void {
+    if (this.dangDieuPhoi()) return;
+    this.dangDieuPhoi.set(true);
+    this.duLieuService.dieuPhoi(orders, action, amount,
+      action === 'PICKUP_FAILED' ? this.lyDoLay.value : undefined).subscribe({
+      next: () => {
+        this.dangDieuPhoi.set(false);
+        this.baoLoiKien.set(null);
+        this.message.success('Đã cập nhật vận đơn');
+        this.taiDonHang();
+      },
+      error: (err: unknown) => {
+        this.dangDieuPhoi.set(false);
+        this.message.error(trichXuatThongBaoLoi(err, 'Không thể cập nhật vận đơn'));
+      }
+    });
+  }
+
   private readonly message = inject(NzMessageService);
 
   readonly profile = signal<NhanVienVanChuyen | null>(null);
@@ -67,7 +106,7 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
   matKhauShipper = '';
 
   readonly tab = signal<'lay_hang' | 'quet_ma' | 'giao_hang' | 'thu_ho_cod'>('lay_hang');
-  readonly cheDoQuet = signal<'pickup' | 'delivery'>('pickup');
+  readonly cheDoQuet = signal<'pickup' | 'handover' | 'delivery'>('pickup');
   readonly locGiaoHang = signal<'can_giao' | 'giao_lai' | 'da_xong' | 'all'>('can_giao');
   readonly danhSach = signal<DonHang[]>([]);
   readonly dangXuLy = signal<boolean>(false);
@@ -77,7 +116,7 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
   readonly loiCamera = signal<string>('');
   readonly scanBanner = signal<{ type: 'success' | 'duplicate' | 'error'; text: string } | null>(null);
   readonly lichSuQuet = signal<ScanHistoryItem[]>([]);
-  maQuetThuCong = '';
+  readonly maQuetThuCong = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(128)] });
   private html5QrCode: Html5Qrcode | null = null;
   private facingMode: 'environment' | 'user' = 'environment';
   private readonly lastScannedAt = new Map<string, number>();
@@ -97,7 +136,7 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
   ghiChuThatBai = '';
 
   readonly donChoLay = computed(() => this.danhSach().filter(x => x.trangThai === 'cho_lay_hang'));
-  readonly donCanGiao = computed(() => this.danhSach().filter(x => x.trangThai === 'dang_giao'));
+  readonly donCanGiao = computed(() => this.danhSach().filter(x => x.trangThai === 'dang_giao' || (x.dangThuHoi && x.changVanChuyen !== 'DELIVERED')));
   readonly donGiaoLai = computed(() => this.danhSach().filter(x => x.trangThai === 'dang_giao' && !!x.ghiChuVanChuyen));
   readonly donDaXong = computed(() => this.danhSach().filter(x => x.trangThai === 'hoan_thanh' || x.trangThai === 'da_huy'));
 
@@ -105,11 +144,12 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
     const groups = new Map<string, ShopPickupGroup>();
     for (const dh of this.donChoLay()) {
       const tenShop = dh.tenCuaHang || 'Gian hàng';
-      const existing = groups.get(tenShop);
+      const key = JSON.stringify([dh.cuaHangId ?? tenShop, dh.diaChiShop]);
+      const existing = groups.get(key);
       if (existing) {
         existing.orders.push(dh);
       } else {
-        groups.set(tenShop, {
+        groups.set(key, {
           tenShop,
           diaChiShop: dh.diaChiShop || 'Kho gian hàng',
           orders: [dh]
@@ -130,14 +170,16 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
   readonly soLuongQuetThanhCong = computed(() => this.lichSuQuet().filter(x => x.trangThai === 'success').length);
   readonly soDonThanhCong = computed(() => this.danhSach().filter(x => x.trangThai === 'hoan_thanh').length);
   readonly soDonHoan = computed(() => this.danhSach().filter(x => x.trangThai === 'da_huy').length);
-  readonly donCodDaGiao = computed(() => this.danhSach().filter(x => x.trangThai === 'hoan_thanh' && !x.daThanhToan));
+  readonly donCodDaGiao = computed(() => this.danhSach().filter(x => (x.changVanChuyen === 'DELIVERED' || x.trangThai === 'hoan_thanh') && x.phuongThucThanhToan === 'COD' && x.tongTien > 0));
   readonly donCodChuaNop = computed(() => this.donCodDaGiao().filter(x => !x.daNopCod));
+  readonly trachNhiem = computed(() => this.danhSach().reduce((total, d) => total + (d.trachNhiem ?? 0), 0));
+  readonly choLapPhieu = computed(() => this.donCodChuaNop().filter(d => !d.phieuCod));
   readonly tongCodChuaNop = computed(() =>
-    this.donCodChuaNop().reduce((sum, x) => sum + Number(x.tongTien || 0), 0)
+    this.donCodChuaNop().reduce((sum, x) => sum + Number(x.tongTien || 0) - (x.codDaNhan ?? 0), 0)
   );
 
   ngOnInit(): void {
-      if (this.xacThucService.daDangNhap() && this.xacThucService.isCarrier()) {
+      if (this.xacThucService.daDangNhap() && this.xacThucService.isCarrierShipper()) {
         this.taiDonHang();
       }
     }
@@ -156,14 +198,14 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
       this.xacThucService.dangNhap(this.emailShipper.trim(), this.matKhauShipper).subscribe({
         next: (res) => {
           this.dangDangNhap.set(false);
-          if (res && this.xacThucService.isCarrier()) {
-            this.message.success('Đăng nhập ca trực thành công!');
+          if (res && this.xacThucService.isCarrierShipper()) {
+            this.message.success('Đăng nhập thành công!');
             this.taiDonHang();
           } else if (res) {
             this.xacThucService.dangXuat(true);
             this.message.error('Tài khoản này không phải tài khoản Shipper / ĐVVC!');
           } else {
-            this.message.error('Sai email hoặc mật khẩu!');
+            this.message.error('Sai tài khoản hoặc mật khẩu!');
           }
         },
         error: () => {
@@ -177,12 +219,24 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
       void this.dungCamera();
     this.xacThucService.dangXuat(true);
     this.profile.set(null);
+    this.tab.set('lay_hang');
+    this.cheDoQuet.set('pickup');
+    this.lichSuQuet.set([]);
+    this.matKhauShipper = '';
     this.danhSach.set([]);
+    this.anhLay.set({});
+    this.daChonLay.set(new Set());
   }
 
   taiDonHang(): void {
       this.duLieuService.getCarrierProfile().subscribe({
-        next: (p) => this.profile.set(p)
+        next: (p) => {
+          if (p?.nhiemVu === 'DELIVERY' && !this.profile()) {
+            this.tab.set('giao_hang');
+            this.cheDoQuet.set('handover');
+          }
+          this.profile.set(p);
+        }
       });
       this.duLieuService.getShipperOrders().subscribe({
         next: (res) => this.danhSach.set(res),
@@ -200,7 +254,7 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
     }
   }
 
-  chuyenSangQuet(mode: 'pickup' | 'delivery'): void {
+  chuyenSangQuet(mode: 'pickup' | 'handover' | 'delivery'): void {
     this.cheDoQuet.set(mode);
     this.chuyenTab('quet_ma');
   }
@@ -278,9 +332,9 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
   }
 
   xuLyMaQuetThuCong(): void {
-    const code = this.maQuetThuCong.trim();
+    const code = this.maQuetThuCong.value.trim();
     if (!code) return;
-    this.maQuetThuCong = '';
+    this.maQuetThuCong.reset();
     this.onScanSuccess(code);
   }
 
@@ -296,25 +350,62 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
     }
     this.lastScannedAt.set(code, now);
 
-    if (this.cheDoQuet() === 'delivery') {
-      const found = this.danhSach().find(d => (d.maVanDon || '').toUpperCase() === code);
+    const found = this.danhSach().find(d => (d.maVanDon || '').toUpperCase() === code);
+    if (this.dangDocAnh()) return;
+    if (this.cheDoQuet() !== 'pickup') {
       if (!found) {
-        this.phanHoiQuet(code, 'error', 'Không tìm thấy vận đơn trong ca trực');
+        this.phanHoiQuet(code, 'error', 'Không tìm thấy vận đơn được phân công');
         return;
       }
-      this.phanHoiQuet(code, 'success', `Đã tìm thấy đơn #${found.maDon} — mở giao hàng`);
-      this.chuyenTab('giao_hang');
-      if (found.trangThai === 'dang_giao') {
-        this.moSheetThanhCong(found);
+      if (found.ngoaiLeKho) {
+        this.phanHoiQuet(code, 'error', 'Kiện đang có biên bản ngoại lệ');
+        return;
       }
+      if (this.cheDoQuet() === 'handover') {
+        const stage = found.changVanChuyen;
+        const action = stage === 'OUT_WAIT' ? 'OUT' : stage === 'RETURN_OUT_WAIT' ? 'RETURN_OUT' :
+          stage === 'REVERSE_READY' ? 'REVERSE_PICK' : null;
+        if (!action) {
+          this.phanHoiQuet(code, 'error', 'Kiện chưa đến bước nhận bàn giao');
+          return;
+        }
+        if (this.dangDieuPhoi()) return;
+        this.dangDieuPhoi.set(true);
+        this.duLieuService.dieuPhoi([found], action).subscribe({
+          next: () => {
+            this.dangDieuPhoi.set(false);
+            this.phanHoiQuet(code, 'success', 'Đã nhận kiện ' + found.maDon);
+            this.taiDonHang();
+          },
+          error: (err: unknown) => {
+            this.dangDieuPhoi.set(false);
+            this.phanHoiQuet(code, 'error', trichXuatThongBaoLoi(err, 'Chưa nhận được kiện'));
+          }
+        });
+        return;
+      }
+      if (found.trangThai !== 'dang_giao' || found.changVanChuyen !== 'OUT') {
+        this.phanHoiQuet(code, 'error', 'Chỉ giao cho khách sau khi xuất kho giao');
+        return;
+      }
+      this.phanHoiQuet(code, 'success', 'Mở đơn ' + found.maDon);
+      this.chuyenTab('giao_hang');
+      this.moSheetThanhCong(found);
       return;
     }
 
     this.duLieuService.quetLayHang({
       maVanDon: code,
+      anhLay: found ? this.anhLay()[found.id] : undefined,
       shipperId: this.profile()?.hoTen
     }).subscribe({
       next: (updated) => {
+        if (found) {
+          const photos = {...this.anhLay()};
+          delete photos[found.id];
+          this.anhLay.set(photos);
+          if (this.daChonLay().has(found.id)) this.chonLay(found.id);
+        }
         this.phanHoiQuet(code, 'success', `Đã lấy đơn #${updated.maDon} (${updated.tenKhachHang})`);
         this.taiDonHang();
       },
@@ -385,32 +476,47 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
     }
   }
 
-  xacNhanLayTatCaShop(grp: ShopPickupGroup): void {
-    const codes = grp.orders.map(o => o.maVanDon).filter((m): m is string => !!m);
-    if (codes.length === 0) return;
+  readonly daChonLay = signal<Set<string>>(new Set());
+  readonly anhLay = signal<Record<string,string>>({});
+  readonly dangDocAnh = signal(false);
 
+  chonLay(id: string): void {
+    const next = new Set(this.daChonLay());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.daChonLay.set(next);
+  }
+
+  soKienChon(grp: ShopPickupGroup): number {
+    return grp.orders.filter(o => this.daChonLay().has(o.id)).length;
+  }
+
+  xacNhanLayTatCaShop(grp: ShopPickupGroup): void {
+    if (this.dangXuLy() || this.dangDocAnh()) return;
+    const selected = grp.orders.filter(o => this.daChonLay().has(o.id));
+    const orders = selected.length ? selected : grp.orders.filter(o => !o.lyDoLayThatBai);
+    if (!orders.length) { this.message.warning('Chọn lại kiện đã hẹn trước khi lấy'); return; }
     this.dangXuLy.set(true);
-    let done = 0;
-    codes.forEach(maVanDon => {
-        this.duLieuService.quetLayHang({ maVanDon, shipperId: this.profile()?.hoTen }).subscribe({
-          next: () => {
-            done++;
-            if (done === codes.length) {
-              this.dangXuLy.set(false);
-              this.message.success(`Đã lấy toàn bộ ${codes.length} đơn của ${grp.tenShop}!`);
-              this.taiDonHang();
-            }
-          },
-          error: () => {
-            done++;
-            if (done === codes.length) {
-              this.dangXuLy.set(false);
-              this.taiDonHang();
-            }
-          }
-        });
-      });
-    }
+    from(orders).pipe(
+      concatMap(o => this.duLieuService.quetLayHang({
+        maVanDon: o.maVanDon ?? '', shipperId: this.profile()?.hoTen, anhLay: this.anhLay()[o.id]
+      }).pipe(map(() => ({o, ok: true})), catchError(() => of({o, ok: false})))),
+      toArray()
+    ).subscribe(results => {
+      const failed = results.filter(r => !r.ok);
+      const photos = {...this.anhLay()};
+      const selectedIds = new Set(this.daChonLay());
+      for (const {o, ok} of results) {
+        if (ok) { delete photos[o.id]; selectedIds.delete(o.id); }
+      }
+      this.daChonLay.set(selectedIds);
+      this.anhLay.set(photos);
+      this.dangXuLy.set(false);
+      if (failed.length) this.message.warning('Chưa lấy được ' + failed.map(r => r.o.maVanDon).join(', '));
+      else this.message.success('Đã lấy ' + results.length + ' kiện của ' + grp.tenShop);
+      this.taiDonHang();
+    });
+  }
 
   moSheetThanhCong(dh: DonHang): void {
       this.donDangChon = dh;
@@ -448,23 +554,26 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
       this.donDangChon = null;
     }
 
-  onChonAnhPod(event: Event): void {
-      const input = event.target as HTMLInputElement;
-      const file = input.files?.[0];
-      if(!file) return;
-
-      this.duLieuService.uploadHinhAnh(file).subscribe({
-        next: (res) => {
-          this.anhPodUrl.set(res.url);
-          this.message.success('Đã tải ảnh POD!');
-        },
-        error: () => {
-          const reader = new FileReader();
-          reader.onload = () => this.anhPodUrl.set(String(reader.result || '').slice(0, 2000));
-          reader.readAsDataURL(file);
-        }
-      });
+  onChonAnhPod(event: Event, pickupId?: string): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || this.dangDocAnh()) return;
+    const deliveryId = this.donDangChon?.id;
+    input.value = '';
+    if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 3145728) {
+      this.message.warning('Chọn JPG hoặc PNG tối đa 3 MB');
+      return;
     }
+    this.dangDocAnh.set(true);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      this.dangDocAnh.set(false);
+      if (typeof reader.result !== 'string') { this.message.error('Không đọc được ảnh'); return; }
+      if (pickupId) this.anhLay.update(all => ({...all, [pickupId]: String(reader.result)}));
+      else if (this.donDangChon?.id === deliveryId) this.anhPodUrl.set(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
 
   xacNhanGiaoThanhCong(): void {
       if(!this.donDangChon?.maVanDon) return;
@@ -517,8 +626,9 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
     });
   }
 
-  nopTienCodVeBuuCuc(): void {
-    const ids = this.donCodChuaNop().map(x => x.id);
+  nopTienCodVeBuuCuc(dh: DonHang): void {
+    if (this.dangXuLy()) return;
+    const ids = this.choLapPhieu().filter(x => x.id === dh.id).map(x => x.id);
     if (ids.length === 0) return;
     this.dangXuLy.set(true);
     this.duLieuService.nopTienCod({
@@ -527,7 +637,7 @@ export class ShipperAppComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: (count) => {
         this.dangXuLy.set(false);
-        this.message.success(`Đã bàn giao tiền mặt COD của ${count} đơn về Bưu cục!`);
+        this.message.success(`Đã lập phiếu, chờ xác nhận COD của ${count} đơn về Bưu cục!`);
         this.taiDonHang();
       },
       error: (err) => {

@@ -1,3 +1,6 @@
+import { watchOrders } from '../../shared/order-updates';
+import { NhatKyHoatDongShop } from '../../shared/mo-hinh/du-lieu.model';
+import { stages } from '../../shared/models/kd-express';
 import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, ActivatedRoute, Router } from '@angular/router';
@@ -38,6 +41,7 @@ export type TabTrangThaiDon = 'tat_ca' | 'cho_xu_ly' | 'dang_giao' | 'hoan_thanh
   styleUrl: './don-hang-cua-toi.component.scss'
 })
 export class DonHangCuaToiComponent implements OnInit {
+  private readonly orderUpdates = watchOrders(() => this.taiDanhSachDonHang());
   readonly duLieuService = inject(DuLieuService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -45,6 +49,19 @@ export class DonHangCuaToiComponent implements OnInit {
   readonly xacThucService = inject(XacThucService);
 
   // === STATE QUẢN LÝ DANH SÁCH & BỘ LỌC TABS ===
+  readonly stages = stages;
+  readonly hienHet = signal<Record<string, boolean>>({});
+  moRong(id: string): void { this.hienHet.update(old => ({ ...old, [id]: !old[id] })); }
+  readonly lichSu = signal<Record<string, NhatKyHoatDongShop[]>>({});
+  readonly loiHanhTrinh = signal('');
+  xemHanhTrinh(id: string): void {
+    this.loiHanhTrinh.set('');
+    this.duLieuService.getNhatKyDonHang(id).subscribe({
+      next: list => this.lichSu.update(old => ({ ...old, [id]: [...list].reverse() })),
+      error: () => this.loiHanhTrinh.set(id)
+    });
+  }
+
   readonly tatCaDonHang = signal<DonHang[]>([]);
   readonly dangTaiDonHang = signal<boolean>(false);
   readonly tuKhoaTraCuu = signal<string>('');
@@ -195,6 +212,7 @@ export class DonHangCuaToiComponent implements OnInit {
     this.duLieuService.getDonHangCuaKhachHang(user?.id, user?.soDienThoai).subscribe({
       next: (list) => {
         this.tatCaDonHang.set(list || []);
+        for (const dh of list || []) if (this.lichSu()[dh.id]) this.xemHanhTrinh(dh.id);
         this.dangTaiDonHang.set(false);
       },
       error: (err) => {
@@ -444,9 +462,8 @@ export class DonHangCuaToiComponent implements OnInit {
   }
 
   conHanTraHang(dh: DonHang): boolean {
-    if (dh.trangThai === 'dang_giao') return true;
     if (dh.trangThai !== 'hoan_thanh') return false;
-    const moc = dh.lastModificationTime || dh.ngayTao;
+    const moc = dh.thoiGianGiao || dh.lastModificationTime || dh.ngayTao;
     if (!moc) return false;
     const diffDays = (Date.now() - new Date(moc).getTime()) / (1000 * 60 * 60 * 24);
     return diffDays <= 7;

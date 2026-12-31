@@ -14,3 +14,11 @@
 - [x] T005 Tách route `/vi-kdpay` ra cấp root độc lập trong `app.routes.ts` kèm Topbar riêng và nút quay lại theo `returnUrl`.
 - [x] T006 Thiết kế lại Modal Rút tiền thành Stepper 3 bước đồng bộ theme dự án và thêm Modal Quản lý PIN.
 - [x] T007 Phân trang Lịch sử biến động 6 giao dịch/trang và hiển thị badge `Chờ Admin duyệt` / `Từ chối`.
+
+
+## KDExpress · Phạm vi bổ sung
+
+- [ ] Ghi nhận thanh toán có tham chiếu, hoàn theo nguồn đủ điều kiện. Chuyển giữa ví Shop và KDpay bằng giao dịch cân hai vế, không ghi đè số dư cá nhân.
+- [ ] Kiểm tra các ca nghiệm thu liên quan và cập nhật checklist chung. [Mục 10](../../docs/kdexpress-checklist.md#k10) · [Mục 11](../../docs/kdexpress-checklist.md#k11)
+
+Đã kiểm tra hủy đơn tổng thanh toán KDpay và VietQR chưa có ví hoạt động. Trường hợp sau chờ admin xác nhận chi hoàn từng kiện. [Bằng chứng ngày 31/12](../../docs/kdexpress-checklist.md#kd3112).

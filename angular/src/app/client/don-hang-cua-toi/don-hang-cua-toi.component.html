@@ -201,6 +201,26 @@
                   <span class="step-label">{{ dh.trangThai === 'da_huy' ? 'Đã Hủy Đơn' : 'Giao Thành Công' }}</span></div>
               </div>
 
+              @if (dh.maVanDon) {
+                <details class="journey" #journey (toggle)="journey.open && xemHanhTrinh(dh.id)">
+                  <summary>Hành trình {{ dh.maVanDon }} · {{ stages[dh.changVanChuyen ?? ''] }}</summary>
+                  @if (loiHanhTrinh() === dh.id) {
+                    <button (click)="xemHanhTrinh(dh.id)">Tải lại hành trình</button>
+                  } @else if (lichSu()[dh.id]; as events) {
+                    @if (dh.trangThai === 'dang_giao' && !dh.changVanChuyen?.startsWith('RETURN')) {
+                      @if (dh.duKienGiao) { <p>Dự kiến giao {{ dh.duKienGiao | date:'dd/MM/yyyy' }}</p> }
+                      <p>Cước gốc {{ formatTien(dh.phiVanChuyen ?? 0) }} · Cần trả khi nhận {{ formatTien(dh.phuongThucThanhToan === 'COD' ? dh.tongTien : 0) }}</p>
+                    }
+                    @for (e of (hienHet()[dh.id] ? events : events.slice(0,3)); track e.id) {
+                      <div><time>{{ e.creationTime | date:'dd/MM/yyyy HH:mm' }}</time> {{ e.tieuDe }}</div>
+                    }
+                    @if (events.length > 3) {
+                      <button type="button" (click)="moRong(dh.id)">{{ hienHet()[dh.id] ? 'Thu gọn' : 'Xem toàn bộ hành trình' }}</button>
+                    }
+                    @if (events.length <= 1) { <small>Chưa đủ dữ liệu lịch sử vận chuyển.</small> }
+                  } @else { <p>Đang tải hành trình…</p> }
+                </details>
+              }
               <!-- DANH SÁCH MÓN HÀNG TRONG KIỆN -->
               <div class="order-items">
                 @for (item of dh.chiTiet; track item.sanPhamId) {
@@ -228,6 +248,14 @@
                   </div>
                 }</div>
 
+              @if (dh.trangThai === 'da_huy') {
+                @switch (dh.trangThaiHoanTien) {
+                  @case ('CANCEL_BANK_PENDING') { <p>Chờ sàn hoàn qua ngân hàng</p> }
+                  @case ('BANK_PENDING') { <p>Chờ hoàn qua ngân hàng</p> }
+                  @case ('BANK_PAID') { <p>Đã xác nhận hoàn qua ngân hàng</p> }
+                  @case ('WALLET_PAID') { <p>Đã hoàn vào KDpay</p> }
+                }
+              }
               <!-- THÔNG TIN YÊU CẦU TRẢ HÀNG & HOÀN TIỀN (NẾU CÓ) -->
               @if (dh.trangThai === 'yeu_cau_tra_hang' || dh.trangThai === 'tra_hang' || dh.trangThai === 'tu_choi_tra_hang') {
                 <div class="return-info-box" [class]="'return-' + dh.trangThai">
@@ -236,6 +264,15 @@
                     @if (dh.thoiGianYeuCauTraHang) {
                       <span class="return-time">{{ dh.thoiGianYeuCauTraHang | date:'dd/MM/yyyy HH:mm' }}</span>
                     }</div>
+                  @if (dh.dangThuHoi) { <p>Đã duyệt thu hồi, chờ shop nhận và kiểm định.</p> }
+                  @switch (dh.trangThaiHoanTien) {
+                    @case ('CASH_PENDING') { <p>Đã kiểm định · Chờ hoàn tiền mặt</p> }
+                    @case ('BANK_PENDING') { <p>Đã kiểm định · Chờ hoàn qua ngân hàng</p> }
+                    @case ('CASH_PAID') { <p>Đã xác nhận hoàn tiền mặt</p> }
+                    @case ('BANK_PAID') { <p>Đã xác nhận hoàn qua ngân hàng</p> }
+                    @case ('WALLET_PAID') { <p>Đã hoàn vào KDpay</p> }
+                    @case ('ZERO') { <p>Không phát sinh tiền hoàn</p> }
+                  }
                   <div class="return-reason">Lý do: <em>{{ dh.lyDoTraHang }}</em></div>
                   @if (dh.ghiChuTraHang) {
                     <div class="return-note">Mô tả của bạn: {{ dh.ghiChuTraHang }}</div>
@@ -310,8 +347,7 @@
                       <i class="bi bi-x-circle"></i>Hủy Đơn Hàng</button>
                   }
 
-                  <!-- Khi đơn ĐANG GIAO: Khách hàng có nút ĐÃ NHẬN HÀNG và TRẢ HÀNG -->
-                  @if (dh.trangThai === 'dang_giao') {
+                  @if (dh.trangThai === 'hoan_thanh' && !dh.khachDaNhan) {
                     <button
                       type="button"
                       class="btn-action-received"
@@ -323,10 +359,7 @@
                     >
                       <i class="bi bi-check2-circle"></i>Đã Nhận Được Hàng</button>
 
-                    <button type="button" class="btn-action-return" (click)="moModalTraHang(dh)">
-                      <i class="bi bi-arrow-counterclockwise"></i>Yêu Cầu Trả Hàng</button>
                   }
-
                   <!-- Khi đơn HOÀN THÀNH: Khách có thể MUA LẠI hoặc YÊU CẦU TRẢ HÀNG (trong 7 ngày) -->
                   @if (dh.trangThai === 'hoan_thanh') {
                     <button type="button" class="btn-action-reorder" (click)="muaLai(dh)">
@@ -566,7 +599,7 @@
               @if (dangXacNhanThanhToan) {
                 <span>Đang xử lý...</span>
               } @else {
-                <i class="bi bi-check2-circle"></i>Tôi Đã Chuyển Khoản Cho Đơn Hàng Này
+                <i class="bi bi-check2-circle"></i>Xác nhận thanh toán VietQR (giả lập)
               }</button>
           }
 

@@ -1,3 +1,4 @@
+using Volo.Abp.Data;
 using System;
 using System.Threading.Tasks;
 using testtttt88.CuaHangs;
@@ -10,7 +11,7 @@ namespace testtttt88.ViCuaHangs;
 
 /// <summary>
 /// Domain Service quản lý Ví gian hàng, đối soát Escrow và dòng tiền sàn
-/// Liên thông trực tiếp 2 chiều với hệ thống Ví Điện Tử KDpay
+/// Chuyển sang KDpay bằng giao dịch ghi nợ có mã tham chiếu.
 /// </summary>
 public class ViCuaHangManager : DomainService
 {
@@ -34,19 +35,13 @@ public class ViCuaHangManager : DomainService
         _viKDpayRepository = viKDpayRepository;
     }
 
-    private async Task DongBoSangKDpayAsync(Guid cuaHangId, decimal soDuKhaDung, decimal soDuTamGiu, decimal tongTienDaRut)
+    public async Task ChuyenSangKDpayAsync(ViCuaHang vi, decimal soTien, string reference)
     {
-        var shop = await _cuaHangRepository.FindAsync(cuaHangId);
-        if (shop != null && shop.ChuSoHuuId != Guid.Empty)
-        {
-            var kdpay = await _viKDpayRepository.FirstOrDefaultAsync(x => x.NguoiDungId == shop.ChuSoHuuId);
-            if (kdpay != null)
-            {
-                kdpay.SoDuKhaDung = soDuKhaDung;
-                kdpay.TongTienDaRut = Math.Max(kdpay.TongTienDaRut, tongTienDaRut);
-                await _viKDpayRepository.UpdateAsync(kdpay);
-            }
-        }
+        vi.TruTienRut(soTien);
+        await _viRepository.UpdateAsync(vi);
+        await _giaoDichRepository.InsertAsync(new GiaoDichVi(
+            GuidGenerator.Create(), vi.Id, vi.CuaHangId, "ChuyenKDpay",
+            -soTien, vi.SoDuKhaDung, "Chuyển doanh thu sang KDpay", reference));
     }
 
     /// <summary>
@@ -87,8 +82,6 @@ public class ViCuaHangManager : DomainService
         );
         await _giaoDichRepository.InsertAsync(gd);
 
-        // Liên thông Ví KDpay
-        await DongBoSangKDpayAsync(cuaHangId, vi.SoDuKhaDung, vi.SoDuTamGiu, vi.TongTienDaRut);
     }
 
     /// <summary>
@@ -112,13 +105,28 @@ public class ViCuaHangManager : DomainService
         );
         await _giaoDichRepository.InsertAsync(gd);
 
-        // Liên thông Ví KDpay
-        await DongBoSangKDpayAsync(cuaHangId, vi.SoDuKhaDung, vi.SoDuTamGiu, vi.TongTienDaRut);
     }
 
-    /// <summary>
-    /// Quyết toán khi đơn hàng hoàn thành: Chuyển tiền thực nhận (sau trừ hoa hồng) vào số dư khả dụng
-    /// </summary>
+    /// <summary>Ghi có khoản bồi thường theo biên bản mất kiện.</summary>
+    public async Task BoiThuongAsync(Guid shop, decimal amount, string orderCode, string reference)
+    {
+        if (amount == 0) return;
+        var wallet = await LayHoacTaoViAsync(shop);
+        wallet.GhiCoKhaDung(amount);
+        await _viRepository.UpdateAsync(wallet);
+        await _giaoDichRepository.InsertAsync(new GiaoDichVi(GuidGenerator.Create(), wallet.Id, shop,
+            "BoiThuong", amount, wallet.SoDuKhaDung, $"KDExpress bồi thường #{orderCode} · {reference}", orderCode));
+    }
+
+    public async Task ThuPhiHoanAsync(Guid shop, decimal fee, string code, string reason)
+    {
+        var wallet = await LayHoacTaoViAsync(shop);
+        wallet.HoanTienDonDaQuyetToan(fee);
+        await _viRepository.UpdateAsync(wallet);
+        await _giaoDichRepository.InsertAsync(new GiaoDichVi(GuidGenerator.Create(), wallet.Id, shop,
+            "PhiHoan", -fee, wallet.SoDuKhaDung, $"Phí chuyển hoàn #{code} · {reason}", code));
+    }
+
     public async Task QuyetToanDonHangAsync(Guid cuaHangId, decimal tienThucNhan, decimal tongTienGoc, string maDon)
     {
         var vi = await LayHoacTaoViAsync(cuaHangId);
@@ -137,8 +145,6 @@ public class ViCuaHangManager : DomainService
         );
         await _giaoDichRepository.InsertAsync(gd);
 
-        // Liên thông Ví KDpay
-        await DongBoSangKDpayAsync(cuaHangId, vi.SoDuKhaDung, vi.SoDuTamGiu, vi.TongTienDaRut);
     }
 
     /// <summary>
@@ -169,8 +175,6 @@ public class ViCuaHangManager : DomainService
         );
         await _giaoDichRepository.InsertAsync(gd);
 
-        // Liên thông Ví KDpay
-        await DongBoSangKDpayAsync(cuaHangId, vi.SoDuKhaDung, vi.SoDuTamGiu, vi.TongTienDaRut);
     }
 
     /// <summary>
@@ -207,6 +211,7 @@ public class ViCuaHangManager : DomainService
             tenChuTaiKhoan,
             ghiChu
         );
+        yeuCau.SetProperty("KdePayout", true);
         await _rutTienRepository.InsertAsync(yeuCau);
 
         var gd = new GiaoDichVi(
@@ -220,8 +225,6 @@ public class ViCuaHangManager : DomainService
         );
         await _giaoDichRepository.InsertAsync(gd);
 
-        // Liên thông Ví KDpay
-        await DongBoSangKDpayAsync(cuaHangId, vi.SoDuKhaDung, vi.SoDuTamGiu, vi.TongTienDaRut);
 
         return yeuCau;
     }
@@ -256,8 +259,6 @@ public class ViCuaHangManager : DomainService
         );
         await _giaoDichRepository.InsertAsync(gd);
 
-        // Liên thông Ví KDpay
-        await DongBoSangKDpayAsync(yeuCau.CuaHangId, vi.SoDuKhaDung, vi.SoDuTamGiu, vi.TongTienDaRut);
     }
 
     /// <summary>
@@ -275,7 +276,7 @@ public class ViCuaHangManager : DomainService
         await _rutTienRepository.UpdateAsync(yeuCau);
 
         var vi = await LayHoacTaoViAsync(yeuCau.CuaHangId);
-        vi.HoanTienRutBiTuChoi(yeuCau.SoTien);
+        vi.HoanTienRutBiTuChoi(yeuCau.SoTien, yeuCau.GetProperty<bool>("KdePayout"));
         await _viRepository.UpdateAsync(vi);
 
         var gd = new GiaoDichVi(
@@ -289,8 +290,6 @@ public class ViCuaHangManager : DomainService
         );
         await _giaoDichRepository.InsertAsync(gd);
 
-        // Liên thông Ví KDpay
-        await DongBoSangKDpayAsync(yeuCau.CuaHangId, vi.SoDuKhaDung, vi.SoDuTamGiu, vi.TongTienDaRut);
     }
 
     private async Task<ViCuaHang> LayHoacTaoViAsync(Guid cuaHangId)

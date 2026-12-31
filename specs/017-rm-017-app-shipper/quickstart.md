@@ -15,3 +15,14 @@
 3. **Tab 📷 Quét mã:** Dùng camera quét mã vạch `CODE128` (hoặc bấm **🖼️ Quét ảnh tem** / nhập tay `JT...`) -> nghe tiếng Bíp, đơn chuyển sang `Đang giao`.
 4. **Tab 🚚 Giao hàng:** Bấm **🧾 Xem Bill** để xem phiếu chi tiết, hoặc bấm **✅ Giao Thành Công** (upload ảnh POD + xác nhận COD) -> tiền Escrow tự quyết toán về Ví Shop.
 5. **Tab 💰 Thu hộ COD:** Bấm **💵 Nộp Tiền COD Về Bưu Cục** để đối soát về `0 ₫`.
+
+## Ba tài khoản trên máy phát triển
+
+- `buucuc` vào `/van-chuyen`, xác nhận nhập kho, nhận tiền, lập bảng kê và đối chiếu từng đơn.
+- `codlay` vào `/shipper`, lấy hàng của shop, thu hồi từ khách và nhận kiện hoàn ở kho để trả shop.
+- `codgiao` vào `/shipper`, nhận kiện từ kho giao, giao khách, thu COD và lập phiếu nộp.
+
+Khi tạo vận đơn, hệ thống giao cho COD lấy. Sau IN hoặc RETURN_IN, bưu cục phải xác nhận bàn giao cho đúng nhân viên. Mỗi người vẫn phải xác nhận nhận kiện. Khi thu hồi hàng đã giao mà COD chưa nộp đủ, COD giao giữ nghĩa vụ nộp tới khi bưu cục xác nhận đủ.
+
+Khi chạy Development với SQL Express local, đổi mật khẩu bằng cách sửa phần sau dấu bằng ở dòng tương ứng trong `kdexpress.local.txt` tại gốc dự án. Giữ nguyên ba tên, lưu file và chờ vài giây. File bị loại khỏi Git. Giữ từng phiên đăng nhập ở hồ sơ trình duyệt riêng nếu thử đồng thời.
+

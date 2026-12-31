@@ -71,6 +71,9 @@ public class testtttt88DbContext :
     public DbSet<SanPham> SanPhams { get; set; }
     public DbSet<DonHangTong> DonHangTongs { get; set; }
     public DbSet<DonHang> DonHangs { get; set; }
+    public DbSet<ButToanVanChuyen> ButToanVanChuyen { get; set; }
+    public DbSet<CaBuuCuc> CaBuuCuc { get; set; }
+    public DbSet<PhienDoiSoat> PhienDoiSoat { get; set; }
     public DbSet<NhanVienVanChuyen> NhanVienVanChuyens { get; set; }
     public DbSet<ChiTietDonHang> ChiTietDonHangs { get; set; }
     public DbSet<ViCuaHang> ViCuaHangs { get; set; }
@@ -402,6 +405,42 @@ public class testtttt88DbContext :
             b.HasIndex(x => x.MaGiaoDich);
             b.HasIndex(x => x.LoaiGiaoDich);
             b.HasIndex(x => x.CreationTime);
+        });
+
+        builder.Entity<ButToanVanChuyen>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "ButToanVanChuyen", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.MaDon).HasMaxLength(64).IsRequired();
+            b.Property(x => x.Loai).HasMaxLength(32).IsRequired();
+            b.Property(x => x.ChungTu).HasMaxLength(100).IsRequired();
+            b.Property(x => x.Khoa).HasMaxLength(150).IsRequired();
+            foreach (var field in new[] { "NoShipper", "QuyCod", "TraTruoc", "TienShop", "HoaHong", "TaiTro", "Cuoc" })
+                b.Property<decimal>(field).HasPrecision(18, 2);
+            b.HasOne<DonHang>().WithMany().HasForeignKey(x => x.DonHangId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.DonHangId, x.Khoa }).IsUnique();
+            b.HasIndex(x => new { x.BuuCucId, x.CreationTime });
+            b.HasIndex(x => new { x.CuaHangId, x.ChungTu });
+        });
+
+        builder.Entity<CaBuuCuc>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "CaBuuCuc", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.HasIndex(x => new { x.BuuCucId, x.SoCa }).IsUnique();
+            foreach (var name in new[] { "DauCa", "Thu", "Chi", "CuoiCa", "ThucDem" })
+                b.Property<decimal>(name).HasPrecision(18, 2);
+        });
+
+        builder.Entity<PhienDoiSoat>(b =>
+        {
+            b.ToTable(testtttt88Consts.DbTablePrefix + "PhienDoiSoat", testtttt88Consts.DbSchema);
+            b.ConfigureByConvention();
+            b.Property(x => x.TrangThai).HasMaxLength(32).IsRequired();
+            b.Property(x => x.LyDo).HasMaxLength(500);
+            b.Property(x => x.TienShop).HasPrecision(18, 2);
+            b.HasIndex(x => new { x.CuaHangId, x.TrangThai });
+            b.HasIndex(x => new { x.BuuCucId, x.CreationTime });
         });
 
         builder.Entity<NhanVienVanChuyen>(b =>

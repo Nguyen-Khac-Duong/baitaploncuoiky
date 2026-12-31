@@ -26,15 +26,20 @@ public abstract class DonHangManagerTests<TStartupModule> : testtttt88DomainTest
     }
 
     [Fact]
-    public async Task Should_Deduct_Inventory_When_Order_Created()
+    public Task Should_Deduct_Inventory_When_Order_Created() => WithUnitOfWorkAsync(async () =>
     {
+        var shopId = Guid.NewGuid();
+        await GetRequiredService<IRepository<CuaHangs.CuaHang, Guid>>().InsertAsync(
+            new CuaHangs.CuaHang(shopId, "Shop test", "test-" + shopId.ToString("N"), Guid.NewGuid(),
+                "0912345678", "shop@example.test", "Hà Nội"));
         var product = await _sanPhamManager.CreateAsync(
             "SP_ORDER_TEST_01",
             "iPhone Test",
             20000000m,
             10,
             "Điện thoại"
-        );
+        , cuaHangId: shopId);
+        await GetRequiredService<Volo.Abp.Uow.IUnitOfWorkManager>().Current!.SaveChangesAsync();
 
         var order = await _donHangManager.CreateOrderAsync(
             "Nguyễn Văn A",
@@ -44,22 +49,28 @@ public abstract class DonHangManagerTests<TStartupModule> : testtttt88DomainTest
         );
 
         order.ShouldNotBeNull();
+        order.CuaHangId.ShouldBe(shopId);
         order.TongTien.ShouldBe(60000000m);
 
         var updatedProduct = await _sanPhamRepository.GetAsync(product.Id);
         updatedProduct.SoLuongTon.ShouldBe(7);
-    }
+    });
 
     [Fact]
-    public async Task Should_Throw_When_Insufficient_Stock()
+    public Task Should_Throw_When_Insufficient_Stock() => WithUnitOfWorkAsync(async () =>
     {
+        var shopId = Guid.NewGuid();
+        await GetRequiredService<IRepository<CuaHangs.CuaHang, Guid>>().InsertAsync(
+            new CuaHangs.CuaHang(shopId, "Shop test", "test-" + shopId.ToString("N"), Guid.NewGuid(),
+                "0912345678", "shop@example.test", "Hà Nội"));
         var product = await _sanPhamManager.CreateAsync(
             "SP_ORDER_TEST_02",
             "Laptop Test",
             15000000m,
             2,
             "Laptop"
-        );
+        , cuaHangId: shopId);
+        await GetRequiredService<Volo.Abp.Uow.IUnitOfWorkManager>().Current!.SaveChangesAsync();
 
         var exception = await Assert.ThrowsAsync<BusinessException>(async () =>
         {
@@ -72,18 +83,23 @@ public abstract class DonHangManagerTests<TStartupModule> : testtttt88DomainTest
         });
 
         exception.Code.ShouldBe(testtttt88DomainErrorCodes.KhongDuSoLuongTon);
-    }
+    });
 
     [Fact]
-    public async Task Should_Restore_Stock_When_Order_Cancelled()
+    public Task Should_Restore_Stock_When_Order_Cancelled() => WithUnitOfWorkAsync(async () =>
     {
+        var shopId = Guid.NewGuid();
+        await GetRequiredService<IRepository<CuaHangs.CuaHang, Guid>>().InsertAsync(
+            new CuaHangs.CuaHang(shopId, "Shop test", "test-" + shopId.ToString("N"), Guid.NewGuid(),
+                "0912345678", "shop@example.test", "Hà Nội"));
         var product = await _sanPhamManager.CreateAsync(
             "SP_ORDER_TEST_03",
             "Bàn phím Test",
             1000000m,
             10,
             "Phụ kiện"
-        );
+        , cuaHangId: shopId);
+        await GetRequiredService<Volo.Abp.Uow.IUnitOfWorkManager>().Current!.SaveChangesAsync();
 
         var order = await _donHangManager.CreateOrderAsync(
             "Lê Văn C",
@@ -92,12 +108,13 @@ public abstract class DonHangManagerTests<TStartupModule> : testtttt88DomainTest
             new List<(Guid, int)> { (product.Id, 4) }
         );
 
+        await GetRequiredService<Volo.Abp.Uow.IUnitOfWorkManager>().Current!.SaveChangesAsync();
         var updatedOrder = await _donHangManager.ChangeStatusAsync(order.Id, DonHang.TrangThaiDaHuy);
         updatedOrder.TrangThai.ShouldBe(DonHang.TrangThaiDaHuy);
 
         var restoredProduct = await _sanPhamRepository.GetAsync(product.Id);
         restoredProduct.SoLuongTon.ShouldBe(10);
-    }
+    });
 
     [Fact]
     public void Should_Block_Return_Loop_Back_To_HoanThanh_And_Direct_Skip()

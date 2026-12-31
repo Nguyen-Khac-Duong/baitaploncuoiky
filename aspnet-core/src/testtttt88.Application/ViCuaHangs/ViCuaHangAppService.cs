@@ -22,6 +22,7 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
     private readonly IRepository<CuaHang, Guid> _cuaHangRepository;
     private readonly IRepository<ViKDpay, Guid> _viKDpayRepository;
     private readonly IRepository<GiaoDichKDpay, Guid> _giaoDichKDpayRepository;
+    private readonly IRepository<ButToanVanChuyen, Guid> _ledger;
     private readonly IRepository<DonHang, Guid> _donHangRepository;
     private readonly ViCuaHangManager _viCuaHangManager;
     private readonly ViKDpayManager _viKDpayManager;
@@ -33,6 +34,7 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
         IRepository<CuaHang, Guid> cuaHangRepository,
         IRepository<ViKDpay, Guid> viKDpayRepository,
         IRepository<GiaoDichKDpay, Guid> giaoDichKDpayRepository,
+        IRepository<ButToanVanChuyen, Guid> ledger,
         IRepository<DonHang, Guid> donHangRepository,
         ViCuaHangManager viCuaHangManager,
         ViKDpayManager viKDpayManager)
@@ -43,6 +45,7 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
         _cuaHangRepository = cuaHangRepository;
         _viKDpayRepository = viKDpayRepository;
         _giaoDichKDpayRepository = giaoDichKDpayRepository;
+        _ledger = ledger;
         _donHangRepository = donHangRepository;
         _viCuaHangManager = viCuaHangManager;
         _viKDpayManager = viKDpayManager;
@@ -68,28 +71,6 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
             vi = await _viCuaHangManager.TaoViChoCuaHangAsync(cuaHang.Id);
         }
 
-        // Đồng bộ 2 chiều với Ví KDpay của chủ shop (nếu đã kích hoạt)
-        var userId = CurrentUser.GetId();
-        var kdpay = await _viKDpayManager.GetWalletOrNullAsync(userId);
-        if (kdpay != null && kdpay.DaKichHoat)
-        {
-            var maxKhaDung = Math.Max(vi.SoDuKhaDung, kdpay.SoDuKhaDung);
-            var maxDaRut = Math.Max(vi.TongTienDaRut, kdpay.TongTienDaRut);
-            if (vi.SoDuKhaDung != maxKhaDung || vi.TongTienDaRut != maxDaRut)
-            {
-                vi.SoDuKhaDung = maxKhaDung;
-                vi.TongTienDaRut = maxDaRut;
-                await _viRepository.UpdateAsync(vi, autoSave: true);
-            }
-            if (kdpay.SoDuKhaDung != maxKhaDung || kdpay.SoDuDongBang != vi.SoDuTamGiu || kdpay.TongTienDaRut != maxDaRut)
-            {
-                kdpay.SoDuKhaDung = maxKhaDung;
-                kdpay.SoDuDongBang = vi.SoDuTamGiu;
-                kdpay.TongTienDaRut = maxDaRut;
-                await _viKDpayRepository.UpdateAsync(kdpay, autoSave: true);
-            }
-        }
-
         var rutTienQuery = await _rutTienRepository.GetQueryableAsync();
         var tongChoDuyet = await AsyncExecuter.SumAsync(
             rutTienQuery
@@ -102,10 +83,24 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
             Id = vi.Id,
             CuaHangId = vi.CuaHangId,
             SoDuKhaDung = vi.SoDuKhaDung,
+            CoTheChuyen = vi.CoTheChuyen(),
+            PhienBan = vi.ConcurrencyStamp,
             SoDuTamGiu = vi.SoDuTamGiu,
             TongTienDaRut = vi.TongTienDaRut,
             TongTienDangChoDuyet = tongChoDuyet
         };
+    }
+
+    public virtual async Task ChuyenDoanhThuAsync(ChuyenDoanhThuDto input)
+    {
+        var shop = await GetCurrentShopAsync();
+        var vi = await _viRepository.GetAsync(x => x.CuaHangId == shop.Id);
+        if (input.PhienBan != vi.ConcurrencyStamp || input.SoTien != vi.CoTheChuyen() || input.SoTien <= 0)
+            throw new UserFriendlyException("Số dư đã thay đổi, tải lại ví trước khi xác nhận.");
+        var reference = $"KDE-{GuidGenerator.Create():N}";
+        await _viCuaHangManager.ChuyenSangKDpayAsync(vi, input.SoTien, reference);
+        if (await _viKDpayManager.NhanTienBanHangAsync(CurrentUser.GetId(), input.SoTien, reference) == null)
+            throw new UserFriendlyException("Cần kích hoạt KDpay trước khi chuyển doanh thu.");
     }
 
     public virtual async Task<PagedResultDto<GiaoDichViDto>> GetMyTransactionsAsync(PagedAndSortedResultRequestDto input)
@@ -132,36 +127,6 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
             MaDonHangLienQuan = x.MaDonHangLienQuan,
             CreationTime = x.CreationTime
         }).ToList();
-
-        // Hợp nhất thêm các giao dịch Ví KDpay của chủ shop (nạp tiền, mua sắm, hoàn đơn)
-        var kdQuery = await _giaoDichKDpayRepository.GetQueryableAsync();
-        var kdItems = kdQuery
-            .Where(x => x.NguoiDungId == userId)
-            .OrderByDescending(x => x.CreationTime)
-            .Take(100)
-            .ToList();
-
-        foreach (var kd in kdItems)
-        {
-            if (!string.IsNullOrEmpty(kd.MaDonHangLienQuan) &&
-                dtos.Any(d => d.MaDonHangLienQuan == kd.MaDonHangLienQuan && Math.Abs(d.SoTien) == Math.Abs(kd.SoTien)))
-            {
-                continue;
-            }
-
-            dtos.Add(new GiaoDichViDto
-            {
-                Id = kd.Id,
-                ViCuaHangId = Guid.Empty,
-                CuaHangId = cuaHang.Id,
-                LoaiGiaoDich = kd.LoaiGiaoDich,
-                SoTien = kd.SoTien,
-                SoDuSauGiaoDich = kd.SoDuSauGiaoDich,
-                MoTa = $"[KDpay] {kd.MoTa}",
-                MaDonHangLienQuan = kd.MaDonHangLienQuan,
-                CreationTime = kd.CreationTime
-            });
-        }
 
         var ordered = dtos.OrderByDescending(x => x.CreationTime).ToList();
         var totalCount = ordered.Count;
@@ -372,7 +337,7 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
         var pendingKdTx = kdQuery
             .Where(x => x.LoaiGiaoDich == GiaoDichKDpay.LoaiRutTien && x.TrangThai == "ChoXuLy")
             .OrderByDescending(x => x.CreationTime)
-            .FirstOrDefault(x => x.MoTa.Contains(shortId) || (shop != null && x.NguoiDungId == shop.ChuSoHuuId && Math.Abs(x.SoTien) == yeuCau.SoTien));
+            .FirstOrDefault(x => x.MoTa.Contains(shortId) && shop != null && x.NguoiDungId == shop.ChuSoHuuId);
 
         if (pendingKdTx != null)
         {
@@ -404,9 +369,13 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
     public virtual async Task<AdminFinancialSummaryDto> GetAdminFinancialSummaryAsync()
     {
         var donHangQuery = await _donHangRepository.GetQueryableAsync();
-        var completed = donHangQuery.Where(x => x.TrangThai == DonHang.TrangThaiHoanThanh);
+        var completed = donHangQuery.Where(x => x.TrangThai == DonHang.TrangThaiHoanThanh ||
+            x.TrangThai == DonHang.TrangThaiTuChoiTraHang);
         var tongDoanhThu = await AsyncExecuter.SumAsync(completed, x => x.TongTien);
-        var tongHoaHong = await AsyncExecuter.SumAsync(completed, x => x.TienHoaHongSan);
+        var pending = await AsyncExecuter.SumAsync(completed.Where(x => !x.DaQuyetToan), x => x.TienHoaHongSan);
+        var ledger = await _ledger.GetQueryableAsync();
+        var tongHoaHong = await AsyncExecuter.SumAsync(ledger, x => x.HoaHong);
+        var funding = await AsyncExecuter.SumAsync(ledger, x => x.TaiTro);
 
         var viQuery = await _viRepository.GetQueryableAsync();
         var tongKhaDung = await AsyncExecuter.SumAsync(viQuery, x => x.SoDuKhaDung);
@@ -422,6 +391,8 @@ public class ViCuaHangAppService : testtttt88AppService, IViCuaHangAppService
         {
             TongDoanhThuSan = tongDoanhThu,
             TongHoaHongSan = tongHoaHong,
+            HoaHongChoDoiSoat = pending,
+            TaiTroDaGhiSo = funding,
             TongTienEscrowTamGiu = tongTamGiuVi,
             TongSoDuKhaDungShop = tongKhaDung,
             TongTienDaGiaiNgan = tongDaGiaiNgan,
